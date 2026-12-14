@@ -925,24 +925,28 @@ function loCatalogOrder(a,b){
 function loAsSong(r){
  const old=r.edicao2018||{},updated=r.edicao2027||{};
  const p=loEdition==='2027'?updated:old,other=loEdition==='2027'?old:updated;
+ const only2027=loEdition==='2018'&&loEdition2018Missing(r);
  const excluded=loEdition==='2027'&&p.categoria==='Excluídos';
- const view=p.nome?p:other;
+ const view=only2027?updated:(p.nome?p:other);
  const name=view.nome||other.nome||'';
- const cat=excluded?'Excluídos':(p.categoria||view.categoria||other.categoria);
- const id=excluded?'EXCLUÍDO':(view.numero|| (cat==='Coletânea'?'CC':'AVULSO'));
- return {key:r.id,id,name,cat,tom:view.tom||'',legacyNumber:excluded?old.numero:'',original2018:old,original2027:updated};
+ const cat=only2027?'Avulsos':excluded?'Excluídos':(p.categoria||view.categoria||other.categoria);
+ const id=only2027?'AVULSO':excluded?'EXCLUÍDO':(view.numero|| (cat==='Coletânea'?'CC':'AVULSO'));
+ return {key:r.id,id,name,cat,tom:view.tom||'',exclusive2027:only2027,legacyNumber:excluded?old.numero:'',original2018:old,original2027:updated};
 }
 function loEdition2018Missing(r){return !String(r?.edicao2018?.nome||'').trim()&&!String(r?.edicao2018?.numero||'').trim();}
-function loNewOnly2027Key(key){return loUnified.find(r=>r.id===key&&loEdition2018Missing(r));}
+function loOnly2027HistoryMatch(m,r){
+ const p=r.edicao2027||{};
+ const ids=['Coletânea|'+p.numero+'|'+p.nome,'Avulsos|AVULSO|'+p.nome];
+ return r.id===m.catalogoId||ids.includes(m.catalogoId)||
+  (String(p.numero||'')===String(m.numero||'')&&norm(p.nome||'')===norm(m.nome||''))||
+  (String(m.numero||'').toUpperCase()==='AVULSO'&&norm(p.nome||'')===norm(m.nome||''));
+}
 function loProjectHistorySong(m){
  if(!m.catalogoId||m.personalizado)return {historical:true,id:m.numero,name:m.nome,tom:m.tom||'',catalogoId:m.catalogoId||'',personalizado:!!m.personalizado,aposPalavra:!!m.aposPalavra,operacaoId:m.operacaoId||''};
- const missing2018=loEdition==='2018'&&loUnified.some(r=>loEdition2018Missing(r)&&(
-  r.id===m.catalogoId||
-  (r.edicao2027?.numero===m.numero&&r.edicao2027?.nome===m.nome)
- ));
- if(missing2018){
-  // Visível na lista/histórico, mas sem vínculo com catálogo nem pesquisa na edição 2018.
-  return {historical:true,id:m.numero,name:m.nome,tom:m.tom||'',catalogoId:'',personalizado:true,aposPalavra:!!m.aposPalavra,operacaoId:m.operacaoId||''};
+ const exclusive=loUnified.find(r=>loEdition2018Missing(r)&&loOnly2027HistoryMatch(m,r));
+ if(exclusive){
+  const p=exclusive.edicao2027;
+  return {historical:true,id:loEdition==='2018'?'AVULSO':p.numero,name:p.nome,tom:m.tom||p.tom||'',catalogoId:m.catalogoId,personalizado:false,aposPalavra:!!m.aposPalavra,operacaoId:m.operacaoId||''};
  }
  const found=catalog.find(x=>x.key===m.catalogoId);
  return {historical:true,id:found?.id||m.numero,name:found?.name||m.nome,tom:found?.tom||m.tom||'',catalogoId:m.catalogoId,personalizado:false,aposPalavra:!!m.aposPalavra,operacaoId:m.operacaoId||'',legacyNumber:found?.legacyNumber||''};
@@ -952,17 +956,8 @@ function loEditionRender(){
  if(a)a.setAttribute('aria-pressed',String(loEdition==='2018'));
  if(b)b.setAttribute('aria-pressed',String(loEdition==='2027'));
  for(const el of [a,b])if(el){const chosen=el===a?loEdition==='2018':loEdition==='2027';el.style.cssText=chosen?'background:#315b93;color:white;border-radius:7px;padding:5px 12px;border:1px solid #315b93;font-weight:700':'background:white;color:#315b93;border-radius:7px;padding:5px 12px;border:1px solid #9bb2ce';}
- // Ao alternar com uma música exclusiva de 2027 já escolhida, mantê-la na montagem
- // de 2018 como entrada personalizada (sem disponibilizá-la no catálogo/pesquisa).
- if(loEdition==='2018'){
-  state.slots=state.slots.map(key=>{
-   if(typeof key!=='string')return key;
-   const r=loNewOnly2027Key(key);if(!r)return key;
-   return {custom:true,id:r.edicao2027.numero||'AVULSO',name:r.edicao2027.nome||'',tom:r.edicao2027.tom||''};
-  });
-  persist();
- }
- baseCatalog=[...loUnified.filter(r=>loEdition!=='2018'||!loEdition2018Missing(r)).map(loAsSong),...loCIA].sort(loCatalogOrder);
+ // Os 22 exclusivos mantêm o mesmo identificador, mas são avulsos na edição 2018.
+ baseCatalog=[...loUnified.map(loAsSong),...loCIA].sort(loCatalogOrder);
  applyCatalogChanges();
  if(typeof renderResults==='function')renderResults(false);
  if(typeof renderPreview==='function')renderPreview();
