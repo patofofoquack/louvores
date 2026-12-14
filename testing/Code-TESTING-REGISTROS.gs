@@ -185,7 +185,13 @@ function loRegRegister_(b){
  const id=loRegId_(b.deviceId),nome=String(b.nome||'').trim().replace(/\s+/g,' ').slice(0,70),role=loRegRole_(b.perfil);
  if(nome.length<2)throw Error('Informe seu nome.');
  const old=loRegFind_(id);
- if(old)return {sucesso:true,registro:loRegPublic_(old)};
+ if(old){
+  if(old.status==='pending'){
+   loRegSheet_().getRange(old.row,2,1,2).setValues([[nome,role]]);
+   loRegSheet_().getRange(old.row,8).setValue(new Date());
+  }
+  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
+ }
  loRegSheet_().appendRow([id,nome,role,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date()]);
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
 }
