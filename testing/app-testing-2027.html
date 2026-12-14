@@ -173,6 +173,7 @@ function applyCatalogChanges(){
   }
  }
  catalog=merged.sort(loCatalogOrder);
+ loCatalogById=new Map(catalog.map(m=>[m.key,m]));
  updateCount();refreshLastDates();renderSlots();if(state.page==='manage')renderManage();
 }
 async function loadCatalogChanges(){const r=await apiGet('catalogo_manual');if(!r.sucesso||!Array.isArray(r.mudancas))throw Error('Cadastro manual indisponível');catalogChanges=r.mudancas;try{localStorage.setItem('louvores_catalogo_manual_cache_v1',JSON.stringify(catalogChanges))}catch{}applyCatalogChanges();}
@@ -988,7 +989,7 @@ async function refreshProjection(){
 /* Edição é preferência visual individual; IDs nunca mudam. */
 const LO_CATALOG_2027_URL='https://raw.githubusercontent.com/patofofoquack/louvores/testing/testing/catalogo-unificado-2027.json';
 const LO_CATALOG_CIA_URL='https://raw.githubusercontent.com/patofofoquack/louvores/main/catalogo.json';
-let loUnified=[],loCIA=[],loEdition=localStorage.getItem('louvores_testing_edicao_v1')==='2018'?'2018':'2027';
+let loUnified=[],loCIA=[],loIds=new Set(),loLegacyCache=new Map(),loCatalogById=new Map(),loEdition=localStorage.getItem('louvores_testing_edicao_v1')==='2018'?'2018':'2027';
 function loCatalogOrder(a,b){
  const cats={'Coletânea':0,'Avulsos':1,'Excluídos':2,'CIA':3};
  const ca=cats[a.cat]??4,cb=cats[b.cat]??4;
@@ -1025,8 +1026,10 @@ function loOnly2027HistoryMatch(m,r){
 function loResolveSongKey(m){
  if(!m||m.personalizado)return '';
  const id=String(m.catalogoId||'');
- if(id&&loUnified.some(r=>r.id===id))return id;
- if(id&&loCIA.some(r=>r.key===id))return id;
+ if(id&&loIds.has(id))return id;
+ // Apenas registros antigos, anteriores ao ID estável, precisam reconciliação.
+ const cacheKey=id+'\u0001'+String(m.numero||'')+'\u0001'+String(m.nome||'');
+ if(loLegacyCache.has(cacheKey))return loLegacyCache.get(cacheKey);
  const number=String(m.numero||'').trim(),name=norm(String(m.nome||'').trim());
  const refParts=id.split('|');
  // Entradas legadas: referências que eram construídas pelo número/nome da edição.
@@ -1037,19 +1040,20 @@ function loResolveSongKey(m){
   return !!title && ((name&&name===title&&(!number||number===n||number==='AVULSO'||number==='EXCLUÍDO')) ||
    (legacyName&&legacyName===title&&(!legacyNumber||legacyNumber===n||legacyNumber==='AVULSO'||legacyNumber==='EXCLUÍDO')));
  }));
- if(candidates.length===1)return candidates[0].id;
+ if(candidates.length===1){loLegacyCache.set(cacheKey,candidates[0].id);return candidates[0].id;}
  // Referências numéricas antigas também são válidas se apontarem sem ambiguidade.
  const oldId=/^coletanea-(\d+)$/i.exec(id);
  if(oldId&&name){
   const matched=loUnified.filter(r=>String(Number(r.edicao2018?.numero||-1))===String(Number(oldId[1]))&&norm(r.edicao2018?.nome||'')===name);
-  if(matched.length===1)return matched[0].id;
+  if(matched.length===1){loLegacyCache.set(cacheKey,matched[0].id);return matched[0].id;}
  }
+ loLegacyCache.set(cacheKey,'');
  return '';
 }
 function loProjectHistorySong(m){
  if(!m.catalogoId||m.personalizado)return {historical:true,id:m.numero,name:m.nome,tom:m.tom||'',catalogoId:m.catalogoId||'',personalizado:!!m.personalizado,aposPalavra:!!m.aposPalavra,operacaoId:m.operacaoId||''};
  const key=loResolveSongKey(m);
- const found=catalog.find(x=>x.key===key);
+ const found=loCatalogById.get(key);
  // Sem vínculo inequívoco, preserva exatamente o registro original.
  return {historical:true,id:found?.id||m.numero,name:found?.name||m.nome,tom:m.tom||found?.tom||'',catalogoId:key||m.catalogoId,personalizado:false,aposPalavra:!!m.aposPalavra,operacaoId:m.operacaoId||'',legacyNumber:found?.legacyNumber||''};
 }
@@ -1102,6 +1106,8 @@ async function loadCatalog(){
   if(!Array.isArray(u.items)||u.items.length!==1297)throw Error('JSON unificado incompleto.');
   loUnified=u.items;
   loCIA=(original.songs||[]).filter(x=>x.cat==='CIA').map((x,i)=>({...x,key:x.key||'cia'+i,ago:null}));
+  loIds=new Set([...loUnified.map(x=>x.id),...loCIA.map(x=>x.key)]);
+  loLegacyCache.clear();
   status.textContent='🧪 TESTING: '+(loUnified.length+loCIA.length)+' louvores · ordem da edição '+loEdition;
   loEditionRender();
   refreshLastDates();renderSlots();if(state.page==='preview')renderPreview();if(state.page==='projection')renderProjection();
