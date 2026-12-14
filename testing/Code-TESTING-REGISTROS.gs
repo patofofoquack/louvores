@@ -1,0 +1,515 @@
+/**
+ * Louvores — Apps Script TESTING (isolado)
+ * Base: Code.gs fornecido pelo responsável em 14/12/2026.
+ *
+ * INSTRUÇÕES: Crie um NOVO projeto Apps Script autônomo (não use o projeto LIVE),
+ * cole este arquivo, salve e execute verificarTesting() para autorizar leitura.
+ * Execute testarEscritaTesting() para criar/remover UMA aba temporária na
+ * planilha de testes. Configure uma senha de TESTES de 12+ caracteres em
+ * Configurações do projeto > Propriedades do script: LOUVORES_PIN.
+ * Somente depois crie uma implantação Web App do NOVO projeto.
+ * Não rode instalarLimpezaAnual() em Testing.
+ *
+ * Esta versão reproduz o contrato histórico/POST existente. A alternância
+ * 2018/2027 pertence ao frontend e ao JSON unificado, ambos independentes.
+ */
+const LO_ENVIRONMENT = 'TESTING';
+const LO_TESTING_SHEET_ID = '1zgshPP3vs8dzVjb06yoTFvDfzvjQssSFaYGQGkYt0JY';
+const LO_LIVE_SHEET_ID = '18-m8tmq9eFeDKZU6RMzvncwmywgN4qiihGCANOMPHec';
+const LO_LIVE_SCRIPT_ID = '1gcfNPV2CkCYijeoxYZ1y4JE56142blZNYaQqEPF0OCiBIh0CFomvd390';
+
+/** Falha fechada caso o arquivo seja colado no projeto Live. */
+function loTestingGuard_() {
+  if (LO_ENVIRONMENT !== 'TESTING' ||
+      !LO_TESTING_SHEET_ID ||
+      LO_TESTING_SHEET_ID === LO_LIVE_SHEET_ID ||
+      ScriptApp.getScriptId() === LO_LIVE_SCRIPT_ID) {
+    throw new Error('BLOQUEADO: este código só pode rodar no projeto TESTING independente.');
+  }
+  return LO_TESTING_SHEET_ID;
+}
+
+function loSpreadsheet_() {
+  return SpreadsheetApp.openById(loTestingGuard_());
+}
+
+/** Diagnóstico seguro, somente leitura. */
+function verificarTesting() {
+  const id = loTestingGuard_();
+  const ss = loSpreadsheet_();
+  const obrigatorias = ['Cultos', 'Louvores do culto', 'Catálogo manual'];
+  const abas = ss.getSheets().map(x => x.getName());
+  if (obrigatorias.some(x => abas.indexOf(x) < 0)) {
+    throw new Error('Planilha TESTING não contém todas as abas necessárias.');
+  }
+  return {ambiente: 'TESTING', projeto: ScriptApp.getScriptId(),
+    planilha: ss.getName(), planilhaId: id, abas: abas};
+}
+
+/** Prova real de escrita isolada: cria e remove uma aba temporária. */
+function testarEscritaTesting() {
+  const ss = loSpreadsheet_();
+  verificarTesting();
+  const nome = '__LOUV_TEST_DIAGNOSTICO_' + Date.now();
+  const aba = ss.insertSheet(nome);
+  try {
+    aba.getRange('A1').setValue('TESTING ISOLADO');
+    SpreadsheetApp.flush();
+    if (aba.getRange('A1').getValue() !== 'TESTING ISOLADO') {
+      throw new Error('A gravação de teste não foi confirmada.');
+    }
+    return {sucesso: true, ambiente: 'TESTING', planilhaId: ss.getId()};
+  } finally {
+    ss.deleteSheet(aba);
+  }
+}
+
+const LO_TZ = 'America/Sao_Paulo';
+const LO_SHEET_CULTOS = 'Cultos';
+const LO_SHEET_SONGS = 'Louvores do culto';
+const LO_SHEET_OVERRIDES = 'Catálogo manual';
+function loEnsureColumns(sheet, headers) {
+  const existing=sheet.getRange(1,1,1,headers.length).getValues()[0];
+  headers.forEach((h,i)=>{if(!existing[i])sheet.getRange(1,i+1).setValue(h);});
+}
+function loSongsSheet(){const s=loSheet(LO_SHEET_SONGS);loEnsureColumns(s,['culto_id','ordem','catalogo_id','numero','nome','personalizado','tom','apos_palavra','operacao_id']);return s;}
+function loCultosSheet(){
+  const s=loSheet(LO_SHEET_CULTOS);
+  loEnsureColumns(s,['culto_id','data_culto','criado_em','atualizado_em','versao','ebd','especial','titulo','encerrado','catalogo_edicao','montado_por']);
+  return s;
+}
+function loCatalogSheet(){
+  const ss=loSpreadsheet_();
+  let s=ss.getSheetByName(LO_SHEET_OVERRIDES);
+  if(!s){s=ss.insertSheet(LO_SHEET_OVERRIDES);s.setFrozenRows(1)}
+  loEnsureColumns(s,['id','referencia','categoria','numero','nome','tom','excluido','versao','atualizado_em']);
+  return s;
+}
+function loBool(x){return x===true||String(x).toLowerCase()==='true'}
+function loCatalogRows(){return loCatalogSheet().getDataRange().getValues().slice(1).filter(r=>r[0]).map(r=>({
+  id:String(r[0]),ref:String(r[1]||''),cat:String(r[2]||''),numero:String(r[3]||''),nome:String(r[4]||''),tom:String(r[5]||''),excluido:loBool(r[6]),versao:Number(r[7])||1
+}));}
+
+function loSheet(name) {
+  const s = loSpreadsheet_().getSheetByName(name);
+  if (!s) throw new Error('Aba ausente: ' + name);
+  return s;
+}
+function loJson(v, callback) {
+  const payload = JSON.stringify(v).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+  if (callback && /^louvoresCallback_[A-Za-z0-9_]{8,80}$/.test(callback)) {
+    return ContentService.createTextOutput(callback + '(' + payload + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService.createTextOutput(payload).setMimeType(ContentService.MimeType.JSON);
+}
+function loDate(value) {
+  return value instanceof Date ? Utilities.formatDate(value, LO_TZ, 'yyyy-MM-dd') : String(value || '').slice(0, 10);
+}
+// Um culto expira 90 minutos após a confirmação do salvamento.
+// A regra é calculada no servidor: não depende de algum celular permanecer aberto.
+const LO_CULTO_DURATION_MS = 90 * 60 * 1000;
+function loCultoExpired(criadoEm) {
+  const created = criadoEm instanceof Date ? criadoEm.getTime() : Date.parse(String(criadoEm || ''));
+  return Number.isFinite(created) && Date.now() >= created + LO_CULTO_DURATION_MS;
+}
+function consultarHistorico() {
+  const cultos = loCultosSheet().getDataRange().getValues().slice(1);
+  const musicas = loSongsSheet().getDataRange().getValues().slice(1);
+  const byId = {};
+  musicas.forEach(m => {
+    const id = String(m[0] || ''); if (!id) return;
+    if (!byId[id]) byId[id] = [];
+    byId[id].push({ordem:Number(m[1])||0, catalogoId:String(m[2]||''), numero:String(m[3]||''), nome:String(m[4]||''), personalizado:m[5]===true || String(m[5]).toLowerCase()==='true',tom:String(m[6]||''),aposPalavra:loBool(m[7]),operacaoId:String(m[8]||'')});
+  });
+  return cultos.filter(r=>r[0]).map(r => ({
+    id:String(r[0]), data:loDate(r[1]), criadoEm:r[2] instanceof Date?r[2].toISOString():String(r[2]||''), versao:Number(r[4])||1, ebd:loBool(r[5]),especial:loBool(r[6]),titulo:String(r[7]||''),encerrado:loBool(r[8])||loCultoExpired(r[2]),catalogoEdicao:String(r[9]||'2018')==='2027'?'2027':'2018',montadoPor:String(r[10]||''),
+    musicas:(byId[String(r[0])]||[]).sort((a,b)=>a.ordem-b.ordem).map(({ordem,...m})=>m)
+  })).sort((a,b)=>a.data.localeCompare(b.data)||(b.ebd-a.ebd)||(Date.parse(a.criadoEm||0)-Date.parse(b.criadoEm||0)));
+}
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  try {
+    loTestingGuard_();
+    if (p.action === 'registro') return loJson(loRegStatus_(p.deviceId),p.callback);
+    if (p.action === 'registros_admin') return loJson(loRegAdminList_(p.token),p.callback);
+    if (p.action === 'historico') return loJson({sucesso:true,historico:consultarHistorico()},p.callback);
+    if (p.action === 'catalogo_manual') return loJson({sucesso:true,mudancas:loCatalogRows()},p.callback);
+    // Somente a rota sem ?action exibe a interface Testing; as APIs continuam JSON/JSONP.
+    const htmlFileId = '1YDmRwOne8MXtPBR0cvZ8BeDHC57EqI7P';
+    const source = DriveApp.getFileById(htmlFileId).getBlob().getDataAsString('UTF-8');
+    const liveEndpoint = 'AKfycbz3zHDc2w_2ty5_KxnR4sLt7CyiIoRYl8_dfChsSJNcesUepkiJ8IGI88sJDv3ilU92';
+    const testingEndpoint = 'AKfycby5k6zhyRk35tB9XAml68tBjfZxqdeLiW1BUJoWHWA3wLq3rTiZqEGmMxsS89RIhiOYhA';
+    if (!source.includes('TESTING') || !source.includes(testingEndpoint) ||
+        source.includes(liveEndpoint) || !source.includes('catalogo-unificado-2027.json')) {
+      throw new Error('HTML Testing não passou na validação de isolamento.');
+    }
+    return HtmlService.createHtmlOutput(source)
+      .setTitle('Louvores — Testing 2027')
+      .addMetaTag('viewport','width=device-width, initial-scale=1');
+  } catch (err) {
+    if (!p.action) throw err; // Erro explícito na interface, sem esconder falha de publicação.
+    return loJson({sucesso:false,erro:String(err.message||err)},p.callback);
+  }
+}
+
+/* Registros Testing: acesso inicial Membro; autorização pessoal ou por senha. */
+const LO_REG_ROLES={
+ instrument:['viewList','buildList','viewHistory','viewCatalog','editHistory','editCatalog','afterWord','closeService','showAfterWord','notifications','share'],
+ projection:['viewList','viewHistory','viewCatalog','showAfterWord','notifications','share'],
+ worker:['viewList','viewHistory','viewCatalog','share'],
+ member:['viewHistory','viewCatalog']
+};
+const LO_REG_PERMS=LO_REG_ROLES.instrument;
+function loRegSheet_(){
+ const ss=loSpreadsheet_();let sh=ss.getSheetByName('Registros');
+ if(!sh){sh=ss.insertSheet('Registros');sh.getRange(1,1,1,8).setValues([['id','nome','perfil_solicitado','perfil_liberado','permissoes','status','criado_em','atualizado_em']]);sh.setFrozenRows(1)}
+ return sh;
+}
+function loRegId_(id){id=String(id||'');if(!/^dev_[a-zA-Z0-9_-]{18,90}$/.test(id))throw Error('ID do celular inválido.');return id}
+function loRegRole_(role){if(!LO_REG_ROLES[role])throw Error('Perfil inválido.');return role}
+function loRegAll_(){
+ return loRegSheet_().getDataRange().getValues().slice(1).map((r,i)=>({
+  row:i+2,id:String(r[0]||''),nome:String(r[1]||''),solicitado:String(r[2]||'member'),
+  perfil:String(r[3]||'member'),permissoes:String(r[4]||'[]'),status:String(r[5]||'pending')
+ })).filter(x=>x.id);
+}
+function loRegFind_(id){return loRegAll_().find(r=>r.id===loRegId_(id))}
+function loRegPerms_(r){
+ if(!r||r.status!=='active')return LO_REG_ROLES.member.slice();
+ let arr;try{arr=JSON.parse(r.permissoes)}catch{arr=[]}
+ return Array.isArray(arr)?[...new Set(arr.filter(x=>LO_REG_PERMS.includes(x)))]:[];
+}
+function loRegPublic_(r){return r?{id:r.id,nome:r.nome,solicitado:r.solicitado,perfil:r.status==='active'?r.perfil:'member',status:r.status,autorizado:r.status==='active',permissoes:loRegPerms_(r)}:null}
+function loRegRegister_(b){
+ const id=loRegId_(b.deviceId),nome=String(b.nome||'').trim().replace(/\s+/g,' ').slice(0,70),role=loRegRole_(b.perfil);
+ if(nome.length<2)throw Error('Informe seu nome.');
+ const old=loRegFind_(id);
+ if(old)return {sucesso:true,registro:loRegPublic_(old)};
+ loRegSheet_().appendRow([id,nome,role,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date()]);
+ return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
+}
+function loRegStatus_(id){return {sucesso:true,registro:loRegPublic_(loRegFind_(id))}}
+function loRegApprove_(id,role,perms){
+ const r=loRegFind_(id);if(!r)throw Error('Registro não encontrado.');
+ role=loRegRole_(role);
+ if(r.status==='disabled')throw Error('Registro desativado.');
+ const values=perms===undefined?LO_REG_ROLES[role]:perms;
+ if(!Array.isArray(values)||values.some(p=>!LO_REG_PERMS.includes(p)))throw Error('Permissões inválidas.');
+ loRegSheet_().getRange(r.row,4,1,4).setValues([[role,JSON.stringify([...new Set(values)]),'active',new Date()]]);
+ return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
+}
+function loRegUnlock_(b){
+ const expected=PropertiesService.getScriptProperties().getProperty('LOUVORES_PIN');
+ if(!expected||expected.length<12)throw Error('Senha de liberação não configurada.');
+ if(String(b.senha||'')!==expected)throw Error('Senha incorreta.');
+ const r=loRegFind_(b.deviceId);if(!r)throw Error('Registre o celular primeiro.');
+ return loRegApprove_(r.id,r.solicitado);
+}
+function loRegRequire_(id,permission){
+ const r=loRegFind_(id);
+ if(!r||r.status!=='active'||!loRegPerms_(r).includes(permission))throw Error('Aparelho sem permissão para esta ação.');
+ return r;
+}
+function loRegAdminPin_(pin){
+ const expected=PropertiesService.getScriptProperties().getProperty('LOUVORES_ADMIN_PIN');
+ if(!expected||expected.length<12)throw Error('Senha do administrador não configurada.');
+ if(String(pin||'')!==expected)throw Error('Senha administrativa incorreta.');
+}
+function loRegAdminSession_(b){
+ loRegAdminPin_(b.pin);
+ const token=String(b.token||'');
+ if(!/^adm_[A-Za-z0-9_-]{24,90}$/.test(token))throw Error('Token inválido.');
+ CacheService.getScriptCache().put('lo-admin-'+token,'1',900);
+ return {sucesso:true};
+}
+function loRegAdminList_(token){
+ if(!CacheService.getScriptCache().get('lo-admin-'+String(token||'')))throw Error('Sessão expirada.');
+ return {sucesso:true,registros:loRegAll_().map(loRegPublic_)};
+}
+function loRegAdminAction_(b){
+ loRegAdminPin_(b.pin);
+ const id=loRegId_(b.deviceId),r=loRegFind_(id);if(!r)throw Error('Cadastro não encontrado.');
+ if(b.action==='admin_approve')return loRegApprove_(id,b.perfil||r.solicitado,b.permissoes);
+ if(b.action==='admin_disable'){loRegSheet_().getRange(r.row,6).setValue('disabled');return {sucesso:true};}
+ if(b.action==='admin_transfer'){
+  const old=loRegFind_(b.oldDeviceId);
+  if(!old||old.status!=='active'||old.id===id)throw Error('Registro antigo inválido.');
+  const result=loRegApprove_(id,old.perfil,loRegPerms_(old));
+  loRegSheet_().getRange(old.row,6).setValue('disabled');
+  return result;
+ }
+ throw Error('Ação administrativa inválida.');
+}
+
+function loVerifyPin(value) {
+  const expected = PropertiesService.getScriptProperties().getProperty('LOUVORES_PIN');
+  if (!expected || expected.length < 12) throw new Error('Senha de edição não configurada no Apps Script.');
+  if (typeof value !== 'string' || value !== expected) throw new Error('Senha de edição inválida.');
+}
+function loValidate(c) {
+  if (!c || typeof c.id!=='string' || !/^[a-zA-Z0-9_-]{8,90}$/.test(c.id)) throw new Error('Identificador inválido.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(c.data) || isNaN(Date.parse(c.data+'T12:00:00Z'))) throw new Error('Data inválida.');
+  if (!Array.isArray(c.musicas) || !c.musicas.length || c.musicas.length>80) throw new Error('Lista de músicas inválida.');
+  const clean=c.musicas.map(m=>({catalogoId:String(m.catalogoId||'').slice(0,300),numero:String(m.numero||'').trim().slice(0,80),nome:String(m.nome||'').trim().slice(0,300),personalizado:!!m.personalizado,tom:String(m.tom||'').trim().slice(0,24),aposPalavra:loBool(m.aposPalavra),operacaoId:String(m.operacaoId||'').slice(0,90)}));
+  if(clean.some(m=>!m.nome))throw new Error('Existe um louvor sem nome.');
+  const d=new Date(c.data+'T12:00:00Z');
+  if(Utilities.formatDate(d,'UTC','yyyy-MM-dd')!==c.data)throw new Error('Data inválida.');
+  c.ebd=loBool(c.ebd);
+  if(c.ebd && d.getUTCDay()!==0)throw new Error('EBD só é permitida aos domingos.');
+  c.especial=loBool(c.especial);
+  c.titulo=String(c.titulo||'').trim().slice(0,120);
+  if(!c.especial)c.titulo='';
+  if(c.catalogoEdicao!==undefined && c.catalogoEdicao!==null && !['2018','2027'].includes(String(c.catalogoEdicao)))throw new Error('Edição do catálogo inválida.');
+  c.catalogoEdicao=String(c.catalogoEdicao||'2018');
+  return clean;
+}
+function loRows(id,musicas) { return musicas.map((m,i)=>[id,i+1,m.catalogoId,m.numero,m.nome,m.personalizado,m.tom,!!m.aposPalavra,m.operacaoId||'']); }
+function loPerform(op,c,pin) {
+  const songs=loValidate(c), a=loCultosSheet(), b=loSongsSheet();
+  // Salvar cultos futuros exige PIN sempre, independentemente do navegador.
+  const hoje=Utilities.formatDate(new Date(),LO_TZ,'yyyy-MM-dd');
+  // Cultos de hoje são livres; passado e futuro exigem autorização.
+  // O telefone pode relembrar a senha, mas a verificação sempre ocorre no servidor.
+  // Permissão do aparelho conferida no doPost, inclusive para datas antigas/futuras.
+  const cultos=a.getDataRange().getValues();
+  const index=cultos.findIndex((r,i)=>i>0&&String(r[0])===c.id);
+  const oldRows=b.getDataRange().getValues().slice(1);
+  const sunday=new Date(c.data+'T12:00:00Z').getUTCDay()===0;
+  const sameDay=cultos.map((r,i)=>({r,i})).filter(x=>x.i>0&&x.r[0]&&String(x.r[0])!==c.id&&loDate(x.r[1])===c.data);
+
+  if(op==='salvar') {
+    if(index!==-1) {
+      const same=consultarHistorico().find(x=>x.id===c.id);
+      if(same && same.data===c.data && same.ebd===c.ebd && same.especial===c.especial && same.titulo===c.titulo && JSON.stringify(same.musicas)===JSON.stringify(songs))
+        return {sucesso:true,id:c.id,versao:Number(cultos[index][4])||1,duplicado:true};
+      throw new Error('Este identificador já pertence a outro repertório.');
+    }
+    // Duplicatas com outro ID: mesmo dia e mesma sequência de números e nomes.
+    // Conferimos antes de alterar a planilha, sob LockService no doPost.
+    const prior=consultarHistorico();
+    const identical=prior.find(r=>r.data===c.data&&r.musicas.length===songs.length&&r.musicas.every((m,i)=>
+      ((m.catalogoId && songs[i].catalogoId && String(m.catalogoId)===String(songs[i].catalogoId)) ||
+       (String(m.numero).trim().toUpperCase()===String(songs[i].numero).trim().toUpperCase() &&
+        String(m.nome).trim().toUpperCase()===String(songs[i].nome).trim().toUpperCase()))&&
+      !!m.personalizado===!!songs[i].personalizado));
+    if(identical)return {sucesso:true,id:identical.id,versao:identical.versao,duplicado:true};
+    // No domingo, o primeiro culto é a EBD. Se o primeiro ainda não estiver
+    // marcado, marque-o sem pedir PIN a ninguém: é regra do servidor.
+    if(sunday&&sameDay.length){
+      const first=sameDay[0];
+      if(!loBool(first.r[5])){
+        a.getRange(first.i+1,4,1,3).setValues([[new Date(),(Number(first.r[4])||1)+1,true]]);
+      }
+      c.ebd=false; // O culto seguinte é culto normal, mesmo que tenha vindo marcado.
+    }
+    // Escrevemos músicas antes do cabeçalho: em caso de falha, o histórico não anuncia um culto incompleto.
+    const dest=b.getLastRow()+1;
+    b.getRange(dest,1,songs.length,9).setNumberFormat('@');
+    b.getRange(dest,1,songs.length,9).setValues(loRows(c.id,songs));
+    SpreadsheetApp.flush();
+    a.appendRow([c.id,c.data,new Date(),new Date(),1,c.ebd,c.especial,c.titulo,false,c.catalogoEdicao,String(c.montadoPor||'').slice(0,70)]);
+    SpreadsheetApp.flush();
+    return {sucesso:true,id:c.id,versao:1,duplicado:false};
+  }
+  if(index<0) throw new Error('Culto não encontrado.');
+  const versao=Number(cultos[index][4])||1;
+  if(Number(c.versao)!==versao) {
+    const existing=consultarHistorico().find(x=>x.id===c.id);
+    if(existing && existing.data===c.data && existing.ebd===c.ebd && existing.especial===c.especial && existing.titulo===c.titulo && JSON.stringify(existing.musicas)===JSON.stringify(songs))
+      return {sucesso:true,id:c.id,versao,duplicado:true};
+    throw new Error('O registro foi alterado; recarregue o histórico.');
+  }
+  const remaining=oldRows.filter(r=>String(r[0])!==c.id);
+  const finalRows=[...remaining,...loRows(c.id,songs)];
+  if(finalRows.length){b.getRange(2,1,finalRows.length,9).setNumberFormat('@');b.getRange(2,1,finalRows.length,9).setValues(finalRows);}
+  if(oldRows.length>finalRows.length)b.getRange(finalRows.length+2,1,oldRows.length-finalRows.length,9).clearContent();
+  a.getRange(index+1,2).setNumberFormat('@');a.getRange(index+1,2).setValue(c.data);
+  a.getRange(index+1,4,1,5).setValues([[new Date(),versao+1,c.ebd,c.especial,c.titulo]]);
+  // Edição associada ao registro: preservar a edição em edições posteriores.
+  if(!String(cultos[index][9]||'').trim())a.getRange(index+1,10).setValue(c.catalogoEdicao);
+  SpreadsheetApp.flush();
+  return {sucesso:true,id:c.id,versao:versao+1};
+}
+
+// Alterações durante o culto: anexar louvores sem reescrever o repertório anterior.
+function loAfterWord(body){
+  const a=loCultosSheet(),b=loSongsSheet();
+  const id=String(body.cultoId||'');
+  const rows=a.getDataRange().getValues();
+  const idx=rows.findIndex((r,i)=>i>0&&String(r[0])===id);
+  if(idx<1)throw new Error('Culto não encontrado.');
+  const row=rows[idx],date=loDate(row[1]),today=Utilities.formatDate(new Date(),LO_TZ,'yyyy-MM-dd');
+  if(date!==today)throw new Error('Só é possível alterar o culto de hoje nesta tela.');
+  const version=Number(row[4])||1,closed=loBool(row[8])||loCultoExpired(row[2]);
+  const operation=String(body.operacaoId||'');
+  if(!/^[a-zA-Z0-9_-]{8,90}$/.test(operation)&&body.action!=='encerrar_culto')throw new Error('Operação inválida.');
+  const current=consultarHistorico().find(c=>c.id===id);
+  if(!current)throw new Error('Repertório indisponível.');
+  if(body.action==='adicionar_pos_palavra'&&current.musicas.some(m=>m.operacaoId===operation))
+    return {sucesso:true,duplicado:true,versao:version};
+  if(body.action==='desfazer_pos_palavra'&&!current.musicas.some(m=>m.operacaoId===operation))
+    return {sucesso:true,duplicado:true,versao:version};
+  if(body.action==='encerrar_culto'&&closed)
+    return {sucesso:true,duplicado:true,versao:version,encerrado:true};
+  if(version!==Number(body.versao))throw new Error('A lista mudou. Atualize antes de tentar novamente.');
+  if(closed)throw new Error('Este culto já foi encerrado.');
+  const sheetRows=b.getDataRange().getValues();
+  if(body.action==='adicionar_pos_palavra'||body.action==='trocar_pos_palavra'){
+    if(body.action==='trocar_pos_palavra'&&!current.musicas.some(m=>m.aposPalavra&&m.operacaoId===operation))throw new Error('Louvor acrescentado não encontrado.');
+    if(body.action==='adicionar_pos_palavra'&&current.musicas.length>=80)throw new Error('Limite de 80 louvores atingido.');
+    const raw=body.musica||{};
+    const song={catalogoId:String(raw.catalogoId||'').slice(0,300),numero:String(raw.numero||'').trim().slice(0,80),nome:String(raw.nome||'').trim().slice(0,300),tom:String(raw.tom||'').trim().slice(0,24),personalizado:loBool(raw.personalizado),aposPalavra:true,operacaoId:operation};
+    if(!song.nome)throw new Error('Louvor inválido.');
+    if(body.action==='trocar_pos_palavra'){
+      const idx=sheetRows.findIndex((r,i)=>i>0&&String(r[0])===id&&String(r[8]||'')===operation);
+      if(idx<1||!loBool(sheetRows[idx][7]))throw new Error('Louvor não encontrado para troca.');
+      b.getRange(idx+1,3,1,7).setValues([[song.catalogoId,song.numero,song.nome,song.personalizado,song.tom,true,operation]]);
+    }else{
+      const n=b.getLastRow()+1;
+      b.getRange(n,1,1,9).setNumberFormat('@');
+      b.getRange(n,1,1,9).setValues([[id,current.musicas.length+1,song.catalogoId,song.numero,song.nome,song.personalizado,song.tom,true,operation]]);
+    }
+  }else if(body.action==='excluir_pos_palavra'){
+    const idx=sheetRows.findIndex((r,i)=>i>0&&String(r[0])===id&&String(r[8]||'')===operation);
+    if(idx<1||!loBool(sheetRows[idx][7]))throw new Error('Louvor acrescentado não encontrado.');
+    b.deleteRow(idx+1);
+    // Evita posições duplicadas quando o louvor excluído não é o último.
+    const remaining=b.getDataRange().getValues();
+    const indexes=remaining.map((r,i)=>({r,i})).filter(x=>x.i>0&&String(x.r[0])===id)
+      .sort((x,y)=>(Number(x.r[1])||0)-(Number(y.r[1])||0));
+    indexes.forEach((x,i)=>{if(Number(x.r[1])!==i+1)b.getRange(x.i+1,2).setValue(i+1)});
+  }else if(body.action==='desfazer_pos_palavra'){
+    const last=current.musicas[current.musicas.length-1];
+    if(!last||!last.aposPalavra||last.operacaoId!==operation)throw new Error('Só é possível desfazer a última adição.');
+    for(let i=sheetRows.length-1;i>0;i--){if(String(sheetRows[i][0])===id&&String(sheetRows[i][8]||'')===operation){b.deleteRow(i+1);break}}
+  }else if(body.action==='encerrar_culto'){
+    a.getRange(idx+1,9).setValue(true);
+  }else throw new Error('Ação inválida.');
+  a.getRange(idx+1,4,1,2).setValues([[new Date(),version+1]]);
+  SpreadsheetApp.flush();
+  return {sucesso:true,versao:version+1,encerrado:body.action==='encerrar_culto'};
+}
+
+
+// Cancelamento para registros feitos por engano/testes.
+// Remove o culto e suas músicas, diferentemente do encerramento normal.
+function loCancelarCulto(body){
+  const id=String(body.cultoId||'');
+  if(!/^[a-zA-Z0-9_-]{8,90}$/.test(id))throw new Error('Identificador de culto inválido.');
+  const a=loCultosSheet(),b=loSongsSheet(),rows=a.getDataRange().getValues();
+  const idx=rows.findIndex((r,i)=>i>0&&String(r[0])===id);
+  if(idx<1)throw new Error('Culto não encontrado. Atualize o Histórico.');
+  const row=rows[idx],today=Utilities.formatDate(new Date(),LO_TZ,'yyyy-MM-dd');
+  if(loDate(row[1])!==today)throw new Error('Só é possível cancelar o culto de hoje pela Lista.');
+  if(loBool(row[8])||loCultoExpired(row[2]))throw new Error('Culto já encerrado.');
+  if((Number(row[4])||1)!==Number(body.versao))throw new Error('O culto mudou. Atualize a lista antes de cancelar.');
+  const songs=b.getDataRange().getValues();
+  for(let i=songs.length-1;i>0;i--){if(String(songs[i][0])===id)b.deleteRow(i+1)}
+  a.deleteRow(idx+1);
+  SpreadsheetApp.flush();
+  return {sucesso:true,cancelado:true,id};
+}
+
+// Exclusão de culto já registrado no Histórico, com verificação de versão.
+// Sempre exigir PIN no servidor, mesmo quando o celular o memorizou.
+function loExcluirCulto(body){
+  const id=String(body.cultoId||'');
+  if(!/^[a-zA-Z0-9_-]{8,90}$/.test(id))throw new Error('Identificador de culto inválido.');
+  const a=loCultosSheet(),b=loSongsSheet(),rows=a.getDataRange().getValues();
+  const idx=rows.findIndex((r,i)=>i>0&&String(r[0])===id);
+  if(idx<1)throw new Error('Culto não encontrado. Recarregue o histórico.');
+  const version=Number(rows[idx][4])||1;
+  if(Number(body.versao)!==version)throw new Error('O culto foi alterado. Recarregue o histórico antes de excluir.');
+  const songs=b.getDataRange().getValues();
+  // Primeiro retiramos as músicas e depois o cabeçalho, mantendo as outras linhas.
+  for(let i=songs.length-1;i>0;i--)if(String(songs[i][0])===id)b.deleteRow(i+1);
+  a.deleteRow(idx+1);
+  SpreadsheetApp.flush();
+  return {sucesso:true,excluido:true,id};
+}
+
+function loCatalogWrite(body){
+  const s=loCatalogSheet(), rows=s.getDataRange().getValues();
+  const m=body.musica||{}, id=String(m.id||'');
+  const ref=String(m.ref||'').slice(0,280);
+  const existing=rows.findIndex((r,i)=>i>0 && String(r[0])===id);
+  if(body.action==='excluir_musica'){
+    if(existing<1)throw new Error('Louvor não encontrado para exclusão.');
+    if(Number(m.versao)!==(Number(rows[existing][7])||1))throw new Error('Cadastro alterado por outra pessoa. Recarregue.');
+    s.getRange(existing+1,7,1,3).setValues([[true,Number(rows[existing][7])+1,new Date()]]);
+    return {sucesso:true,id,versao:Number(rows[existing][7])+1,excluido:true};
+  }
+  const cat=String(m.cat||'');
+  const numero=String(m.numero||'').trim().slice(0,40);
+  const nome=String(m.nome||'').trim().slice(0,240);
+  const tom=String(m.tom||'').trim().slice(0,24);
+  if(!['Coletânea','Avulsos','CIA'].includes(cat)||!nome)throw new Error('Categoria e nome obrigatórios.');
+  if(tom && !/^[A-G](?:#|b)?(?:m|maj7|m7|7|sus2|sus4|add9)?(?:\/[A-G](?:#|b)?)?$/.test(tom))throw new Error('Tom inválido.');
+  if(['criar_musica','criar_override','ocultar_base'].includes(body.action)){
+    if(ref && rows.slice(1).some(r=>String(r[1])===ref))throw new Error('Já há uma correção desse louvor. Recarregue o catálogo.');
+    const newId='manual_'+Utilities.getUuid().replace(/-/g,'');
+    const r=s.getLastRow()+1;s.getRange(r,1,1,9).setNumberFormat('@');s.getRange(r,1,1,9).setValues([[newId,body.action==='criar_musica'?'':ref,cat,numero|| (cat==='CIA'?'CIA':'AVULSO'),nome,tom,body.action==='ocultar_base',1,new Date()]]);
+    return {sucesso:true,id:newId,versao:1};
+  }
+  if(body.action!=='editar_musica')throw new Error('Operação de catálogo inválida.');
+  if(existing<1)throw new Error('Louvor não encontrado.');
+  if(Number(m.versao)!==(Number(rows[existing][7])||1))throw new Error('Cadastro alterado por outra pessoa. Recarregue.');
+  const next=Number(rows[existing][7])+1;
+  s.getRange(existing+1,2,1,8).setValues([[ref,cat,numero,nome,tom,false,next,new Date()]]);
+  return {sucesso:true,id,versao:next};
+}
+// Exclusão automática somente após um backup integral no Drive.
+// Instale o gatilho após conferir os primeiros registros especiais: instalarLimpezaAnual().
+function limparCultosAntigos(){
+ throw new Error('Limpeza automática desabilitada no ambiente TESTING.');
+ /*
+ const lock=LockService.getScriptLock();lock.waitLock(20000);
+ try{
+  const ss=loSpreadsheet_(),a=loCultosSheet(),b=loSongsSheet();
+  const limit=new Date();limit.setFullYear(limit.getFullYear()-1);
+  const cutoff=Utilities.formatDate(limit,LO_TZ,'yyyy-MM-dd');
+  const rows=a.getDataRange().getValues();
+  const expired=rows.map((r,i)=>({row:i+1,id:String(r[0]||''),date:loDate(r[1]),special:loBool(r[6])}))
+    .filter(r=>r.row>1 && r.id && /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.date<cutoff && !r.special);
+  if(!expired.length)return {excluidos:0};
+  // Se a cópia falhar, nenhuma exclusão será realizada.
+  const backup=DriveApp.getFileById(ss.getId()).makeCopy('Backup Louvores '+Utilities.formatDate(new Date(),LO_TZ,'yyyy-MM-dd HHmmss'));
+  if(!backup||!backup.getId())throw new Error('Backup não confirmado.');
+  const ids=new Set(expired.map(r=>r.id));
+  const songRows=b.getDataRange().getValues();
+  for(let i=songRows.length-1;i>0;i--)if(ids.has(String(songRows[i][0])))b.deleteRow(i+1);
+  for(const r of expired.sort((x,y)=>y.row-x.row))a.deleteRow(r.row);
+  return {excluidos:expired.length,backupId:backup.getId()};
+ }finally{lock.releaseLock()}
+ */
+}
+function instalarLimpezaAnual(){
+ throw new Error('Limpeza automática desabilitada no ambiente TESTING.');
+ /*
+ const existing=ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='limparCultosAntigos');
+ if(!existing.length)ScriptApp.newTrigger('limparCultosAntigos').timeBased().everyDays(1).atHour(3).create();
+ */
+}
+function doPost(e) {
+  let lock;
+  try {
+    loTestingGuard_();
+    const body=JSON.parse((e && e.parameter && e.parameter.payload) || (e && e.postData && e.postData.contents) || '{}');
+    const act=String(body.action||'');
+    const actions=['registrar','liberar_senha','admin_session','admin_approve','admin_disable','admin_transfer','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
+    if(!actions.includes(act))throw Error('Ação desconhecida.');
+    lock=LockService.getScriptLock();lock.waitLock(20000);
+    if(act==='registrar')return loJson(loRegRegister_(body));
+    if(act==='liberar_senha')return loJson(loRegUnlock_(body));
+    if(act==='admin_session')return loJson(loRegAdminSession_(body));
+    if(act.startsWith('admin_'))return loJson(loRegAdminAction_(body));
+    const perm=act==='salvar'?'buildList':act==='editar'||act==='excluir_culto'?'editHistory':
+      ['criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica'].includes(act)?'editCatalog':
+      ['encerrar_culto','cancelar_culto'].includes(act)?'closeService':'afterWord';
+    const owner=loRegRequire_(body.deviceId,perm);
+    if(act==='salvar'&&body.culto)body.culto.montadoPor=owner.nome;
+    return loJson(['salvar','editar'].includes(act)?loPerform(act,body.culto,''):['adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto'].includes(act)?loAfterWord(body):act==='cancelar_culto'?loCancelarCulto(body):act==='excluir_culto'?loExcluirCulto(body):loCatalogWrite(body));
+  } catch(err) { return loJson({sucesso:false,erro:String(err.message||err)}); }
+  finally {if(lock)lock.releaseLock();}
+}
