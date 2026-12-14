@@ -230,3 +230,12 @@ Mapeamento inicial do `index.html` Stable, sem acessar servidor nem planilha:
 **Arquivo publicado:** substituição in-place no mesmo arquivo Drive `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`, que continua com o título `revisor_letras_coletanea_2027.html`. O JavaScript passou por `node --check` antes da publicação. O HTML continua com merge das personalizações do usuário; nenhuma edição salva foi sobrescrita por ação no backend.
 
 **Próxima faixa:** 301–375, novamente comparar PPTX original e HTML canônico mais recente. Para qualquer número sem registro, registrar lacuna e não criá-lo automaticamente. Corrigir só título base, preservar completamente `edits` e continuar mantendo o nome/URL original. O Testing do aplicativo é trabalho separado e continua sem deploy funcional.
+
+
+## 14/12/2026 — Revisão de títulos 301–375 (concluída)
+- Fonte única de títulos: `Coletânea - Edição 2027 Projeção Oficial.pptx` (mesmo original, ID Drive `1kLhwAg1MPBUaPx4v86klmQhvFPOli8uC`).
+- **65 registros presentes:** **33 títulos corrigidos**, **32 já corretos**. **10 lacunas sem registro:** 314–318, 329, 341, 353–355. Não inventar novos registros.
+- Alterações limitadas a `SOURCE[*].titulo` para números 301–375 e metadados de conferência; **não** editar letras, tom, bis, vínculos ou revisões do usuário. O código JavaScript passou em `node --check`.
+- Atualização **direta no mesmo arquivo canônico do Drive**, ID `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`, nome fixo `revisor_letras_coletanea_2027.html`. Nenhum novo arquivo com nome diferente deve ser fornecido como revisor oficial.
+- Exemplos: 301 `JESUS, SENHOR, ME CHEGO A TI (EU VENHO COMO ESTOU)`; 331 `OH! QUE BELOS HINOS HOJE LÁ NO CÉU`; 366 `QUÃO BONDOSO AMIGO É CRISTO`.
+- **Próximo lote:** 376–450. Antes de editar, ler a versão **mais recente** do revisor no Drive; não usar HTML local desatualizado. Comparar com PPTX, trabalhar só com títulos e preservar quaisquer personalizações.
