@@ -2,6 +2,38 @@
 
 **Estado:** preparação técnica; nenhum código da versão oficial foi alterado.
 
+## Estado da última rodada — 14/12/2026
+
+Este resumo prevalece sobre o plano inicial abaixo quando houver divergência. **Somente Testing.** A cópia da planilha e os HTMLs de teste já existem. O código de cadastros e administração está no GitHub; a versão correspondente do backend ainda não foi implantada no Apps Script Testing nem validada de ponta a ponta no celular.
+
+### Cadastro, permissões e Minha área
+
+- Nome obrigatório no primeiro cadastro; alteração de nome livre. Só aparelhos com dados locais da versão antiga têm direito à migração automática. Abrir o app novamente não libera um cadastro novo.
+- Cadastro novo começa pendente e tem acesso básico de Membro. A liberação inicial pode ser feita pelo administrador ou pela senha compartilhada. Depois disso, solicitar outro perfil não muda as permissões vigentes até aprovação do administrador; a senha compartilhada não aprova essa troca.
+- **Minha área** abre pelo ícone de pessoa no cabeçalho, sem criar uma aba. No aparelho administrador, mostra cadastros e solicitações, permite aprovar, editar permissões, desativar os demais cadastros e transferir um cadastro para outro aparelho. A administração pelo app não tem senha exclusiva: o aparelho é configurado no Apps Script por `LOUVORES_ADMIN_DEVICE_ID`. A troca do próprio aparelho administrador é manual.
+- Fora do cadastro inicial, a regra combinada pede senha nas operações protegidas (criar lista futura ou editar uma lista encerrada/no histórico), não na edição comum do repertório ativo de hoje. Conferir essa diferença no backend e em dois aparelhos antes de dar o fluxo por concluído.
+- **Regra de herança para perfis reais:** o preset é o ponto de partida. Uma permissão intocada acompanha mudanças no padrão do perfil. Tocar no switch torna só aquela permissão independente, mesmo se voltar ao mesmo valor do padrão. Só a restauração geral limpa as personalizações. A interface é binária, sem marcador visível. Esse comportamento foi experimentado no protótipo separado; confirmar a persistência e a herança no fluxo real.
+
+### Simulação e crédito do repertório
+
+- Painel lateral no desktop, separado dos cadastros reais. Só o Administrador fictício é criado automaticamente e não pode ser excluído; as outras contas são criadas pelo botão **＋**. Os quatro presets são atalhos para conjuntos de permissões individuais. Membro tem apenas Histórico e Louvores, em leitura; Obreiro não deve ver nem receber as alterações de **Após a Palavra**.
+- Montar **uma lista fictícia** e reaproveitá-la ao alternar entre contas ou permissões; ela some ao recarregar ou sair da simulação e não grava na planilha.
+- O crédito mostra discretamente **só o nome cadastrado de quem salvou**, sem cargo, na Lista e na imagem compartilhada. A exibição está no frontend. Validar a gravação e a reabertura por outro aparelho: o nome deve continuar sendo o do autor original, não o de quem está visualizando.
+
+### Catálogo e Revisor
+
+- Um ID por louvor nas duas edições; cada pessoa escolhe 2018 ou 2027, com apresentação e busca próprias. Itens exclusivos da 2027 aparecem como Avulsos na edição antiga. Os Excluídos continuam selecionáveis e pesquisáveis por nome na 2027, sem disputar a pesquisa numérica com a numeração atual.
+- O histórico pode ter itens personalizados sem ID de catálogo. **Como Não Entoar Teu Louvor?** fica personalizado; **Porque Deus Ama** mantém o vínculo com a entrada que se apresenta como **Na Hora da Angústia** em 2027. Não forçar um ID para todas as linhas. Para contagens e a exceção da contracapa, usar o [registro da migração](migracao-coletanea-2027.md) em vez de repetir números de uma fotografia anterior.
+- No Revisor, os botões flutuantes e as setas navegam só no filtro ativo. Fora dos campos editáveis, primeiro salvar e depois trocar de louvor, sem aprovar automaticamente; dentro de um campo, a seta mantém seu uso normal. Revisão das letras pausada enquanto perfis são prioridade; cifras não entram nesta rodada.
+
+### Antes de considerar Testing pronto
+
+1. Seguir o [guia de cadastro e permissões](../testing/README-REGISTROS-PERMISSOES.md): conferir a planilha e o endpoint exclusivos de Testing, configurar o aparelho administrador e implantar o backend ali. Não alterar Live.
+2. Em dois aparelhos fictícios, checar cadastro novo e migração legada, mudança de nome, solicitação e aprovação de perfil, permissões individuais e revogação, transferência e desativação. Confirmar que só o administrador aprova trocas de perfil.
+3. Para herança, deixar a permissão de A intocada e tocar no switch de B, alternando até voltar ao mesmo valor. Mudar o padrão: só A acompanha. Restaurar B e conferir que volta a acompanhar. Testar também o crédito persistente, a pesquisa dos Excluídos e as regras de senha. A limpeza anual permanece separada e não foi instalada.
+
+## Plano inicial (referência histórica)
+
 ## Regra de ouro
 O site atualmente usado pela igreja e a planilha de histórico **não** são alvos do Testing. O branch `main` foi deixado intacto. O branch `testing` é uma cópia do repositório GitHub existente, **não uma confirmação de que o código no GitHub corresponde à implantação atual do Apps Script**. Antes de publicar, comparar ambas as versões e preservar backups do HTML, Apps Script e dados atuais.
 
