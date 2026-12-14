@@ -115,3 +115,13 @@ Documentação oficial:
 - **Limite de segurança:** o `responsavel` na função pura é dado de teste, **não autenticação**. No sistema real a identidade deve vir do servidor e as operações exigirão validação de sessão, autorização administrativa, proteção contra concorrência e auditoria durável no backend Testing.
 - Nenhuma atribuição nem alteração de perfil tem efeito sobre a planilha ou o aplicativo Stable. Não adicionar pessoas reais ao protótipo sem backend isolado e autenticação.
 
+
+
+## Continuidade — 14/12/2026: permissões por pessoa em áreas expansíveis
+
+- Além da tabela comparativa de perfis, o painel `testing/painel-permissoes.html` passou a ter uma **área interna expansível por pessoa** (abrir/fechar individualmente ou todas de uma vez). O HTML canônico de demonstração foi atualizado **no mesmo arquivo do Drive**.
+- Em cada pessoa fictícia: perfil-base selecionável, opções individuais **Seguir perfil / Permitir / Bloquear**, além de exceções específicas **Depois da Palavra**, com indicação da permissão efetiva.
+- Hierarquia demonstrativa: permissão do perfil → condição pós-Palavra do perfil → exceção da pessoa → exceção pessoal pós-Palavra. `Seguir perfil` apaga a exceção pessoal da respectiva condição (não altera as permissões de todos).
+- Dados fictícios da versão anterior são migrados localmente para formato `versao:2`; salvamento permanece **apenas no navegador**. A interface foi feita para permitir mais permissões no futuro sem criar uma coluna para cada pessoa.
+- Módulo puro `testing/permissoes-pessoais.mjs` e testes `testing/permissoes-pessoais.test.mjs` verificam a hierarquia, isolamento entre usuários e rejeição de chaves inválidas. Testes incluídos no GitHub Actions.
+- **Não há autenticação, cadastro real ou persistência de permissões na planilha**; esta é uma demonstração isolada. O backend Testing precisará calcular permissões no servidor e identificar o usuário a partir de sessão confiável.
