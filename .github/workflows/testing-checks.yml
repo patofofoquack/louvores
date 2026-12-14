@@ -18,4 +18,4 @@ jobs:
         with:
           node-version: '22'
       - name: Verificar regras do catálogo unificado
-        run: node --test testing/catalogo-unificado.test.mjs testing/projecao-catalogos.test.mjs testing/perfis-visualizacao.test.mjs testing/adaptador-leitura.test.mjs testing/permissoes-configuraveis.test.mjs testing/atribuicao-perfis.test.mjs
+        run: node --test testing/catalogo-unificado.test.mjs testing/projecao-catalogos.test.mjs testing/perfis-visualizacao.test.mjs testing/adaptador-leitura.test.mjs testing/permissoes-configuraveis.test.mjs testing/atribuicao-perfis.test.mjs testing/permissoes-pessoais.test.mjs
