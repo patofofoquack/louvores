@@ -21,7 +21,7 @@ html:not(.app-ready) .app{visibility:hidden}
 .edition-switch button{min-width:76px;border:0;border-radius:8px;padding:8px 13px;background:transparent;color:#708096;font-size:13px;font-weight:700;transition:background .14s,color .14s,box-shadow .14s}
 .edition-switch button[aria-pressed="true"]{color:#fff;background:#315b93;box-shadow:0 2px 6px #173d6b20}
 .edition-switch button:focus-visible{outline:2px solid #6c9ac9;outline-offset:2px}
-.history-catalog-chip{font-size:10px;font-weight:700;color:#315b93;background:#eaf1fb;border-radius:6px;padding:4px 7px;white-space:nowrap}
+.history-catalog-chip{font-size:10px;font-weight:700;color:#315b93;background:#eaf1fb;border-radius:6px;padding:4px 7px;white-space:nowrap}.pv-old-number{display:block;font-size:11px;font-weight:500;line-height:1.6;color:#8b96a3}
 @media(max-width:380px){.edition-switch button{min-width:65px;padding:8px 9px}}
 </style>
 </head><body><main class="app">
@@ -126,31 +126,53 @@ function numberedSourceKey(cat,number){
  if(cat==='CIA' && /^(?:CIA\s*)?\d+$/i.test(n))return cat+'|'+Number(n.replace(/CIA\s*/i,''));
  return '';
 }
+function loOverrideEdition(o){
+ const match=/^EDICAO:(2018|2027)\|/.exec(String(o?.ref||''));
+ // Sem edição explícita: cadastro anterior à migração (2018).
+ return match?.[1]||((o?.cat==='CIA')?'ambas':'2018');
+}
+function loOverrideRef(song,edition=loEdition){
+ const base=baseCatalog.find(x=>x.key===song?.key);
+ if(base?.cat==='CIA'||song?.cat==='CIA')return base?catRef(base):'';
+ return 'EDICAO:'+edition+'|'+(base?.key||song?.key||'NOVO');
+}
 function findBaseForOverride(o){
- const exact=baseCatalog.find(m=>catRef(m)===o.ref);
+ const ref=String(o.ref||'');
+ const scoped=/^EDICAO:(2018|2027)\|(.+)$/.exec(ref);
+ if(scoped){
+  if(scoped[1]!==loEdition||scoped[2]==='NOVO')return null;
+  return baseCatalog.find(m=>m.key===scoped[2])||null;
+ }
+ if(loOverrideEdition(o)!=='ambas'&&loOverrideEdition(o)!==loEdition)return null;
+ const exact=baseCatalog.find(m=>catRef(m)===ref);
  if(exact)return exact;
- const p=String(o.ref||'').split('|');if(p.length<3)return null;
+ const p=ref.split('|');if(p.length<3)return null;
  const stable=numberedSourceKey(p[0],p[1]);if(!stable)return null;
  const matches=baseCatalog.filter(m=>numberedSourceKey(m.cat,m.id)===stable);
  return matches.length===1?matches[0]:null;
 }
 function applyCatalogChanges(){
- const matches=new Map();const matchedOverrides=new Set();
- for(const o of catalogChanges.filter(x=>x.ref)){
+ const matches=new Map(),matchedOverrides=new Set();
+ // Atualizações com escopo explícito têm prioridade sobre os registros legados.
+ const ordered=catalogChanges.filter(o=>o.ref).slice().sort((a,b)=>
+  Number(/^EDICAO:/.test(String(b.ref||'')))-Number(/^EDICAO:/.test(String(a.ref||''))));
+ for(const o of ordered){
+  if(loOverrideEdition(o)!=='ambas'&&loOverrideEdition(o)!==loEdition)continue;
   const m=findBaseForOverride(o);
-  if(m && !matches.has(m.key)){matches.set(m.key,o);matchedOverrides.add(o.id)}
+  if(m&&!matches.has(m.key)){matches.set(m.key,o);matchedOverrides.add(o.id)}
  }
  const merged=baseCatalog.filter(m=>!matches.get(m.key)?.excluido).map(m=>{
   const ov=matches.get(m.key);
   return ov?{...m,id:ov.numero,name:ov.nome,cat:ov.cat,tom:ov.tom,key:m.key,overrideId:ov.id,originalRef:ov.ref}:m;
  });
  for(const o of catalogChanges){
-  if(!o.excluido && (!o.ref || !matchedOverrides.has(o.id))){
-   // Se a origem sumiu, preserve a edição manual em vez de perdê-la.
+  if(loOverrideEdition(o)!=='ambas'&&loOverrideEdition(o)!==loEdition)continue;
+  if(!o.excluido&&(!o.ref||!matchedOverrides.has(o.id))){
+   if(o.ref&&findBaseForOverride(o)&&!matchedOverrides.has(o.id))continue;
    merged.push({id:o.numero,name:o.nome,cat:o.cat,tom:o.tom,key:o.id,overrideId:o.id,originalRef:o.ref||''});
   }
  }
- catalog=merged;
+ catalog=merged.sort(loCatalogOrder);
  updateCount();refreshLastDates();renderSlots();if(state.page==='manage')renderManage();
 }
 async function loadCatalogChanges(){const r=await apiGet('catalogo_manual');if(!r.sucesso||!Array.isArray(r.mudancas))throw Error('Cadastro manual indisponível');catalogChanges=r.mudancas;try{localStorage.setItem('louvores_catalogo_manual_cache_v1',JSON.stringify(catalogChanges))}catch{}applyCatalogChanges();}
@@ -686,7 +708,7 @@ function renderResults(show=true){
  const all=filtered();
  all.slice(0,resultsShown).forEach(m=>{
   const b=document.createElement('button');b.className='result';b.type='button';
-  const title=document.createElement('strong');const shown=songDisplay(m);title.textContent=m.cat==='Excluídos'?('EXCLUÍDO'+(m.legacyNumber?' ('+m.legacyNumber+')':'')+' — '+shown.name):(`${m.id} — ${shown.name}`);
+  const title=document.createElement('strong');const shown=songDisplay(m);title.textContent=m.cat==='Excluídos'?('EXCLUÍDO — '+shown.name):(`${m.id} — ${shown.name}`);
   const sub=document.createElement('small');const details=[shown.tom?`Tom: ${shown.tom}`:'',lastSungLabel(m)].filter(Boolean);
   sub.textContent=details.length?details.join(' · '):m.cat;
   b.append(title,sub);
@@ -735,7 +757,13 @@ function apiGet(action){
   document.head.append(script);
  });
 }
-function historyToSlots(record,fixed=false){return record.musicas.map(m=>fixed?{historical:true,id:m.numero,name:m.nome,tom:m.tom||'',catalogoId:loResolveSongKey(m)||m.catalogoId||'',personalizado:!!m.personalizado,aposPalavra:!!m.aposPalavra,operacaoId:m.operacaoId||''}:loProjectHistorySong(m));}
+function historyToSlots(record,fixed=false){return record.musicas.map(m=>{
+  if(!fixed)return loProjectHistorySong(m);
+  const key=loResolveSongKey(m);
+  const row=loUnified.find(r=>r.id===key);
+  const legacyNumber=record.catalogoEdicao==='2027'&&m.numero==='EXCLUÍDO'?(row?.edicao2018?.numero||''):'';
+  return {historical:true,id:m.numero,name:m.nome,tom:m.tom||'',catalogoId:key||m.catalogoId||'',personalizado:!!m.personalizado,aposPalavra:!!m.aposPalavra,operacaoId:m.operacaoId||'',legacyNumber};
+ });}
 function historyToPreview(record,fixed=false){return {...record,date:record.data,songs:historyToSlots(record,fixed)}}
 function matchSong(a,m){
  if(a.personalizado)return false;
@@ -897,7 +925,12 @@ function renderRepertoireCard(root,rec,emptyMessage){root.replaceChildren();if(!
  if(root.id==='historyDetailCard'||(root.id==='previewCard'&&state.historySelection)){
   const badge=document.createElement('div');badge.className='history-catalog-chip';badge.style.cssText='display:table;margin:10px 0 1px';
   badge.textContent='Catálogo '+(rec.catalogoEdicao||'2018');root.append(badge);
- }const divider=document.createElement('div');divider.className='pvline';root.append(divider);let afterDivider=false;rec.songs.forEach(key=>{if(key&&typeof key==='object'&&key.aposPalavra&&!afterDivider){afterDivider=true;const d=document.createElement('div');d.className='after-word-title';d.textContent='Após a Palavra';root.append(d)}const m=byKey(key);if(!m)return;const r=document.createElement('div');r.className='pvitem';if(key&&typeof key==='object'&&key.aposPalavra)r.classList.add('after-word-highlight');const num=document.createElement('div');num.className='pvnum';num.textContent=m.id;const txt=document.createElement('div');const name=document.createElement('div');name.className='pvname';const shown=songDisplay(m);name.textContent=shown.name;txt.append(name);if(shown.tom){const tone=document.createElement('div');tone.className='pvsub';tone.textContent=`Tom: ${shown.tom}`;txt.append(tone)}r.append(num,txt);
+ }const divider=document.createElement('div');divider.className='pvline';root.append(divider);let afterDivider=false;rec.songs.forEach(key=>{if(key&&typeof key==='object'&&key.aposPalavra&&!afterDivider){afterDivider=true;const d=document.createElement('div');d.className='after-word-title';d.textContent='Após a Palavra';root.append(d)}const m=byKey(key);if(!m)return;const r=document.createElement('div');r.className='pvitem';if(key&&typeof key==='object'&&key.aposPalavra)r.classList.add('after-word-highlight');const num=document.createElement('div');num.className='pvnum';num.textContent=m.id;
+ const previousNumber=key&&typeof key==='object'?key.legacyNumber:m.legacyNumber;
+ if(m.id==='EXCLUÍDO'&&previousNumber){
+  const legacy=document.createElement('small');legacy.className='pv-old-number';legacy.textContent='('+previousNumber+')';num.append(legacy);
+ }
+ const txt=document.createElement('div');const name=document.createElement('div');name.className='pvname';const shown=songDisplay(m);name.textContent=shown.name;txt.append(name);if(shown.tom){const tone=document.createElement('div');tone.className='pvsub';tone.textContent=`Tom: ${shown.tom}`;txt.append(tone)}r.append(num,txt);
  if(root.id==='historyDetailCard'){
   const song=document.createElement('button');song.type='button';song.className='history-song-open';song.setAttribute('aria-label','Consultar registro de '+shown.name);
   song.append(...Array.from(txt.childNodes));song.onclick=()=>openHistorySong(key);txt.append(song);
@@ -1004,7 +1037,7 @@ function loProjectHistorySong(m){
  const key=loResolveSongKey(m);
  const found=catalog.find(x=>x.key===key);
  // Sem vínculo inequívoco, preserva exatamente o registro original.
- return {historical:true,id:found?.id||m.numero,name:found?.name||m.nome,tom:m.tom||found?.tom||'',catalogoId:key||m.catalogoId,personalizado:false,aposPalavra:!!m.aposPalavra,operacaoId:m.operacaoId||''};
+ return {historical:true,id:found?.id||m.numero,name:found?.name||m.nome,tom:m.tom||found?.tom||'',catalogoId:key||m.catalogoId,personalizado:false,aposPalavra:!!m.aposPalavra,operacaoId:m.operacaoId||'',legacyNumber:found?.legacyNumber||''};
 }
 function loRestoreEditionAfterEdit(){
  if(loEditingPreviousEdition===null)return;
@@ -1217,7 +1250,7 @@ async function catalogWrite(action,musica){
   await new Promise(r=>setTimeout(r,550*(i+1)));
   const response=await apiGet('catalogo_manual');const arr=response.mudancas||[];
   let found;
-  if(['criar_musica','criar_override','ocultar_base'].includes(action))found=arr.find(x=>x.ref===(action==='criar_musica'?'':musica.ref)&&x.excluido===(action==='ocultar_base')&&x.nome===musica.nome&&x.numero===musica.numero&&x.cat===musica.cat&&x.tom===musica.tom);
+  if(['criar_musica','criar_override','ocultar_base'].includes(action))found=arr.find(x=>x.ref===musica.ref&&x.excluido===(action==='ocultar_base')&&x.nome===musica.nome&&x.numero===musica.numero&&x.cat===musica.cat&&x.tom===musica.tom);
   else found=arr.find(x=>x.id===musica.id&&(action==='excluir_musica'?x.excluido:x.versao===musica.versao+1&&!x.excluido&&x.nome===musica.nome&&x.tom===musica.tom));
   if(found){catalogChanges=arr;try{localStorage.setItem('louvores_catalogo_manual_cache_v1',JSON.stringify(catalogChanges))}catch{}applyCatalogChanges();return found;}
  }
@@ -1227,7 +1260,7 @@ async function saveSong(){
  if(!$('songName').value.trim()){ $('manageStatus').textContent='Informe o nome.';return;}
  const cat=$('songCat').value,numero=$('songNumber').value.trim()|| (cat==='CIA'?'CIA':'AVULSO');
  const nome=$('songName').value.trim(),tom=$('songTone').value.trim();
- const m={id:manageEditing?.id||'',ref:manageEditing?.ref||(manageOpened?(manageOpened.originalRef||catRef(baseCatalog.find(x=>x.key===manageOpened.key)||manageOpened)) :''),
+ const m={id:manageEditing?.id||'',ref:manageEditing?.ref||(manageOpened?loOverrideRef(manageOpened):(cat==='CIA'?'':'EDICAO:'+loEdition+'|NOVO')),
   cat,numero,nome,tom,versao:manageEditing?.versao||0};
  let action=manageOpened?'editar_musica':'criar_musica';
  if(manageOpened&&!manageEditing){
@@ -1244,7 +1277,7 @@ async function deleteSong(){
  $('songDelete').disabled=true;
  try{
   const base=baseCatalog.find(x=>x.key===manageOpened.key);
-  const m={id:manageEditing?.id||'',ref:manageEditing?.ref||(base?catRef(base):''),cat:manageOpened.cat,numero:manageOpened.id,nome:manageOpened.name,tom:manageOpened.tom||'',versao:manageEditing?.versao||0};
+  const m={id:manageEditing?.id||'',ref:manageEditing?.ref||(base?loOverrideRef(base):''),cat:manageOpened.cat,numero:manageOpened.id,nome:manageOpened.name,tom:manageOpened.tom||'',versao:manageEditing?.versao||0};
   await catalogWrite(manageEditing?'excluir_musica':'ocultar_base',m);
   hideSongForm();
  }catch(e){$('manageStatus').textContent=e.message}finally{$('songDelete').disabled=false}
@@ -1287,7 +1320,11 @@ function canvasImage(){
  const rec=previewRecord();if(!rec)throw Error('Monte um repertório antes de gerar a imagem.');const scale=2, W=680, pad=36, numberWidth=105, gap=17;
  const canvas=document.createElement('canvas'), ctx=canvas.getContext('2d');
  const contentX=pad+numberWidth+gap, contentWidth=W-pad-contentX;
- const rows=rec.songs.map(key=>{const m=byKey(key);return m?((s)=>({id:s.id,name:s.name,tom:s.tom}))(songDisplay(m)):null}).filter(Boolean);
+ const rows=rec.songs.map(key=>{
+  const m=byKey(key);if(!m)return null;
+  const shown=songDisplay(m);
+  return {id:shown.id,name:shown.name,tom:shown.tom,legacyNumber:shown.id==='EXCLUÍDO'?(key&&typeof key==='object'?key.legacyNumber:m.legacyNumber)||'':''};
+ }).filter(Boolean);
  function wrap(text,font,maxWidth){
    ctx.font=font;const lines=[];let current='';
    for(const word of text.split(/\s+/)){
@@ -1316,7 +1353,8 @@ function canvasImage(){
    const contentTop=top+(r.rowHeight-r.contentHeight)/2;
    // Centraliza a identificação em relação ao título (sem subtexto na imagem).
    ctx.fillStyle='#1e293b';ctx.font='bold 24px Arial';ctx.textAlign='center';
-   ctx.fillText(r.id,pad+numberWidth/2,top+r.rowHeight/2+8);
+   ctx.fillText(r.id,pad+numberWidth/2,top+r.rowHeight/2+(r.legacyNumber?-3:8));
+    if(r.legacyNumber){ctx.fillStyle='#8a95a5';ctx.font='17px Arial';ctx.fillText('('+r.legacyNumber+')',pad+numberWidth/2,top+r.rowHeight/2+22);}
    ctx.textAlign='left';ctx.font='bold 25px Arial';
    let cursor=contentTop;
    r.lines.forEach(l=>{ctx.fillText(l,contentX,cursor+26);cursor+=34});
