@@ -36,7 +36,7 @@ function doGet() {
   // frontend copiado da Stable com URL absoluta do Apps Script antigo.
   // Quando o backend TESTING tiver endpoint próprio auditado, substituir
   // por uma allowlist EXPLÍCITA do projeto TESTING, nunca remover às cegas.
-  if (/https?:\\?\\/\\?\\/(?:script\\.google\\.com|script\\.googleusercontent\\.com)/i.test(source)) {
+  if (/script\.google(?:usercontent)?\.com/i.test(source)) {
     throw new Error('Frontend Testing contém URL de Apps Script embutida; publicação bloqueada.');
   }
   return HtmlService.createHtmlOutput(source)
