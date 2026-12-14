@@ -60,7 +60,7 @@ html:not(.app-ready) .app{visibility:hidden}
 <label class="formlabel" for="myAreaProfile">Perfil desejado</label><select id="myAreaProfile" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select>
 <p class="hint" id="myAreaPermissionsNote">Alterar o perfil não concede novas permissões automaticamente.</p>
 <button id="myAreaSave" class="primary full" type="button">Salvar alterações</button><p class="status" id="myAreaStatus" role="status"></p>
-<div id="labAdminArea" class="hidden"><div class="sectiontitle">🧪 Administração (simulação)</div><p class="hint">Aprovações fictícias, sem alterações no cadastro real.</p><div id="labAdminRequests"></div></div>
+<div id="realAdminArea" class="hidden"><div class="sectiontitle">Administração</div><p class="hint">Solicitações de mudança de perfil e cadastros pendentes.</p><button class="outline full" id="realAdminRefresh" type="button">Atualizar solicitações</button><div id="realAdminRequests"></div></div><div id="labAdminArea" class="hidden"><div class="sectiontitle">🧪 Administração (simulação)</div><p class="hint">Aprovações fictícias, sem alterações no cadastro real.</p><div id="labAdminRequests"></div></div>
 </section>
 <section id="profileChoice" class="card hidden"><div class="profile-options"><label for="profileName" class="profile-name-label">Seu nome</label><input class="profile-name-field" id="profileName" type="text" autocomplete="name" maxlength="70" placeholder="Como você deseja aparecer nas listas" aria-describedby="profileNameError"><div id="profileNameError" class="profile-name-error" role="status" aria-live="polite"></div><p class="profile-identity-note">Escolha seu perfil abaixo. O nome e a escolha ficam salvos neste aparelho.</p><button class="outline full" id="chooseInstrument">♫ Instrumentista</button><button class="outline full" id="chooseProjection">▣ Projeção</button><button class="outline full" id="chooseWorker">◉ Obreiro</button><button class="outline full" id="chooseMember">♡ Membro</button></div></section>
 <section id="registrationBox" class="registration-box hidden" aria-live="polite"><strong id="registrationTitle">Cadastro aguardando liberação</strong><p id="registrationDescription">Enquanto isso, você pode consultar o catálogo e o histórico.</p><div id="registrationUnlock"><input id="registrationPassword" type="password" autocomplete="off" placeholder="Senha de liberação"><button id="registrationUnlockButton" type="button" class="outline">Liberar com senha</button></div><p id="registrationMessage" class="registration-message"></p></section><section id="projectionpage" class="hidden"><div id="projectionCard" class="preview"></div><div id="projectionEmptyState" class="card hidden" role="status" aria-live="polite"></div>
@@ -240,7 +240,7 @@ try{
 
 // Durante a primeira rodada de cadastros, todos são liberados pelo backend.
 // Depois de encerrada, apenas aprovação pessoal ou senha permitem acesso.
-let loDeviceId='',loRemotePerms=null,loRegistration=null,loRegisterBusy=false;
+let loDeviceId='',loRemotePerms=null,loRegistration=null,loRegisterBusy=false,loIsAdmin=false;
 function loGetDeviceId(){
  try{
   let id=localStorage.getItem(LO_DEVICE_KEY);
@@ -274,7 +274,9 @@ function loFillMyArea(){
  $('myAreaSave').disabled=labAdminSimulated();
  $('myAreaStatus').textContent=isSimulating()?'Simulação: nenhuma alteração é enviada ao Google.':'';
  $('labAdminArea').classList.toggle('hidden',!labAdminSimulated());
+ $('realAdminArea').classList.toggle('hidden',isSimulating()||!loIsAdmin);
  if(labAdminSimulated())labRenderAdminRequests();
+ if(!isSimulating()&&loIsAdmin)loRenderAdminRequests().catch(console.warn);
  const requested=loRegistration?.solicitado,active=loRegistration?.perfil;
  const roles={instrument:'Instrumentista',projection:'Projeção',worker:'Obreiro',member:'Membro'};
  $('myAreaPermissionsNote').textContent=loRegistration?.status==='active'&&requested!==active
@@ -318,6 +320,32 @@ async function loSaveMyArea(){
   if(!checked)$('myAreaStatus').textContent='Alteração enviada, mas ainda não confirmada. Confira novamente antes de repetir.';
  }catch(e){$('myAreaStatus').textContent=e.message||'Não foi possível salvar.'}
  finally{btn.disabled=false}
+}
+async function loRenderAdminRequests(){
+ if(!loIsAdmin||isSimulating()||!navigator.onLine)return;
+ const root=$('realAdminRequests');root.textContent='Consultando registros...';
+ try{
+  const result=await apiGet('admin_device_list',{deviceId:loDeviceId});
+  if(!result.sucesso)throw Error(result.erro||'Consulta indisponível.');
+  root.replaceChildren();
+  const pending=(result.registros||[]).filter(r=>r.status==='pending'||r.status==='active'&&r.solicitado!==r.perfil);
+  if(!pending.length){root.textContent='Nenhuma solicitação pendente.';return;}
+  for(const r of pending){
+   const item=document.createElement('div');item.style.cssText='border-bottom:1px solid #edf0f4;padding:12px 0';
+   const title=document.createElement('strong');title.textContent=r.nome;
+   const info=document.createElement('p');info.className='hint';info.textContent='Perfil atual: '+(r.status==='active'?r.perfil:'Pendente')+' · Solicitado: '+r.solicitado;
+   const btn=document.createElement('button');btn.className='outline full';btn.textContent='Aprovar perfil solicitado';
+   btn.onclick=async()=>{
+    btn.disabled=true;$('myAreaStatus').textContent='Enviando aprovação...';
+    try{
+     await loRegistrationPost({action:'admin_device_approve',actorId:loDeviceId,targetId:r.id,perfil:r.solicitado});
+     await new Promise(resolve=>setTimeout(resolve,1100));
+     await loRenderAdminRequests();$('myAreaStatus').textContent='Aprovação enviada; lista atualizada.';
+    }catch(err){$('myAreaStatus').textContent=err.message||'Falha ao aprovar.';btn.disabled=false}
+   };
+   item.append(title,info,btn);root.append(item);
+  }
+ }catch(err){root.textContent=err.message||'Falha ao consultar solicitações.'}
 }
 function labRenderAdminRequests(){
  const root=$('labAdminRequests');root.replaceChildren();
@@ -367,7 +395,7 @@ async function loSyncRegistration(create=false){
     if(response?.registro)break;
    }
   }
-  if(response?.registro)loApplyRegistration(response.registro);
+  if(response?.registro){loIsAdmin=!!response.admin;loApplyRegistration(response.registro);}
   else if(create)throw Error('Cadastro enviado, mas ainda não confirmado. Tente novamente.');
  }catch(e){$('registrationMessage').textContent=e.message;loRenderRegistration()}
  finally{loRegisterBusy=false}
@@ -1829,6 +1857,7 @@ $('registrationUnlockButton').onclick=loUnlockRegistration;
 $('myAreaOpen').onclick=loOpenMyArea;
 $('myAreaClose').onclick=()=>{$('myArea').classList.add('hidden')};
 $('myAreaSave').onclick=loSaveMyArea;
+$('realAdminRefresh').onclick=()=>loRenderAdminRequests().catch(console.warn);
 $('profileName').addEventListener('input',()=>{$('profileNameError').textContent=''});
 $('profileName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('chooseInstrument').focus()}});
 
