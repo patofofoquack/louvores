@@ -72,3 +72,13 @@ Documentação oficial:
 - O HTML e o Apps Script Testing podem ser atualizados independentemente: o primeiro diretamente no arquivo Drive, o segundo no projeto de testes quando necessário. Não criar mecanismo paralelo de atualização automática.
 
 **Próxima intervenção que depende do usuário:** criar/autorizar o projeto Apps Script de testes e a planilha isolada quando o esqueleto estiver pronto para implantação; fornecer a versão atual do código Apps Script original para compatibilidade, já que acesso ao editor não foi possível.
+
+
+## Continuidade — 14/12/2026: navegação e perfis (preparação)
+
+- Revisor oficial: par de botões flutuantes **← Voltar** e **Próximo louvor →**, navegação pelo filtro atual e salvamento antes de trocar. Setas esquerda/direita também funcionam fora de campos editáveis e janelas de revisão. Publicação feita no mesmo HTML do Drive, com backup. Isso é melhoria da bancada de revisão e **não é integração de catálogos**.
+- Testing: módulo puro `testing/perfis-visualizacao.mjs` e testes `testing/perfis-visualizacao.test.mjs` com os perfis Instrumentista, Projetor, Obreiro e a escolha visual da edição. O módulo **não lê/escreve dados**, **não altera histórico** e **não autoriza operações**: permissões reais continuam responsabilidade do backend de testes.
+- Comportamento preparado: todos consultam catálogo/histórico e criam listas antes da Palavra; só Instrumentista edita histórico/catálogo; Obreiro deixa de montar lista e receber notificações depois da Palavra. A escolha da edição não entra no registro de culto. O código é preparatório, não uma implementação final do aplicativo.
+- Testes de perfis incluídos no GitHub Actions da branch `testing`; validação do workflow deve ser confirmada antes de tratar a etapa como aprovada.
+- **Bloqueio em vigor:** não ativar catálogo unificado/2027 no site da igreja nem migrar históricos enquanto o usuário não tiver concluído todas as associações no Revisor.
+- **Dependências para o Testing funcional:** obter cópia auditada do Apps Script original, criar projeto Apps Script Testing independente e planilha de testes, verificar isolamento por IDs e gravação fictícia antes de abrir qualquer escrita. Não há novo endereço de Testing publicado nesta etapa.
