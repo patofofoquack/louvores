@@ -252,3 +252,18 @@ Mapeamento inicial do `index.html` Stable, sem acessar servidor nem planilha:
 - **Publicado diretamente no Drive no arquivo canônico e nome fixo** `revisor_letras_coletanea_2027.html`, ID `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`. Arquivo temporário removido.
 - Próxima etapa de títulos: 376–450 comparando PPTX; junto, separar títulos secundários e recalcular sugestões de associação no mesmo lote. Se houver dúvida/colisão de sugestões, apresentar ao usuário como possibilidades, não confirmar.
 - **Nota técnica:** títulos secundários são texto dos parênteses **do título**; não capturar cifra/tom/coro/instruções nos metadados de letra ou cabeçalho OCR.
+
+
+## 14/12/2026 — Faixa 376–450: três etapas na ordem definida (concluída)
+
+**Regra permanente do usuário:** em cada lote (75 números por padrão, podendo ajustar conforme confiança), (1) conferir e corrigir **títulos principais** pela apresentação oficial PPTX; somente depois (2) identificar os **títulos secundários entre parênteses** e preencher campo `tituloAlternativo`; por fim (3) reexaminar **sugestões de associação** com a coletânea anterior e avulsos, usando os nomes já corrigidos. **Sugestões não são confirmações de vínculo**.
+
+Nesta faixa, confronto com `Coletânea - Edição 2027 Projeção Oficial.pptx` (fonte Google Drive ID `1kLhwAg1MPBUaPx4v86klmQhvFPOli8uC`):
+- **67 registros** existentes no Revisor, **48 títulos corrigidos**, **19 títulos já corretos**, **8 números sem registro no Revisor**: 416–420, 433, 448–449.
+- **10 títulos secundários separados** (`tituloAlternativo`), sem conflitos com valores já existentes: números 387 (`GLORIFICA`), 389 (`VITÓRIAS`), 391 (`FAZE-ME UM VENCEDOR`), 398 (`OS OLHOS DA FÉ`), 399 (`PORQUE DEUS AMA`), 401 (`TORRE FORTE`), 411 (`CONFIA EM DEUS`), 413 (`JESUS DE NAZARÉ`), 432 (`Ó SENHOR, VEM ME DIRIGIR!`) e 442 (`AINDA HÁ TEMPO`).
+- **55 entradas de sugestões numéricas atualizadas** em `CATALOG_SUGGESTIONS`; as opções de AVULSOS foram reavaliadas em paralelo. Não executar `Confirmar` nem editar registros de `edits`.
+- Não mexer nas letras, tons, BIS, status de revisão, histórico de edições ou associações já confirmadas pelo usuário. Nos números sem registro, **não inventar** entrada.
+- Sintaxe JS verificada por `node --check`. Publicado **in place** no Drive no arquivo ID `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`, mantendo nome fixo **`revisor_letras_coletanea_2027.html`** e mesmo link. Arquivo temporário usado para upload removido.
+- Scripts auxiliares desta execução, usados localmente: `/mnt/data/advance_revisor_376_450.py`, `/mnt/data/relatorio_revisor_376_450.json`; não presumir persistência desses caminhos na próxima sessão: baixar a versão canônica novamente e reler PPTX.
+
+**Próximo intervalo sugerido:** 451–525, na mesma ordem rigorosa: título do PPTX → parênteses/título secundário → associações sugeridas. Atenção para colisões em títulos genéricos e para não classificar tom/indicação de BIS como título secundário.
