@@ -328,3 +328,14 @@ O responsável autorizou a continuidade até o último número. Mantida ordem ob
 **Publicado in place** no mesmo ID Google Drive `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`, com nome fixo `revisor_letras_coletanea_2027.html` e URL inalterada. Transferência intermediária excluída. Fonte PPTX original no Drive `1kLhwAg1MPBUaPx4v86klmQhvFPOli8uC` (MD5 conferido).
 
 **Atenção para próximos trabalhos:** completada a passada sistemática de títulos principais + secundários + sugestões dos números **147–827**, mas há lacunas de extração no catálogo e títulos dos **1–146 não entraram nessa rodada** (user estava revisando até 146 e solicitou preservar suas personalizações). Não descrever todos os **827** como conferidos, nem preencher lacunas sem evidências. Se for necessária auditoria final, tratar lacunas e associações ambíguas separadamente com confirmação do usuário. Não mudar nome/ID do Revisor e não editar Stable.
+
+
+## 14/12/2026 — Revisor de Letras, auditoria final 001–146 APLICADA
+
+Usuário autorizou aplicar recomendações aos primeiros 146 e aceitou reiniciar edições anteriores, **mas não foi necessário descartar conteúdo revisado**. Comparação com cabeçalhos do PPTX oficial; aplicar títulos do PPTX como `titulo` (sem os parênteses), conteúdo de parênteses **do título** como `tituloAlternativo`, e recalcular sugestões de associação. Não confirmar sugestões sem revisão humana. Preservar letras, tons, BIS, status e vínculos existentes.
+
+**HTML canônico** (mesmo ID `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`): 133 hinos presentes em 001–146, **11 títulos integrais ajustados**, inclusive pequenas correções de pontuação (129, 136), **9 secundários separados** (2, 68, 70, 71, 90, 91, 98, 128 e 131) e **67 conjuntos de sugestões numeradas recalculados**. **13 lacunas** (72–74, 101–104, 121–124, 139–140), não preencher artificialmente. **Sem conflitos** com alternativos pré-existentes. Total 732 hinos mantido. JS validado com `node --check`.
+
+**JSON oficial do Drive** (mesmo ID `1FD8j8pStvkSFArrTobjFBSuVvor_1Cwe`): versões `15 → 16`, **26 registros com `titulo`/`tituloAlternativo` atualizados** para refletir os títulos vigentes do HTML e evitar que dados antigos do JSON sobreponham as correções. Todos os outros campos em todos os **732 registros**, especialmente **letra, tom, status, BIS, notas e catalogoAntigo**, permaneceram **inalterados**. Não houve deleção/reinicialização das revisões; backups locais preservados antes da mudança. `updatedAt` do JSON incrementado junto ao versionamento.
+
+**Ambos os arquivos foram substituídos in-place com os mesmos IDs e nomes originais**. Checksum MD5 revisado antes de gravar, confirmado após. Transferências temporárias colocadas na lixeira. Manter o fluxo de revisões local do usuário (não forçar interface Apps Script). Em futuros ajustes, consultar HTML e JSON do Drive e considerar que alterações locais não sincronizadas no navegador do usuário **não estão disponíveis à Sofia**.
