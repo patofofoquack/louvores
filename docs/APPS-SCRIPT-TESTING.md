@@ -136,3 +136,14 @@ A pedido do usuário, a interface anterior de exceções/"Seguir perfil" foi sub
 - **Um único botão geral**, abaixo de todos os cartões, restaura as permissões de **todas as pessoas** aos seus respectivos perfis, sem trocar perfis e sem apagar o cadastro.
 - Dados do navegador passam ao formato `versao:3` e a chave `louvores-testing-usuarios-demo-v3`. Leitura inicial dos formatos anteriores migra permissões normais, preservando o armazenamento legado; as antigas exceções temporais não podem ser traduzidas sem ambiguidade e não são promovidas automaticamente. Modelo experimental `testing/permissoes-v3.mjs` e testes `testing/permissoes-v3.test.mjs`.
 - Este protótipo e o módulo são **somente experimentais**; o backend real ainda exigirá identidade autenticada e validação das permissões no servidor. Nada foi alterado na versão da igreja.
+
+
+## 14/12/2026 — Herança silenciosa por funcionalidade e acompanhamento do Revisor
+
+**Decisão do responsável:** cada opção pessoal tem um estado binário visível, mais uma marca interna de personalização. Ao clicar num switch pessoal, a opção é marcada como independente do perfil mesmo que o valor posteriormente coincida com o padrão. Alterações no padrão repercutem apenas nas opções **não marcadas**. Para voltar a acompanhar o perfil, usar o botão único **Restaurar todas ao padrão de seus perfis**; não exibir “Seguir perfil”, indicadores de personalização nem legendas “Permitido/Bloqueado” ao lado dos switches. O nome da permissão permanece visível; a acessibilidade do interruptor utiliza `aria-label` e `aria-pressed`.
+
+- HTML Testing no Drive foi atualizado no mesmo ID; fonte `testing/painel-permissoes.html` na branch `testing`.
+- Dados pessoais v4 no armazenamento local do protótipo: `personalizadas:{ chave:true }`. Migração v3→v4: diferenças observáveis para o padrão são marcadas; cliques passados que terminaram com o mesmo valor do padrão **não podem ser inferidos** a partir da versão antiga.
+- Trocar o perfil de uma pessoa restaura todas as suas opções ao novo perfil e zera suas marcações, conforme comportamento anterior.
+- **Revisor de Letras 2027**, arquivo canônico Drive `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`: atualização direta de rolagem da lista à esquerda. Ao selecionar/avançar/voltar uma música, o botão ativo fica visível dentro do contêiner lateral; não rolar a página toda nem a área da letra por causa da lista. Navegação anterior/seguinte e filtros preservados.
+- Modelo puro adicional `testing/permissoes-v4.mjs` e testes automatizados `testing/permissoes-v4.test.mjs`. Nada alterado no site oficial ou nas planilhas de produção.
