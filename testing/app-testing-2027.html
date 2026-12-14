@@ -42,9 +42,10 @@ html:not(.app-ready) .app{visibility:hidden}
 #testingRoleLab .lab-user-form-actions{display:flex;gap:6px}
 #testingRoleLab .lab-user-form-actions button{flex:1;padding:9px 5px;font-size:11px}
 #testingRoleLab .lab-user-note{font-size:10px;color:#718399;line-height:1.4;margin:8px 0 0}
+.area-trigger{border:1px solid #dce4ed;background:#fff;border-radius:9px;width:34px;height:34px;font-size:19px;color:#315b93}.area-top{display:flex;gap:9px;align-items:center}
 </style>
 </head><body><main class="app">
-<header class="top"><h1>♫ Louvores</h1><span class="muted" id="connectivity" aria-live="polite">Conectando...</span></header>
+<header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="muted" id="connectivity" aria-live="polite">Conectando...</span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área">♙</button></div></header>
 <nav class="nav hidden" id="mainNav"><button data-page="projection">Lista</button><button data-page="editor">Montar</button><button data-page="history">Histórico</button><button data-page="manage">Louvores</button></nav>
 <div id="editionGlobal" class="edition-global hidden"><div class="edition-bar" aria-label="Seleção da edição da coletânea">
   <div class="edition-heading"><span class="edition-label">Edição da coletânea</span><span class="edition-testing" title="Ambiente de testes separado do aplicativo oficial">TESTING</span></div>
@@ -53,6 +54,13 @@ html:not(.app-ready) .app{visibility:hidden}
     <button type="button" id="edicao2027" aria-pressed="true">2027</button>
   </div>
  </div></div>
+<section id="myArea" class="card hidden" aria-labelledby="myAreaHeading">
+<div class="row"><div class="sectiontitle" id="myAreaHeading">Minha área</div><button id="myAreaClose" type="button" class="outline">Fechar</button></div>
+<label class="formlabel" for="myAreaName">Seu nome</label><input id="myAreaName" class="simpleinput" maxlength="70" autocomplete="name" placeholder="Seu nome">
+<label class="formlabel" for="myAreaProfile">Perfil desejado</label><select id="myAreaProfile" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select>
+<p class="hint" id="myAreaPermissionsNote">Alterar o perfil não concede novas permissões automaticamente.</p>
+<button id="myAreaSave" class="primary full" type="button">Salvar alterações</button><p class="status" id="myAreaStatus" role="status"></p>
+</section>
 <section id="profileChoice" class="card hidden"><div class="profile-options"><label for="profileName" class="profile-name-label">Seu nome</label><input class="profile-name-field" id="profileName" type="text" autocomplete="name" maxlength="70" placeholder="Como você deseja aparecer nas listas" aria-describedby="profileNameError"><div id="profileNameError" class="profile-name-error" role="status" aria-live="polite"></div><p class="profile-identity-note">Escolha seu perfil abaixo. O nome e a escolha ficam salvos neste aparelho.</p><button class="outline full" id="chooseInstrument">♫ Instrumentista</button><button class="outline full" id="chooseProjection">▣ Projeção</button><button class="outline full" id="chooseWorker">◉ Obreiro</button><button class="outline full" id="chooseMember">♡ Membro</button></div></section>
 <section id="registrationBox" class="registration-box hidden" aria-live="polite"><strong id="registrationTitle">Cadastro aguardando liberação</strong><p id="registrationDescription">Enquanto isso, você pode consultar o catálogo e o histórico.</p><div id="registrationUnlock"><input id="registrationPassword" type="password" autocomplete="off" placeholder="Senha de liberação"><button id="registrationUnlockButton" type="button" class="outline">Liberar com senha</button></div><p id="registrationMessage" class="registration-message"></p></section><section id="projectionpage" class="hidden"><div id="projectionCard" class="preview"></div><div id="projectionEmptyState" class="card hidden" role="status" aria-live="polite"></div>
 <div id="afterWordActions" class="hidden" style="margin-top:12px">
@@ -231,12 +239,53 @@ function loApplyRegistration(reg){
  loRemotePerms=new Set(reg?.status==='active'&&Array.isArray(reg.permissoes)?reg.permissoes:LAB_PRESETS.member);
  try{localStorage.setItem(LO_REG_CACHE_KEY,JSON.stringify({id:loDeviceId,registro:reg}))}catch{}
  loRenderRegistration();
+ if(!$('myArea').classList.contains('hidden')&&document.activeElement!==$('myAreaName')&&document.activeElement!==$('myAreaProfile'))loFillMyArea();
  if(changed&&userProfile&&!isSimulating()){
   const current=state.page;
   activateProfile(userProfile);
   const access={projection:'viewList',editor:'buildList',history:'viewHistory',manage:'viewCatalog'};
   if(access[current]&&hasPerm(access[current]))page(current);
  }
+}
+function loFillMyArea(){
+ $('myAreaName').value=storedName()||userName||'';
+ $('myAreaProfile').value=loRegistration?.solicitado||storedProfile()||'member';
+ const requested=loRegistration?.solicitado,active=loRegistration?.perfil;
+ const roles={instrument:'Instrumentista',projection:'Projeção',worker:'Obreiro',member:'Membro'};
+ $('myAreaPermissionsNote').textContent=loRegistration?.status==='active'&&requested!==active
+  ?'Perfil autorizado: '+(roles[active]||'Membro')+'. Perfil solicitado: '+(roles[requested]||'Membro')+'. As permissões anteriores continuam valendo.'
+  :'Alterar o perfil não concede novas permissões automaticamente. As permissões atuais ficam preservadas.';
+}
+function loOpenMyArea(){
+ if(!userProfile||isSimulating())return;
+ const area=$('myArea'),open=area.classList.contains('hidden');
+ area.classList.toggle('hidden',!open);
+ if(open){loFillMyArea();$('myAreaStatus').textContent='';area.scrollIntoView({behavior:'smooth',block:'start'});}
+}
+async function loSaveMyArea(){
+ if(isSimulating())return;
+ const nome=$('myAreaName').value.trim().replace(/\s+/g,' ').slice(0,70);
+ const perfil=$('myAreaProfile').value;
+ if(nome.length<2){$('myAreaStatus').textContent='Informe um nome com pelo menos dois caracteres.';return;}
+ if(!navigator.onLine){$('myAreaStatus').textContent='Conecte-se à internet para salvar alterações.';return;}
+ if(!loRegistration){$('myAreaStatus').textContent='O cadastro ainda não foi confirmado. Tente novamente.';return;}
+ const btn=$('myAreaSave');btn.disabled=true;$('myAreaStatus').textContent='Salvando...';
+ try{
+  await loRegistrationPost({action:'atualizar_identidade',deviceId:loDeviceId,nome,perfil});
+  let checked=false;
+  for(let i=0;i<6;i++){
+   await new Promise(resolve=>setTimeout(resolve,550*(i+1)));
+   const response=await apiGet('registro',{deviceId:loDeviceId});
+   if(response?.registro?.nome===nome&&response.registro.solicitado===perfil){
+    try{localStorage.setItem(PROFILE_NAME_KEY,nome)}catch{}
+    userName=nome;loApplyRegistration(response.registro);
+    $('myAreaStatus').textContent='Alterações salvas. Suas permissões foram preservadas.';
+    checked=true;break;
+   }
+  }
+  if(!checked)$('myAreaStatus').textContent='Alteração enviada, mas ainda não confirmada. Confira novamente antes de repetir.';
+ }catch(e){$('myAreaStatus').textContent=e.message||'Não foi possível salvar.'}
+ finally{btn.disabled=false}
 }
 function loRenderRegistration(){
  const area=$('registrationBox');
@@ -688,6 +737,7 @@ function showProfileChoice(){
  $('mainNav').classList.add('hidden');$('profileChoice').classList.remove('hidden');
  ['projectionpage','editor','previewpage','history','manage'].forEach(id=>$(id).classList.add('hidden'));
  $('resetProfile').classList.add('hidden');$('editionGlobal').classList.add('hidden');
+ $('myArea').classList.add('hidden');$('myAreaOpen').classList.add('hidden');
  document.documentElement.classList.add('app-ready');
 }
 function activateProfile(p){
@@ -704,7 +754,7 @@ function activateProfile(p){
  $('historyEdit').classList.toggle('hidden',!hasPerm('editHistory'));$('historyDelete').classList.toggle('hidden',!hasPerm('editHistory'));
  $('historySongEdit').classList.toggle('hidden',isReadOnlyProfile());$('manageSongEdit').classList.toggle('hidden',isReadOnlyProfile());
  $('editFromPreview').classList.toggle('hidden',isReadOnlyProfile());document.querySelector('.app').classList.toggle('projection-profile',p==='projection'||p==='worker');
- $('profileChoice').classList.add('hidden');$('mainNav').classList.remove('hidden');$('resetProfile').classList.toggle('hidden',isSimulating());loRenderRegistration();
+ $('profileChoice').classList.add('hidden');$('mainNav').classList.remove('hidden');$('resetProfile').classList.toggle('hidden',isSimulating());$('myAreaOpen').classList.toggle('hidden',isSimulating());loRenderRegistration();
  page(isMemberOnly()?'manage':p==='projection'||p==='worker'||projectionToday()?'projection':'editor');
  document.documentElement.classList.add('app-ready');
 }
@@ -1714,6 +1764,9 @@ $('chooseProjection').onclick=()=>startNamedProfile('projection');
 $('chooseWorker').onclick=()=>startNamedProfile('worker');
 $('chooseMember').onclick=()=>startNamedProfile('member');
 $('registrationUnlockButton').onclick=loUnlockRegistration;
+$('myAreaOpen').onclick=loOpenMyArea;
+$('myAreaClose').onclick=()=>{$('myArea').classList.add('hidden')};
+$('myAreaSave').onclick=loSaveMyArea;
 $('profileName').addEventListener('input',()=>{$('profileNameError').textContent=''});
 $('profileName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('chooseInstrument').focus()}});
 
