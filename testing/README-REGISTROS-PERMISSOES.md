@@ -6,7 +6,7 @@
 
 - A tela inicial mantém os quatro perfis: Instrumentista, Projeção, Obreiro, Membro.
 - A pessoa informa o nome uma vez; nome, escolha, edição da coletânea e ID do aparelho são guardados no navegador (localStorage).
-- O primeiro registro de quem já tinha dados locais anteriores à atualização é liberado automaticamente. Quem não tinha dados anteriores permanece pendente.
+- A migração automática inicial aplica-se apenas a aparelhos com dados antigos anteriores à atualização.
 - A migração não depende de janela de cadastro aberto; a elegibilidade local é verificada uma vez, antes dos novos dados.
 - Um aparelho já registrado e liberado mantém seu acesso depois do encerramento. Registros desativados não são reativados automaticamente.
 - **Duas formas de liberar:** aprovação pelo administrador no painel; ou alguém informa a senha compartilhada de liberação no celular novo.
@@ -16,13 +16,16 @@
 - O autor do repertório é gravado no culto ao salvar e permanece no Histórico.
 - Uma pessoa pode se registrar outra vez em outro aparelho; não há login por email ou recuperação automática.
 
-## Minha área (Testing)
+## Minha área e aprovação de perfil (Testing)
 
-- Acesso pelo ícone discreto de pessoa no cabeçalho, ao lado do estado Online; **não cria quinta aba**.
-- Permite atualizar o nome online e selecionar o perfil desejado. Alterações persistem no registro do aparelho.
-- A seleção de perfil atualiza somente `perfil_solicitado`; **não eleva nem remove permissões** nem muda o perfil efetivamente autorizado. O administrador ajustará estes dados quando necessário.
-- O painel administrativo ainda é um HTML separado, não está integrado à Minha área nem implantado.
-- **Migração:** na primeira abertura da versão nova, o cliente congela se havia dados locais anteriores; somente esses aparelhos recebem liberação automática no primeiro registro. Novos permanecem pendentes mesmo em retornos posteriores. O backend não usa mais fase de cadastros automaticamente abertos.
+- Ícone de pessoa no cabeçalho abre **Minha área**, sem criar outra aba.
+- A pessoa altera nome livremente; trocar o perfil grava somente o pedido em `perfil_solicitado` e mantém `perfil_liberado` e permissões até aprovação explícita.
+- Uma pessoa já liberada **não** consegue aprovar a troca digitando a senha compartilhada. Essa senha só libera um aparelho pendente pela primeira vez.
+- O administrador reconhecido pelo ID do aparelho acessa, dentro de Minha área, a fila de cadastros e mudanças de perfil, sem senha administrativa. O Apps Script exige o ID autorizado para aplicar as aprovações.
+- Configuração manual inicial na propriedade do Apps Script Testing: `LOUVORES_ADMIN_DEVICE_ID=dev_...`. Se trocar de celular, o proprietário pode editar manualmente essa propriedade. Não há recuperação complexa nem senha para administrar.
+- Simulador Testing: contas precriadas **Administrador**, Instrumentista, Projeção, Obreiro e Membro. Conta Administrador não pode ser excluída da bancada; permite simular a aprovação de pedidos de perfil, sem alterações reais.
+- Migração: na primeira abertura do aplicativo atualizado, o cliente congela se havia dados locais da versão anterior; apenas esses aparelhos ganham liberação automática. Novos usuários continuam pendentes mesmo em acessos posteriores.
+- **Não implantado** no Apps Script: o fluxo real só funcionará após instalação e testes em ambiente Testing. Live intocado.
 
 ## Arquivos
 
