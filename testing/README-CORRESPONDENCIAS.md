@@ -14,10 +14,10 @@ Atualizado em 2026-12-13.
 - Integração à estrutura existente de `edits[n].catalogoAntigo`, `persist()` e interface do Revisor.
 
 ## Limites / próximos passos
-- **Não é o HTML oficial do Drive:** esta é uma versão de teste no GitHub; sincronização com Apps Script só funciona no contexto original em que `google.script.run` está disponível. Abrir HTML cru funciona em modo local.
+- **Publicado no arquivo HTML oficial do Drive em 14/12/2026 às 02:32 UTC**, mantendo o mesmo ID `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`. A substituição foi verificada por leitura do arquivo e sintaxe JavaScript. Ainda não há teste de ponta a ponta no navegador; a versão de GitHub continua como fonte de desenvolvimento.
 - Comparar o `catalogo.json` versionado com o catálogo que o site de produção usa antes de publicar.
 - Testar de ponta a ponta no navegador: pesquisa, clique, ×, sem correspondência, persistência, filtros, associações pré-existentes, sugestões duplicadas e Avulsos.
-- Providenciar entrega em arquivo HTML / implantação no Drive por um mecanismo de transferência que preserve o conteúdo e o ID da versão oficial; não sobrescrever as revisões JSON.
+- Publicação HTML no Drive realizada e confirmada sem substituir o JSON de revisões. Backup do HTML anterior: ID `1ne5MlIGHJSph8wrxTdRA45Yj0OskZVgC`. Transferência via documento temporário e exportação `text/plain` (normalização CRLF e BOM, sintaxe JS validada). O documento temporário foi enviado à lixeira.
 - Testing local deve continuar separado dos dados da igreja; preparar servidor/atualizador e testar com dados simulados.
 
 ## Arquivo
