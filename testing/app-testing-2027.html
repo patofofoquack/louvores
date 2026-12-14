@@ -913,11 +913,11 @@ function loCatalogOrder(a,b){
  const ca=cats[a.cat]??4,cb=cats[b.cat]??4;
  if(ca!==cb)return ca-cb;
  if(ca===0){
-  const n=x=>/^\\d+$/.test(x.id)?Number(x.id):Number.MAX_SAFE_INTEGER;
+  const n=x=>/^\d+$/.test(x.id)?Number(x.id):Number.MAX_SAFE_INTEGER;
   const diff=n(a)-n(b);if(diff)return diff;
  }
  if(ca===2){
-  const n=x=>/^\\d+$/.test(String(x.legacyNumber||''))?Number(x.legacyNumber):Number.MAX_SAFE_INTEGER;
+  const n=x=>/^\d+$/.test(String(x.legacyNumber||''))?Number(x.legacyNumber):Number.MAX_SAFE_INTEGER;
   const diff=n(a)-n(b);if(diff)return diff;
  }
  return String(a.name||'').localeCompare(String(b.name||''),'pt-BR',{sensitivity:'base',numeric:true});
