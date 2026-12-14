@@ -102,7 +102,7 @@ html:not(.app-ready) .app{visibility:hidden}
 <div class="manage-search-row"><input id="manageSearch" class="simpleinput" placeholder="Encontrar louvor pelo número ou nome..."><button id="onlyNoTone" type="button" class="tone-filter-toggle" aria-label="Mostrar apenas louvores sem tom" title="Apenas sem tom" aria-pressed="false">∅</button></div><div id="manageResults" class="manage-results"></div><button class="outline full" id="newSong" style="margin-top:9px">+ Cadastrar novo louvor</button></div>
 <div class="card hidden" id="manageSongDetail"><div class="sectiontitle">Registro do louvor</div><div id="manageSongInfo"></div><div class="row" style="margin-top:12px"><button id="manageSongBack" class="outline" type="button">Voltar aos louvores</button><button id="manageSongEdit" class="song-edit-subtle" type="button">Editar cadastro</button></div></div>
 <div class="card hidden" id="manageForm"><div class="sectiontitle" id="manageFormTitle">Cadastro do louvor</div>
-<label class="formlabel">Categoria</label><select id="songCat" class="simpleinput"><option>Coletânea</option><option>Avulsos</option><option>CIA</option></select>
+<label class="formlabel">Categoria</label><select id="songCat" class="simpleinput"><option>Coletânea</option><option>Avulsos</option><option>Excluídos</option><option>CIA</option></select>
 <label class="formlabel">Número / identificação</label><input id="songNumber" class="simpleinput" maxlength="40" placeholder="Ex.: 037, AVULSO, CIA">
 <label class="formlabel">Nome</label><input id="songName" class="simpleinput" maxlength="240" placeholder="Nome do louvor">
 <label class="formlabel">Tom</label><input id="songTone" class="simpleinput" maxlength="24" placeholder="Ex.: C, F#m, Bb, D7">
@@ -284,7 +284,7 @@ function afterWordMatches(){
  matches.forEach(m=>{
   const b=document.createElement('button');b.type='button';b.className='after-word-result';
   const title=document.createElement('strong'),sub=document.createElement('small'),shown=songDisplay(m);
-  title.textContent=m.id+' — '+shown.name;sub.textContent=[m.cat,shown.tom?'Tom: '+shown.tom:''].filter(Boolean).join(' · ');
+  title.textContent=loSongLabel(m);sub.textContent=[m.cat,shown.tom?'Tom: '+shown.tom:''].filter(Boolean).join(' · ');
   b.append(title,sub);b.onclick=()=>afterWordEditingId?replaceAfterWord(m):appendAfterWord(m);area.append(b);
  });
  if(!matches.length){const x=document.createElement('p');x.className='hint';x.textContent='Nenhum louvor encontrado.';area.append(x)}
@@ -575,6 +575,7 @@ function localISO(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStar
 function fromISO(s){return new Date(s+'T12:00:00')}
 function day(s){return new Intl.DateTimeFormat('pt-BR',{weekday:'long'}).format(fromISO(s))}
 function fmt(s){const [y,m,d]=s.split('-');return `${d}/${m}/${y}`}
+function loSongLabel(m){return (m.cat==='Excluídos'?'EXCLUÍDO':String(m.id||'AVULSO'))+' — '+songDisplay(m).name;}
 function lastSungLabel(m){return m?.lastDate?'Última vez cantado: '+fmt(m.lastDate):'Sem registro anterior no histórico'}
 function since(m,date){if(!m || !m.lastDate)return '';const d=fromISO(date),last=fromISO(m.lastDate);const days=Math.round((d-last)/86400000);if(days<0||days>30)return '';if(days===0)return 'Última vez hoje';if(days===1)return 'Última vez ontem';if(days<14){const weeks=Math.floor(days/7);const w=new Intl.DateTimeFormat('pt-BR',{weekday:'long'}).format(last);const prep=['domingo','sábado'].includes(w)?'no':'na';return `Última vez há ${weeks?weeks+' semana':days+' dias'}, ${prep} ${w}`}return `Última vez há ${Math.floor(days/7)} semanas`}
 function persist(){
@@ -663,7 +664,7 @@ function renderSlots(){
    main.addEventListener('focusout',()=>setTimeout(()=>{if(!main.contains(document.activeElement))renderSlots()},0));
   }else{
    const sel=document.createElement('button');sel.type='button';sel.className='slot-selected';sel.style.border='0';sel.style.background='transparent';sel.style.padding='0';sel.style.color='inherit';sel.style.textAlign='left';
-   const name=document.createElement('span');name.className='slotname'+(validSlot(key)?'':' empty');name.textContent=validSlot(key)?`${m.id} — ${songDisplay(m).name}`:'Selecionar louvor...';sel.append(name);
+   const name=document.createElement('span');name.className='slotname'+(validSlot(key)?'':' empty');name.textContent=validSlot(key)?loSongLabel(m):'Selecionar louvor...';sel.append(name);
    sel.addEventListener('click',()=>{state.active=i;renderSlots()});content.append(sel);
   }
   if(validSlot(key)&&m&&typeof key==='string'){
@@ -709,7 +710,7 @@ function renderResults(show=true){
  const all=filtered();
  all.slice(0,resultsShown).forEach(m=>{
   const b=document.createElement('button');b.className='result';b.type='button';
-  const title=document.createElement('strong');const shown=songDisplay(m);title.textContent=m.cat==='Excluídos'?('EXCLUÍDO — '+shown.name):(`${m.id} — ${shown.name}`);
+  const title=document.createElement('strong');const shown=songDisplay(m);title.textContent=loSongLabel(m);
   const sub=document.createElement('small');const details=[shown.tom?`Tom: ${shown.tom}`:'',lastSungLabel(m)].filter(Boolean);
   sub.textContent=details.length?details.join(' · '):m.cat;
   b.append(title,sub);
@@ -1069,6 +1070,9 @@ function loEditionRender(){
   if(btn){btn.disabled=editing;btn.title=editing?'A edição é fixa enquanto você edita um culto histórico.':'';}
  }
  const showExcluded=loEdition==='2027';
+ const excludedOption=document.querySelector('#songCat option[value="Excluídos"]');
+ if(excludedOption)excludedOption.disabled=!showExcluded;
+ if(!showExcluded&&$('songCat').value==='Excluídos')$('songCat').value='Avulsos';
  for(const button of document.querySelectorAll('#filters [data-cat="Excluídos"], #manageCategoryFilters [data-manage-cat="Excluídos"], #afterWordFilters [data-after-cat="Excluídos"]')){
   button.classList.toggle('hidden',!showExcluded);
   button.disabled=!showExcluded;
@@ -1130,7 +1134,7 @@ function findCatalogSong(key){
 function songFacts(root,m,key){
  root.replaceChildren();
  const shown=key?byKey(key):songDisplay(m);
- const heading=document.createElement('strong');heading.textContent=shown.id+' — '+shown.name;root.append(heading);
+ const heading=document.createElement('strong');heading.textContent=(m?.cat==='Excluídos'?'EXCLUÍDO':shown.id)+' — '+shown.name;root.append(heading);
  const info=document.createElement('p');info.className='hint';info.textContent=(m?'Categoria: '+m.cat+' · ':'')+'Tom: '+(shown.tom||'Não informado');root.append(info);
  if(m){
   const matches=state.history.filter(rec=>rec.musicas.some(x=>matchSong(x,m)));
@@ -1244,7 +1248,7 @@ function renderManage(){
  const list=$('manageResults');list.replaceChildren();const q=norm($('manageSearch').value.trim());
  const results=catalog.filter(m=>(manageCategory==='Todos'||m.cat===manageCategory)&&(!manageOnlyNoTone||!String(songDisplay(m).tom||'').trim())&&(!q||norm(m.id+' '+songDisplay(m).name+' '+m.cat).includes(q))).slice(0,60);
  for(const m of results){const btn=document.createElement('button');btn.type='button';btn.className='manage-result';
-  const title=document.createElement('strong');title.textContent=m.id+' — '+songDisplay(m).name;
+  const title=document.createElement('strong');title.textContent=loSongLabel(m);
   const sub=document.createElement('small');sub.textContent=m.cat+(songDisplay(m).tom?' · Tom: '+songDisplay(m).tom:'');
   btn.append(title,sub);btn.onclick=()=>openManageSong(m);list.append(btn)}
  if(!results.length)list.textContent='Nenhum louvor encontrado.';
@@ -1255,7 +1259,7 @@ function openSongForm(m){
  const ov=m?catalogChanges.find(x=>x.id===m.overrideId):null;
  manageEditing=ov||null;
  $('manageForm').classList.remove('hidden');$('manageFormTitle').textContent=m?'Editar louvor':'Cadastrar novo louvor';
- $('songCat').value=m?.cat||'Avulsos';$('songNumber').value=m?.id||'';
+ $('songCat').value=m?.cat||'Avulsos';$('songNumber').value=m?.cat==='Excluídos'?(m.legacyNumber||''):m?.id||'';
  $('songName').value=m?songDisplay(m).name:'';$('songTone').value=m?(songDisplay(m).tom||''):'';
  $('songDelete').classList.toggle('hidden',!m);$('manageStatus').textContent='';
  $('manageForm').scrollIntoView({behavior:'smooth',block:'start'});
@@ -1278,7 +1282,8 @@ async function catalogWrite(action,musica){
 }
 async function saveSong(){
  if(!$('songName').value.trim()){ $('manageStatus').textContent='Informe o nome.';return;}
- const cat=$('songCat').value,numero=$('songNumber').value.trim()|| (cat==='CIA'?'CIA':'AVULSO');
+ const cat=$('songCat').value,numero=cat==='Excluídos'?'EXCLUÍDO':($('songNumber').value.trim()|| (cat==='CIA'?'CIA':'AVULSO'));
+ if(cat==='Excluídos'&&loEdition!=='2027'){$('manageStatus').textContent='Excluídos só está disponível na edição 2027.';return;}
  const nome=$('songName').value.trim(),tom=$('songTone').value.trim();
  const m={id:manageEditing?.id||'',ref:manageEditing?.ref||(manageOpened?loOverrideRef(manageOpened):(cat==='CIA'?'':'EDICAO:'+loEdition+'|NOVO')),
   cat,numero,nome,tom,versao:manageEditing?.versao||0};
