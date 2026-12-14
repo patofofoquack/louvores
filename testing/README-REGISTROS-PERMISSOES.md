@@ -12,7 +12,7 @@
 - **Duas formas de liberar:** aprovação pelo administrador no painel; ou alguém informa a senha compartilhada de liberação no celular novo.
 - Depois da liberação, o servidor retorna as permissões por dispositivo; edições normais **não pedem senha**.
 - O painel do administrador permite personalizar permissões, alterar o perfil, desativar o registro e transferir permissões de um aparelho antigo para um novo (o antigo é desativado).
-- A transferência mantém o nome novo e copia o perfil/permissões do antigo.
+- Na transferência pela Minha área, o novo aparelho recebe o nome, o perfil e as permissões do cadastro antigo.
 - O autor do repertório é gravado no culto ao salvar e permanece no Histórico.
 - Uma pessoa pode se registrar outra vez em outro aparelho; não há login por email ou recuperação automática.
 
@@ -50,7 +50,7 @@
 2. Comparar o backend atualmente implantado com `Code-TESTING-REGISTROS.gs`, pois este arquivo foi derivado da base disponível em 14/12/2026 e **não teve comparação com uma versão implantada ao vivo**. Preservar qualquer mudança mais recente antes de substituir o arquivo.
 3. No projeto Testing, configurar **Propriedades do script**:
    - `LOUVORES_PIN`: senha compartilhada de liberação, 12 ou mais caracteres. Se já existir, pode ser reutilizada.
-   - `LOUVORES_ADMIN_PIN`: **senha distinta**, exclusiva do administrador, 12 ou mais caracteres.
+   - `LOUVORES_ADMIN_DEVICE_ID`: identificador do aparelho do administrador. A **Minha área** não precisa de senha administrativa. Não configure `LOUVORES_ADMIN_PIN` para esse fluxo: essa propriedade é usada pelo painel separado legado.
    - A configuração antiga `LOUVORES_CADASTRO_INICIAL_ABERTO` não é usada no backend atual. A liberação automática só ocorre para celulares com dados legados anteriores à atualização.
    Nunca incluir senhas nos arquivos HTML ou no GitHub.
 4. Garantir que o Web App do Testing esteja executando como proprietário e que a planilha de Testing contenha as abas `Cultos`, `Louvores do culto`, `Catálogo manual`. A aba `Registros` é criada pelo backend quando necessário.
@@ -73,6 +73,6 @@
 - A identidade do aparelho é um ID gerado no localStorage; limpar dados do navegador ou mudar de origem cria outro registro.
 - Não há senha pessoal ou e-mail; o ID não é autenticação resistente a cópia. Isso atende ao escopo de igreja pequena e confiável acordado. Operações no servidor são limitadas pelas permissões registradas por ID.
 - A consulta a histórico e catálogo continua disponível sem liberação, conforme o acesso básico de Membro.
-- O painel guarda a senha administrativa somente em memória enquanto a página está aberta, e usa sessão temporária para listar registros. A senha compartilhada autoriza **somente o perfil solicitado** e não concede acesso administrativo.
+- O painel separado legado ainda contém o fluxo de senha administrativa e sessão temporária; a **Minha área** não usa esse fluxo. A senha compartilhada só serve para a liberação inicial e não concede acesso administrativo nem aprova mudanças posteriores de perfil.
 - Mudanças administrativas são percebidas quando o aplicativo sincroniza, inclusive ao voltar à tela ou a cada minuto enquanto aberto.
 - O módulo de limpeza anual do histórico continua separado e **não foi instalado**.
