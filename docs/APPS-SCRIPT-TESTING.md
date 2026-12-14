@@ -156,3 +156,7 @@ O protótipo de simulação inserido por engano no **painel de permissões** foi
 **Requisito adiado pelo responsável:** apenas quando houver **aplicativo Louvores Testing funcional**, adicionar nele (não no painel) um controle temporário para alternar perfis e simular liberações e bloqueios **navegando na interface real do aplicativo**, sem alterar permissões reais. Remover esse controle antes da versão Stable. **Não implementar agora.**
 
 **Estado para implantação:** ainda faltam projeto Apps Script Testing independente, planilha Testing separada e análise do backend atual. Não publicar um frontend que use endpoints/IDs da Stable. É possível trabalhar sozinho em testes offline, documentação e isolamento do frontend; para criar ou configurar o novo projeto Apps Script pode ser necessária ação/autorização do usuário.
+
+### Auditoria inicial da Stable (somente leitura, 14/12/2026)
+
+Conferido o `index.html` da branch `main` sem modificá-lo: ele contém uma URL **fixa** de Web App Apps Script de produção (`script.google.com/macros/s/.../exec`) e usa `fetch`. Portanto **não é seguro apenas copiar e publicar esse arquivo como Testing**, pois poderia continuar acessando o backend da igreja. A configuração de rede do frontend Testing deve falhar de forma fechada sem URL de backend Testing distinta e validada. A URL original não foi reproduzida nesta documentação.
