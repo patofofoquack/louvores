@@ -105,3 +105,13 @@ Documentação oficial:
 - Na versão integrada, a área deverá ser visível e alterável **somente para o responsável autenticado**, com autorização **revalidada no servidor**, audit trail, salvamento isolado no backend Testing e proteção contra elevação de privilégios no cliente. Não se deve confiar em `localStorage`, em papéis fornecidos pelo navegador ou em controles HTML para autorizar escritas reais.
 - **Antes de publicar a área funcional:** auditar backend da igreja sem alterá-lo; separar Apps Script, planilha e frontend Testing; comprovar IDs diferentes e testar gravação fictícia; só então integrar a interface de administração. Nenhuma permissão de produção deve mudar até aprovação expressa.
 
+
+
+## Continuidade — 14/12/2026: atribuição de perfis por pessoa
+
+- O painel experimental no Drive (mesmo ID de antes) agora contém duas áreas: **permissões por perfil** e **Pessoas e seus perfis**. A segunda usa **somente duas pessoas fictícias**, não importa contatos nem acessa usuários reais; guarda demonstração apenas no navegador.
+- A cópia de código `testing/painel-permissoes.html` foi atualizada na branch `testing`, além do HTML canônico no Drive.
+- Novo módulo puro `testing/atribuicao-perfis.mjs`: valida IDs/perfis, detecta duplicidade, controla revisão otimista, preserva entradas e cria trilha de auditoria para troca de perfil. Os testes ficam em `testing/atribuicao-perfis.test.mjs`.
+- **Limite de segurança:** o `responsavel` na função pura é dado de teste, **não autenticação**. No sistema real a identidade deve vir do servidor e as operações exigirão validação de sessão, autorização administrativa, proteção contra concorrência e auditoria durável no backend Testing.
+- Nenhuma atribuição nem alteração de perfil tem efeito sobre a planilha ou o aplicativo Stable. Não adicionar pessoas reais ao protótipo sem backend isolado e autenticação.
+
