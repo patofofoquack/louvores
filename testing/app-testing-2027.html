@@ -111,7 +111,7 @@ html:not(.app-ready) .app{visibility:hidden}
 <label class="formlabel">Tom</label><input id="songTone" class="simpleinput" maxlength="24" placeholder="Ex.: C, F#m, Bb, D7">
 <div class="actions" style="margin-top:14px"><button id="songSave" class="primary full">Salvar louvor</button><button id="songDelete" class="outline full hidden">Excluir louvor</button><button id="songCancel" class="outline full">Cancelar</button></div><p id="manageStatus" class="status"></p></div></section>
 <div class="foot">Louvores • histórico via Google Sheets • geração de imagem offline <button type="button" id="resetProfile" class="profile-reset hidden" title="Trocar perfil">Trocar perfil</button></div>
-</main><aside id="testingRoleLab"><h2>🧪 Permissões da conta</h2><p class="lab-hint">Simule autorizações independentes; não perfis. Nenhuma gravação no servidor.</p><section class="lab-presets" aria-label="Presets de permissões"><div class="lab-presets-title">⚡ Presets rápidos</div><div class="lab-preset-grid"><button type="button" class="lab-preset" data-lab-preset="instrument" aria-pressed="false">♫ Instrumentista</button><button type="button" class="lab-preset" data-lab-preset="projection" aria-pressed="false">▣ Projeção</button><button type="button" class="lab-preset" data-lab-preset="worker" aria-pressed="false">◉ Obreiro</button><button type="button" class="lab-preset" data-lab-preset="member" aria-pressed="false">♡ Membro</button></div></section><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="viewList"> Ver Lista</label><label class="lab-role"><input type="checkbox" data-lab-perm="buildList"> Montar lista</label><label class="lab-role"><input type="checkbox" data-lab-perm="viewHistory"> Ver Histórico</label><label class="lab-role"><input type="checkbox" data-lab-perm="viewCatalog"> Ver Catálogo</label><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="editHistory"> Editar Histórico</label><label class="lab-role"><input type="checkbox" data-lab-perm="editCatalog"> Editar Catálogo</label><label class="lab-role"><input type="checkbox" data-lab-perm="afterWord"> Adicionar/trocar Após a Palavra</label><label class="lab-role"><input type="checkbox" data-lab-perm="closeService"> Encerrar/cancelar culto</label><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="showAfterWord"> Ver louvores Após a Palavra</label><label class="lab-role"><input type="checkbox" data-lab-perm="notifications"> Receber avisos</label><label class="lab-role"><input type="checkbox" data-lab-perm="share"> Compartilhar imagem</label><div id="labStatus" role="status" aria-live="polite">Selecione uma combinação.</div><button class="outline full" id="labExit">Sair da simulação</button></aside>
+</main><aside id="testingRoleLab"><h2>🧪 Permissões da conta</h2><p class="lab-hint">Simule autorizações independentes; não perfis. Nenhuma gravação no servidor.</p><section class="lab-presets" aria-label="Presets de permissões"><div class="lab-presets-title">⚡ Presets rápidos</div><div class="lab-preset-grid"><button type="button" class="lab-preset" data-lab-preset="instrument" aria-pressed="false">♫ Instrumentista</button><button type="button" class="lab-preset" data-lab-preset="projection" aria-pressed="false">▣ Projeção</button><button type="button" class="lab-preset" data-lab-preset="worker" aria-pressed="false">◉ Obreiro</button><button type="button" class="lab-preset" data-lab-preset="member" aria-pressed="false">♡ Membro</button></div></section><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="viewList"> Ver Lista</label><label class="lab-role"><input type="checkbox" data-lab-perm="buildList"> Montar lista</label><label class="lab-role"><input type="checkbox" data-lab-perm="viewHistory"> Ver Histórico</label><label class="lab-role"><input type="checkbox" data-lab-perm="viewCatalog"> Ver Catálogo</label><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="editHistory"> Editar Histórico</label><label class="lab-role"><input type="checkbox" data-lab-perm="editCatalog"> Editar Catálogo</label><label class="lab-role"><input type="checkbox" data-lab-perm="afterWord"> Adicionar/trocar Após a Palavra</label><label class="lab-role"><input type="checkbox" data-lab-perm="closeService"> Encerrar/cancelar culto</label><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="showAfterWord"> Ver louvores Após a Palavra</label><label class="lab-role"><input type="checkbox" data-lab-perm="notifications"> Receber avisos</label><label class="lab-role"><input type="checkbox" data-lab-perm="share"> Compartilhar imagem</label><div class="lab-divider"></div><section class="lab-presets"><div class="lab-presets-title">♫ Lista de demonstração</div><p class="lab-hint">Crie uma lista na aba Montar e compare a visualização em outros presets, sem gravar no Google.</p><p class="lab-hint" id="labMockStatus">Nenhuma lista fictícia criada.</p><button class="lab-preset" id="labClearMock" type="button">Limpar lista fictícia</button></section><div id="labStatus" role="status" aria-live="polite">Selecione uma combinação.</div><button class="outline full" id="labExit">Sair da simulação</button></aside>
 <script>
 (()=>{'use strict';
 // Amostra demonstrativa: conferir categoria e numeração antes de usar como catálogo oficial.
@@ -194,6 +194,19 @@ const $=id=>document.getElementById(id);
 const PROFILE_KEY='louvores_perfil_v1',PROJECTION_CACHE_KEY='louvores_projecao_historico_v1';
 let userProfile=null,projectionLoading=false,profileStarting=false;
 let testPerms=null;
+let labMockList=null;
+function labSaveMock(){
+ const songs=selected();
+ if(!hasPerm('buildList')){$('status').textContent='Esta combinação não permite montar listas.';return;}
+ if(!songs.length){$('status').textContent='Escolha pelo menos um louvor.';return;}
+ if(state.editing){$('status').textContent='Saia da edição do histórico antes de criar uma lista fictícia.';return;}
+ const today=localISO(new Date());if(state.date!==today){$('status').textContent='Escolha a data de hoje ('+fmt(today)+') para visualizar na aba Lista.';return;}
+ labMockList={id:'lab-repertorio',date:today,data:today,ebd:!!state.ebd,especial:false,titulo:'',encerrado:false,songs:songs.map(x=>typeof x==='object'?{...x}:x)};
+ $('labMockStatus').textContent='✓ Lista fictícia pronta. Alterne entre os presets para comparar.';
+ $('status').textContent='Lista criada apenas no simulador.';
+ page('projection');renderProjection();
+}
+
 const LAB_PRESETS={
  instrument:['viewList','buildList','viewHistory','viewCatalog','editHistory','editCatalog','afterWord','closeService','showAfterWord','notifications','share'],
  projection:['viewList','viewHistory','viewCatalog','showAfterWord','notifications','share'],
@@ -235,12 +248,14 @@ function labRefresh(){
  if(state.page==='history'){renderHistory();renderHistoryDetail()}
  if(state.page==='manage')renderManage();
  if(state.page==='projection')renderProjection();
+ if(state.page==='editor')refreshEditMode();
 }
 function labApply(){
  testPerms=new Set([...document.querySelectorAll('[data-lab-perm]:checked')].map(e=>e.dataset.labPerm));
  if(!userProfile){userProfile='instrument';document.querySelector('.app').classList.remove('choosing-profile');$('profileChoice').classList.add('hidden');$('mainNav').classList.remove('hidden');}
  $('resetProfile').classList.add('hidden');
- $('labStatus').textContent=testPerms.size+' permissões ativas · Simulação sem gravação.';
+ $('labStatus').textContent=testPerms.size+' permissões ativas · Simulação sem gravação no Google.';
+ $('save').textContent='Criar lista fictícia';
  labMarkPreset();labRefresh();
 }
 let projectionLastChecked=null,projectionSeenSignature=null,projectionNoticeTimer=null;
@@ -485,6 +500,7 @@ function cultoExpired(record){
  return Number.isFinite(started)&&Date.now()>=started+CULTO_DURATION_MS;
 }
 function projectionToday(){
+ if(isSimulating()&&labMockList)return labMockList;
  const date=localISO(new Date()),records=state.history.filter(r=>r.data===date);
  if(!records.length)return null;
  const latest=chronologicalDay(records,date).at(-1)||records[0];
@@ -692,7 +708,7 @@ function refreshEditMode(){
  const editing=!!state.editing;
  $('editingnotice').classList.toggle('hidden',!editing);
  if(editing)$('editinglabel').textContent='Editando culto de '+fmt(state.date);
- $('save').textContent=editing?'Salvar alterações no histórico':'Salvar e compartilhar';
+ $('save').textContent=isSimulating()?'Criar lista fictícia':editing?'Salvar alterações no histórico':'Salvar e compartilhar';
  renderServiceOptions();
 }
 
@@ -943,7 +959,7 @@ function getEditPin(){
  return pin;
 }
 async function save(){
- if(preventSimWrite())return;
+ if(isSimulating()){labSaveMock();return;}
  const songs=selected();if(!songs.length){$('status').textContent='Escolha pelo menos um louvor.';return}
  if(state.saving)return;
  if(!navigator.onLine&&state.editing){$('status').textContent='Conecte-se para editar um culto já registrado.';return}
@@ -1066,7 +1082,7 @@ function renderProjection(){
  refreshNotificationOption();
  refreshAfterWordActions();
  const status=projectionLoading?'Atualizando repertório...':timeSinceChecked();
- $('projectionStatus').textContent=!navigator.onLine?(status?status+' · Offline':'Offline · último histórico consultado'):(projectionServerUnavailable?'Sem resposta do Google'+(projectionLastChecked?' · '+timeSinceChecked():' · tentando novamente'):status);
+ $('projectionStatus').textContent=isSimulating()&&labMockList?'🧪 Lista fictícia · não registrada no histórico':!navigator.onLine?(status?status+' · Offline':'Offline · último histórico consultado'):(projectionServerUnavailable?'Sem resposta do Google'+(projectionLastChecked?' · '+timeSinceChecked():' · tentando novamente'):status);
 }
 async function refreshProjection(){
  if(projectionLoading||!navigator.onLine||state.page!=='projection')return;
@@ -1530,7 +1546,8 @@ document.querySelectorAll('[data-lab-preset]').forEach(btn=>btn.onclick=()=>{
  document.querySelectorAll('[data-lab-perm]').forEach(box=>box.checked=selected.has(box.dataset.labPerm));
  labApply();
 });
-$('labExit').onclick=()=>{testPerms=null;document.querySelectorAll('[data-lab-perm]').forEach(e=>e.checked=false);labMarkPreset();$('labStatus').textContent='Perfil real restaurado.';const p=storedProfile();if(p)activateProfile(p);else showProfileChoice();};
+$('labClearMock').onclick=()=>{labMockList=null;$('labMockStatus').textContent='Nenhuma lista fictícia criada.';if(state.page==='projection')renderProjection();};
+$('labExit').onclick=()=>{testPerms=null;labMockList=null;$('labMockStatus').textContent='Nenhuma lista fictícia criada.';document.querySelectorAll('[data-lab-perm]').forEach(e=>e.checked=false);labMarkPreset();$('labStatus').textContent='Perfil real restaurado.';const p=storedProfile();if(p)activateProfile(p);else showProfileChoice();refreshEditMode();};
 $('resetProfile').onclick=()=>{if(isSimulating())return;if(!confirm('Trocar perfil deste aparelho? Os registros não serão apagados.'))return;try{localStorage.removeItem(PROFILE_KEY)}catch{}showProfileChoice()};
 $('date').onchange=e=>{state.date=e.target.value||localISO(new Date());renderServiceOptions();persist();refreshLastDates();renderSlots();refreshEditMode()};
 $('date').onclick=e=>{if(typeof e.currentTarget.showPicker==='function'){try{e.currentTarget.showPicker()}catch{}}};
