@@ -291,3 +291,16 @@ Nesta rodada (526–600) foram localizados **64 registros** (11 números ausente
 Fonte: `Coletânea - Edição 2027 Projeção Oficial.pptx`, Drive ID `1kLhwAg1MPBUaPx4v86klmQhvFPOli8uC`; lista dos títulos já extraída localmente do conteúdo XML dos slides, `/mnt/data/ppt_titles.json`. A vinculação continua como **possibilidade**, precisa da confirmação humana. A sintaxe JS do HTML passou por `node --check`. Arquivo publicado **no mesmo ID canônico do Drive** `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`, mantendo nome `revisor_letras_coletanea_2027.html`. O intermediário foi movido para lixeira.
 
 **Próxima faixa: 601–675**, mesmo roteiro e mesma fonte PPTX. Sempre partir do HTML atualizado baixado do Drive (evitar sobrepor edição do usuário). Não mudar o nome ou o endereço do revisor. O Testing do aplicativo é fluxo paralelo, não confundir com esta revisão.
+
+
+## 14/12/2026 — Revisor Coletânea 2027: faixa 601–675 CONCLUÍDA
+
+Procedimento mantido estritamente nesta ordem: **(1)** conferir e corrigir título principal com o cabeçalho do PPTX oficial; **(2)** separar entre parênteses como `tituloAlternativo`; **(3)** atualizar sugestões de associação contra catálogo antigo Coletânea/Avulsos. Não confirmar vínculos e preservar personalizações, textos, tons e BIS.
+
+**Resultados:** 68 registros presentes; **41 títulos-base corrigidos**, **27 sem correção necessária**; **7 lacunas** no Revisor (**610, 632, 664–668**), não preenchidas automaticamente; **8 títulos secundários separados**:
+647 `SL 24`; 648 `SL 113`; 649 `SL 145`; 650 `SL 8`; 653 `UM HINO AO SENHOR`; 661 `IMUTÁVEL DEUS`; 662 `BODAS DO CORDEIRO`; 672 `VIVA O REI`.
+**54 conjuntos de sugestões numéricas atualizados**, com **5 ajustes de conjuntos de sugestões de Avulsos**. Nenhum conflito entre secundários já existentes; nenhum registro nesta faixa ficou sem título correspondente no PPTX.
+
+**Validação:** JS conferido com `node --check`. Comparação entre versão anterior e nova constatou apenas 41 registros `SOURCE` modificados, todos dentro de 601–675; os arrays de sugestão foram atualizados conforme tarefa, sem mudar dados de letra/tom/BIS nem `edits`. O revisor foi **atualizado diretamente no mesmo Drive ID** `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`, **nome fixo** `revisor_letras_coletanea_2027.html`; arquivo temporário movido para lixeira.
+
+**Próxima faixa:** **676–750** (seguir de ~75 em ~75), usando a versão mais recente do HTML no Drive e o PPTX `1kLhwAg1MPBUaPx4v86klmQhvFPOli8uC`. Respeitar ordem e não confirmar associações automaticamente; não sobrescrever alterações do usuário. Artefatos auxiliares locais desta execução: `/mnt/data/advance_revisor_601_675.py`, `/mnt/data/relatorio_revisor_601_675.json`, `/mnt/data/ppt_titles.json`.
