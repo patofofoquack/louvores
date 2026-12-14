@@ -209,6 +209,28 @@ const $=id=>document.getElementById(id);
 // Rascunho local vale somente no dia em que foi montado; edição do histórico não é persistida.
 const PROFILE_KEY='louvores_perfil_v1',PROFILE_NAME_KEY='louvores_testing_nome_v1',PROJECTION_CACHE_KEY='louvores_projecao_historico_v1';
 const LO_DEVICE_KEY='louvores_testing_device_id_v1',LO_REG_CACHE_KEY='louvores_testing_registro_cache_v1';
+// Capturar vestígios anteriores ao cadastro novo: escolher um perfil AGORA
+// não torna um aparelho novo elegível à migração.
+const LO_LEGACY_MIGRATED_KEY='louvores_testing_migracao_legada_v1';
+const LO_LEGACY_KEYS=[
+ PROFILE_KEY,'louvores_testing_edicao_v1','louvores_rascunho_diario_v1',
+ 'louvores_cultos_pendentes_v1','louvores_projecao_historico_v1',
+ 'louvores_catalogo_manual_cache_v1','louvores_lista_acompanhamento_v1',
+ 'louvores_notificacao_solicitada_v1'
+];
+let loLegacyEligible=false,loLegacyRole=null;
+try{
+ loLegacyRole=localStorage.getItem(PROFILE_KEY);
+ if(!['instrument','projection','worker','member'].includes(loLegacyRole))loLegacyRole=null;
+ const prior=localStorage.getItem(LO_LEGACY_MIGRATED_KEY);
+ if(prior==='eligible')loLegacyEligible=true;
+ else if(prior==='new')loLegacyEligible=false;
+ else{
+  // A fotografia é feita apenas uma vez por instalação no primeiro acesso à versão de migração.
+  loLegacyEligible=LO_LEGACY_KEYS.some(key=>localStorage.getItem(key)!==null);
+  localStorage.setItem(LO_LEGACY_MIGRATED_KEY,loLegacyEligible?'eligible':'new');
+ }
+}catch{}
 let loDeviceId='',loRemotePerms=null,loRegistration=null,loRegisterBusy=false;
 function loGetDeviceId(){
  try{
@@ -255,7 +277,11 @@ async function loSyncRegistration(create=false){
   if(!response.sucesso)throw Error(response.erro||'Consulta do registro indisponível.');
   if(create&&(!response.registro||(response.registro.status==='pending'&&
    (response.registro.nome!==userName||response.registro.solicitado!==userProfile)))){
-   await loRegistrationPost({action:'registrar',deviceId:loDeviceId,nome:userName,perfil:userProfile});
+   await loRegistrationPost({
+    action:'registrar',deviceId:loDeviceId,nome:userName,
+    perfil:loLegacyEligible?(loLegacyRole||userProfile):userProfile,
+    migracaoLegada:loLegacyEligible
+   });
    for(let i=0;i<4;i++){
     await new Promise(resolve=>setTimeout(resolve,600*(i+1)));
     response=await apiGet('registro',{deviceId:loDeviceId});
