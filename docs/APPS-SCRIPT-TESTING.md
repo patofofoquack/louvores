@@ -147,3 +147,10 @@ A pedido do usuário, a interface anterior de exceções/"Seguir perfil" foi sub
 - Trocar o perfil de uma pessoa restaura todas as suas opções ao novo perfil e zera suas marcações, conforme comportamento anterior.
 - **Revisor de Letras 2027**, arquivo canônico Drive `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`: atualização direta de rolagem da lista à esquerda. Ao selecionar/avançar/voltar uma música, o botão ativo fica visível dentro do contêiner lateral; não rolar a página toda nem a área da letra por causa da lista. Navegação anterior/seguinte e filtros preservados.
 - Modelo puro adicional `testing/permissoes-v4.mjs` e testes automatizados `testing/permissoes-v4.test.mjs`. Nada alterado no site oficial ou nas planilhas de produção.
+
+
+## 14/12/2026 — Simulador de liberação exclusivo do Testing
+
+O HTML experimental `testing/painel-permissoes.html` (e a cópia canônica no Drive) ganhou o botão flutuante **🧪 Testar liberações**, abrindo uma janela de **prévia visual somente leitura**. O responsável escolhe um dos três perfis ou uma das pessoas fictícias e alterna **Depois da Palavra**. A prévia mostra as ações liberadas/bloqueadas e botões de demonstração; cliques não chamam Apps Script, não persistem dados nem executam alterações reais.
+
+A regra simulada aplica às ações de mutação e avisos o bloqueio da opção `acessoAposPalavra` quando marcada a situação pós-Palavra; consultas seguem a sua própria permissão. A prévia é deliberadamente separada da autorização real e não cria bypass: o backend Testing deve fazer sua própria verificação. **Este botão deve ser removido da interface final Stable**. 
