@@ -385,3 +385,15 @@ Conferência **diretamente no JSON oficial do Drive**, mesmo ID `1FD8j8pStvkSFAr
 ### 14/12/2026 — Corrigida reserva indevida por sugestões automáticas
 
 Problema identificado pelo usuário: o mecanismo de exclusividade do seletor tratava **palpites da Sofia** como se ocupassem a correspondência do catálogo antigo, impedindo a pessoa de encontrar/confirmar a correspondência certa em outro hino. Alteração cirúrgica na função `catalogReservations()` do HTML canônico: **somente `catalogoAntigo.status === 'confirmado'` reserva uma chave do catálogo antigo**. Sugestões automáticas, aproximações e hipóteses sem confirmação continuam visíveis mas jamais bloqueiam opções de outros hinos. A confirmação explícita via botão/sugestão/pesquisa preserva exclusividade real, impede duplicação, e marca `status='confirmado'`. Demais dados e JSON oficial intocados. `node --check` aprovado; HTML atualizado in-place no Drive ID `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`, sem troca de endereço. Ao testar, reabrir HTML atualizado após garantir sincronização das alterações pendentes.
+
+
+## 14/12/2026 — Materialização do catálogo e prévia navegável (sessão posterior)
+
+- A planilha **Testing**, ID `1zgshPP3vs8dzVjb06yoTFvDfzvjQssSFaYGQGkYt0JY`, já existe. O histórico oficial não foi editado.
+- O catálogo do Live é **JSON independente**, não a planilha do histórico. A aba `Catálogo unificado` foi uma área intermediária de migração na planilha copiada; **não mudar o formato do backend Live para planilha**.
+- Novo arquivo `testing/catalogo-unificado-2027.json` gerado dos 1.297 registros da aba isolada: IDs únicos (1.297/1.297), 733 Coletânea incluindo CC, 438 Avulsos, 126 Excluídos. Contém as duas visões 2018/2027 com mesmo ID. **Não é o JSON oficial e não substitui o `catalogo.json` da Stable.**
+- Nova interface `testing/preview-catalogo.html` usa **somente** o JSON acima (GitHub raw da branch testing), sem endpoint Apps Script, sem histórico real e sem gravação. Permite alternar 2018/2027, pesquisar, filtrar e montar uma lista provisória para verificar IDs de mesma música nas duas edições. **É prévia isolada, NÃO aplicativo Testing completo nem Web App implantado**.
+- Excluídos em 2027 mostram `EXCLUÍDO` e número antigo entre parênteses, mas número antigo não entra na busca. Para os 22 louvores inéditos de 2027 sem informação 2018, a projeção em 2018 repete a identificação da edição 2027 conforme instrução do usuário.
+- Preferências de edição são por usuário e afetam exibição, não o ID guardado no culto/histórico. É obrigatório aplicar essa regra na futura integração real, não somente na prévia.
+- Pendente: criar/verificar **projeto Apps Script Testing isolado**, auditar backend original, ligar **planilha Testing e JSON Testing** ao backend separado, comprovar que não toca em Live, implantar Web App, e então adicionar controle temporário para simular perfis/permissões **dentro do aplicativo Testing**. Não prometer link de Web App antes de implantação comprovada.
+
