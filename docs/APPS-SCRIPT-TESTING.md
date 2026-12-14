@@ -219,3 +219,14 @@ Mapeamento inicial do `index.html` Stable, sem acessar servidor nem planilha:
 - Foram incluídos metadados por registro efetivamente corrigido: `tituloAnteriorComparacaoPptx2027`, `tituloFonteConferencia` e `tituloConferidoComPptxEm`. Esses campos não mudam o histórico de revisão do usuário.
 - **Próxima rodada autônoma:** títulos 222–300 (ou faixa menor confiável). Reabrir e conferir PPTX e HTML mais recentes antes de modificar. Títulos de números não presentes devem permanecer ausentes. Preservar toda correção do usuário no `edits` e não mexer em letra/tom/BIS.
 - **Testing do aplicativo** continua em preparação paralela, sem deploy. Manter isolamento da Stable.
+
+
+## 14/12/2026 — Títulos 222–300 e política de NOMES FIXOS
+
+**Regra permanente do responsável: NÃO mudar o nome dos arquivos a cada versão.** O Revisor continuará chamado **`revisor_letras_coletanea_2027.html`** (nome canônico no Drive) e a URL/ID canônicos permanecem os mesmos. O mesmo princípio vale para o painel Testing e os demais arquivos de uso cotidiano: atualizar **em cima do arquivo existente**, preservando nome e link; nomes com número de versão/range são apenas temporários internos e não devem ser apresentados como novo endereço oficial. O arquivo provisório de transferência no Drive deve ir para a lixeira após substituir o canônico.
+
+**Revisão realizada agora:** faixa **222–300** confrontada com a fonte de projeção `Coletânea - Edição 2027 Projeção Oficial.pptx`. **63 registros presentes**; **46 títulos corrigidos**; **17 já corretos**. **16 números sem registro no Revisor**: 222–225, 239–241, 244, 261, 270–275 e 292. Não foram inventados registros ausentes, mesmo nos casos em que o PPTX contém o título. Somente `SOURCE[*].titulo` e metadados de auditoria de título mudaram; letras, tom, BIS, vínculos, `edits` e registros ≤221 não foram modificados.
+
+**Arquivo publicado:** substituição in-place no mesmo arquivo Drive `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`, que continua com o título `revisor_letras_coletanea_2027.html`. O JavaScript passou por `node --check` antes da publicação. O HTML continua com merge das personalizações do usuário; nenhuma edição salva foi sobrescrita por ação no backend.
+
+**Próxima faixa:** 301–375, novamente comparar PPTX original e HTML canônico mais recente. Para qualquer número sem registro, registrar lacuna e não criá-lo automaticamente. Corrigir só título base, preservar completamente `edits` e continuar mantendo o nome/URL original. O Testing do aplicativo é trabalho separado e continua sem deploy funcional.
