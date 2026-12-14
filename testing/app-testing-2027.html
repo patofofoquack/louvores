@@ -570,12 +570,15 @@ function restoreDraft(){
  }catch{return false;}
 }
 function resetDraft(recover=false){
- loRestoreEditionAfterEdit();
+ const restoreEdition=loEditingPreviousEdition;
+ loEditingPreviousEdition=null;
  state.slots=[null,null,null];state.active=0;state.date=localISO(new Date());state.ebd=false;state.especial=false;state.titulo='';
  state.editing=null;state.editingVersion=null;state.pending=null;state.temporary=null;
  state.search='';$('search').value='';$('date').value=state.date;
  if(recover){if(!restoreDraft())persist();}else{try{localStorage.removeItem(DRAFT_KEY)}catch{}}
- $('status').textContent='';renderServiceOptions();renderSlots();renderResults(false);refreshEditMode();
+ $('status').textContent='';renderServiceOptions();
+ if(restoreEdition!==null){loEdition=restoreEdition;loEditionRender();}
+ renderSlots();renderResults(false);refreshEditMode();
 }
 function isSunday(s){return fromISO(s).getDay()===0}
 function renderServiceOptions(){
@@ -1182,7 +1185,7 @@ function editHistoryRecord(rec){
  state.active=state.slots.length-1;
  state.date=rec.data;state.ebd=!!rec.ebd;state.especial=!!rec.especial;state.titulo=rec.titulo||'';state.editing=rec.id;state.editingVersion=rec.versao;renderServiceOptions();
  $('date').value=state.date;
- persist();renderSlots();refreshEditMode();page('editor');
+ loEditionRender();persist();renderSlots();refreshEditMode();page('editor');
 }
 function renderManage(){
  const list=$('manageResults');list.replaceChildren();const q=norm($('manageSearch').value.trim());
