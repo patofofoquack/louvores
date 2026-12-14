@@ -238,8 +238,8 @@ try{
  }
 }catch{}
 
-// Durante a primeira rodada de cadastros, todos são liberados pelo backend.
-// Depois de encerrada, apenas aprovação pessoal ou senha permitem acesso.
+// Somente celulares com dados anteriores migram com liberação automática.
+// Novos cadastros precisam de liberação inicial; mudanças de perfil, só admin.
 let loDeviceId='',loRemotePerms=null,loRegistration=null,loRegisterBusy=false,loIsAdmin=false;
 function loGetDeviceId(){
  try{
@@ -313,7 +313,8 @@ async function loSaveMyArea(){
    if(response?.registro?.nome===nome&&response.registro.solicitado===perfil){
     try{localStorage.setItem(PROFILE_NAME_KEY,nome)}catch{}
     userName=nome;loApplyRegistration(response.registro);
-    $('myAreaStatus').textContent='Alterações salvas. Suas permissões foram preservadas.';
+    $('myAreaStatus').textContent=perfil===response.registro.perfil
+     ?'Alterações salvas.':'Nome salvo. Mudança de perfil aguardando aprovação do administrador.';
     checked=true;break;
    }
   }
@@ -382,12 +383,12 @@ async function loSyncRegistration(create=false){
  try{
   let response=await apiGet('registro',{deviceId:loDeviceId});
   if(!response.sucesso)throw Error(response.erro||'Consulta do registro indisponível.');
-  if(create&&(!response.registro||response.registro.status==='pending')){
+  if(create&&(!response.registro||(response.registro.status==='pending'&&response.registro.nome!==userName))){
    // Permite concluir a primeira fase até para cadastros já pendentes.
    // O servidor decide se o cadastro inicial ainda está aberto.
    await loRegistrationPost({
     action:'registrar',deviceId:loDeviceId,nome:userName,
-    perfil:loLegacyEligible?(loLegacyRole||userProfile):userProfile,migracaoLegada:loLegacyEligible
+    perfil:response.registro?.solicitado||(loLegacyEligible?(loLegacyRole||userProfile):userProfile),migracaoLegada:loLegacyEligible
    });
    for(let i=0;i<4;i++){
     await new Promise(resolve=>setTimeout(resolve,600*(i+1)));
