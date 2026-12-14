@@ -222,6 +222,7 @@ function loGetDeviceId(){
 }
 function loApplyRegistration(reg){
  loRegistration=reg;
+ if(reg?.status==='active'&&['instrument','projection','worker','member'].includes(reg.perfil))userProfile=reg.perfil;
  loRemotePerms=new Set(reg?.status==='active'&&Array.isArray(reg.permissoes)?reg.permissoes:LAB_PRESETS.member);
  try{localStorage.setItem(LO_REG_CACHE_KEY,JSON.stringify({id:loDeviceId,registro:reg}))}catch{}
  loRenderRegistration();
@@ -689,7 +690,7 @@ function activateProfile(p){
  $('manage').classList.toggle('member-readonly',isReadOnlyProfile());
  document.querySelectorAll('#mainNav [data-page]').forEach(btn=>btn.classList.toggle('hidden',isMemberOnly()&&!['history','manage'].includes(btn.dataset.page)));
  $('manageHeading').textContent=isReadOnlyProfile()?'Catálogo de louvores':'Gerenciar louvores';
- $('newSong').classList.toggle('hidden',isReadOnlyProfile());$('forgetPin').classList.toggle('hidden',isReadOnlyProfile());
+ $('newSong').classList.toggle('hidden',isReadOnlyProfile());$('forgetPin').classList.add('hidden');
  $('manageForm').classList.add('hidden');$('manageSongDetail').classList.add('hidden');
  $('historyEdit').classList.toggle('hidden',!hasPerm('editHistory'));$('historyDelete').classList.toggle('hidden',!hasPerm('editHistory'));
  $('historySongEdit').classList.toggle('hidden',isReadOnlyProfile());$('manageSongEdit').classList.toggle('hidden',isReadOnlyProfile());
@@ -1518,7 +1519,7 @@ function editHistoryRecord(rec){
 function renderManage(){
  $('manage').classList.toggle('member-readonly',isReadOnlyProfile());
  $('manageHeading').textContent=isReadOnlyProfile()?'Catálogo de louvores':'Gerenciar louvores';
- $('newSong').classList.toggle('hidden',isReadOnlyProfile());$('forgetPin').classList.toggle('hidden',isReadOnlyProfile());
+ $('newSong').classList.toggle('hidden',isReadOnlyProfile());$('forgetPin').classList.add('hidden');
  $('manageSongEdit').classList.toggle('hidden',isReadOnlyProfile());
  const list=$('manageResults');list.replaceChildren();const q=norm($('manageSearch').value.trim());
  const results=catalog.filter(m=>(manageCategory==='Todos'||m.cat===manageCategory)&&(!manageOnlyNoTone||!String(songDisplay(m).tom||'').trim())&&(!q||norm(m.id+' '+songDisplay(m).name+' '+m.cat).includes(q))).slice(0,60);
@@ -1767,6 +1768,7 @@ renderSlots();renderPreview();updateCount();refreshPending();loadCatalog();
 if(navigator.onLine&&!isReadOnlyProfile())syncPending().catch(console.warn);window.addEventListener('online',()=>{loSyncRegistration(true).catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn)});document.addEventListener('visibilitychange',()=>{if(!document.hidden){loSyncRegistration(false).catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn);if(state.page==='projection')refreshProjection().catch(console.warn)}});
 // Durante o culto: atualizações rápidas. Antes do primeiro repertório do dia:
  // consulta leve a cada 30s; depois do encerramento (manual ou automático), para.
+setInterval(()=>{if(userProfile&&!document.hidden&&navigator.onLine)loSyncRegistration(false).catch(console.warn)},60000);
 setInterval(()=>{
  if(state.page!=='projection'||document.hidden)return;
  renderProjection();
