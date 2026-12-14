@@ -196,7 +196,8 @@ function loRegApprove_(id,role,perms){
  if(r.status==='disabled')throw Error('Registro desativado.');
  const values=perms===undefined?LO_REG_ROLES[role]:perms;
  if(!Array.isArray(values)||values.some(p=>!LO_REG_PERMS.includes(p)))throw Error('Permissões inválidas.');
- loRegSheet_().getRange(r.row,4,1,4).setValues([[role,JSON.stringify([...new Set(values)]),'active',new Date()]]);
+ loRegSheet_().getRange(r.row,4,1,3).setValues([[role,JSON.stringify([...new Set(values)]),'active']]);
+ loRegSheet_().getRange(r.row,8).setValue(new Date());
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
 }
 function loRegUnlock_(b){
