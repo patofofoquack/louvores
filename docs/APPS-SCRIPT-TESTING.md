@@ -408,3 +408,7 @@ Problema identificado pelo usuário: o mecanismo de exclusividade do seletor tra
 - Verificação estática: todos os blocos `<script>` da candidata compilaram sintaticamente; **não houve validação real no Web App**. A implantação atual do Apps Script ainda responde JSON ao `doGet` sem ação, não exibe a interface.
 - Próxima etapa necessária: colocar esse HTML em arquivo privado no Drive e atualizar o `doGet` do NOVO Apps Script Testing para servi-lo, mantendo intactas as ações `historico` e `catalogo_manual`. Atualizar implantação existente, sem tocar no projeto Live.
 - Atenção: os recursos de perfis/permissões ainda não possuem autorização de servidor e não devem ser anunciados como prontos; testar gravações apenas no ambiente Testing antes de uso.
+
+## 14/12/2026 — HTML Testing enviado ao Drive
+
+Arquivo privado separado: `app-testing-2027.html`, Drive ID `1YDmRwOne8MXtPBR0cvZ8BeDHC57EqI7P` (https://drive.google.com/file/d/1YDmRwOne8MXtPBR0cvZ8BeDHC57EqI7P/view). O upload foi verificado por leitura do Drive e os dois scripts inline passaram na verificação sintática. A exportação intermediária pelo Google Docs acrescentou quebras de linha em branco sem alterar a sintaxe, de modo que não é uma cópia byte a byte idêntica ao GitHub. O Apps Script Testing **ainda não serve esse HTML**; o `doGet` atual ainda responde JSON. Próxima intervenção: modificar somente o novo Apps Script para servir HTML pelo ID informado (sem alterar consultas `?action=historico`/`catalogo_manual`), reimplantar versão, testar no navegador autenticado. Não modificar Live.
