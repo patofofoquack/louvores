@@ -280,3 +280,14 @@ Nesta faixa, confronto com `Coletânea - Edição 2027 Projeção Oficial.pptx` 
 **Controle:** 732 registros totais antes/depois, alterações `SOURCE` restritas a 49 números dentro de 451–525, campos `titulo`, `tituloAlternativo` e metadados de origem de título. Zero mudanças fora da faixa em SOURCE, sem alterações de letras, tons, BIS ou edições pessoais. `node --check` aprovado. Conferida cópia original contra SHA-256 do Drive antes de editar.
 
 **Publicado in-place no arquivo canônico do Drive** ID `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`, nome **fixo** `revisor_letras_coletanea_2027.html`. Importação temporária apagada depois. Não mudar nome/URL do arquivo. **Próximo lote: 526–600**, na mesma sequência e com mesma fonte PPTX `1kLhwAg1MPBUaPx4v86klmQhvFPOli8uC`. Para continuar, baixar HTML mais atual do Drive; não confiar no arquivo local desatualizado. Caminhos temporários usados: `/mnt/data/advance_revisor_451_525.py`, `/mnt/data/relatorio_revisor_451_525.json`.
+
+
+## 14/12/2026 — Revisor Coletânea 2027: faixa 526–600 CONCLUÍDA
+
+Pedido confirmado: trabalhar em blocos de aproximadamente 75, na ordem **(1) título principal comparado com o PPTX oficial; (2) título secundário entre parênteses separado no campo `tituloAlternativo`; (3) somente depois atualizar as sugestões de associação com a Coletânea antiga/Avulsos**. Nunca confirmar associações automaticamente, não tocar letra/tom/BIS, nem sobrescrever `edits` ou as personalizações do usuário.
+
+Nesta rodada (526–600) foram localizados **64 registros** (11 números ausentes no Revisor: **545–547, 552, 561, 571–574, 577, 591**). **40 títulos-base corrigidos**, **24 já corretos**. Foram separados **7 títulos secundários**: 533 `CIDADE ETERNAL`; 535 `EU TAMBÉM QUERO VER`; 537 `PRIMEIRO QUERO VER MEU SALVADOR`; 543 `JERUSALÉM, CIDADE SANTA`; 558 `MINH’ALMA CANTARÁ`; 559 `SL 116`; 560 `SL 48`. **49 conjuntos de sugestões numéricas atualizados**; sugestões Avulsos reavaliadas. Zero conflitos com títulos alternativos previamente existentes. **0 registros presentes sem título correspondente no PPTX**. Alguns números sem registro também podem estar sem slide, mas NÃO inventar entradas.
+
+Fonte: `Coletânea - Edição 2027 Projeção Oficial.pptx`, Drive ID `1kLhwAg1MPBUaPx4v86klmQhvFPOli8uC`; lista dos títulos já extraída localmente do conteúdo XML dos slides, `/mnt/data/ppt_titles.json`. A vinculação continua como **possibilidade**, precisa da confirmação humana. A sintaxe JS do HTML passou por `node --check`. Arquivo publicado **no mesmo ID canônico do Drive** `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`, mantendo nome `revisor_letras_coletanea_2027.html`. O intermediário foi movido para lixeira.
+
+**Próxima faixa: 601–675**, mesmo roteiro e mesma fonte PPTX. Sempre partir do HTML atualizado baixado do Drive (evitar sobrepor edição do usuário). Não mudar o nome ou o endereço do revisor. O Testing do aplicativo é fluxo paralelo, não confundir com esta revisão.
