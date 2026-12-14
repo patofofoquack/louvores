@@ -32,6 +32,13 @@ function doGet() {
   if (!source || !/<!doctype html|<html/i.test(source)) {
     throw new Error('Arquivo HTML Testing vazio ou inválido.');
   }
+  // Bloqueio temporário e deliberadamente conservador: jamais carregar um
+  // frontend copiado da Stable com URL absoluta do Apps Script antigo.
+  // Quando o backend TESTING tiver endpoint próprio auditado, substituir
+  // por uma allowlist EXPLÍCITA do projeto TESTING, nunca remover às cegas.
+  if (/https?:\\?\\/\\?\\/(?:script\\.google\\.com|script\\.googleusercontent\\.com)/i.test(source)) {
+    throw new Error('Frontend Testing contém URL de Apps Script embutida; publicação bloqueada.');
+  }
   return HtmlService.createHtmlOutput(source)
     .setTitle('Louvores — Testing')
     .addMetaTag('viewport', 'width=device-width,initial-scale=1');
