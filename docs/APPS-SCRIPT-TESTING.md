@@ -125,3 +125,14 @@ Documentação oficial:
 - Dados fictícios da versão anterior são migrados localmente para formato `versao:2`; salvamento permanece **apenas no navegador**. A interface foi feita para permitir mais permissões no futuro sem criar uma coluna para cada pessoa.
 - Módulo puro `testing/permissoes-pessoais.mjs` e testes `testing/permissoes-pessoais.test.mjs` verificam a hierarquia, isolamento entre usuários e rejeição de chaves inválidas. Testes incluídos no GitHub Actions.
 - **Não há autenticação, cadastro real ou persistência de permissões na planilha**; esta é uma demonstração isolada. O backend Testing precisará calcular permissões no servidor e identificar o usuário a partir de sessão confiável.
+
+
+## Revisão visual — 14/12/2026: modelo simples sem exceções
+
+A pedido do usuário, a interface anterior de exceções/"Seguir perfil" foi substituída por permissões pessoais **sempre binárias** (Permitido/Bloqueado), com um interruptor para cada funcionalidade. A seção individual de cada pessoa continua expansível, com seta vetorial apontando para esquerda quando fechada e girando no mesmo centro para baixo quando aberta. Removidos os modos separados "Depois da Palavra": **Acesso após a Palavra** é uma linha editável comum na tabela dos perfis e em cada cartão pessoal.
+
+- "Acesso após a Palavra" desligado bloqueia **novas ações e notificações** após a Palavra; mantém consulta ao histórico. Regra padrão: Obreiro bloqueado; os demais liberados. Não representa bloqueio de leitura de histórico.
+- Trocar o perfil atribuído a uma pessoa restaura suas permissões ao **novo perfil**, para não levar privilégios inesperados.
+- **Um único botão geral**, abaixo de todos os cartões, restaura as permissões de **todas as pessoas** aos seus respectivos perfis, sem trocar perfis e sem apagar o cadastro.
+- Dados do navegador passam ao formato `versao:3` e a chave `louvores-testing-usuarios-demo-v3`. Leitura inicial dos formatos anteriores migra permissões normais, preservando o armazenamento legado; as antigas exceções temporais não podem ser traduzidas sem ambiguidade e não são promovidas automaticamente. Modelo experimental `testing/permissoes-v3.mjs` e testes `testing/permissoes-v3.test.mjs`.
+- Este protótipo e o módulo são **somente experimentais**; o backend real ainda exigirá identidade autenticada e validação das permissões no servidor. Nada foi alterado na versão da igreja.
