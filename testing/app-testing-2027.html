@@ -270,8 +270,8 @@ function loApplyRegistration(reg){
 }
 function loFillMyArea(){
  $('myAreaName').value=isSimulating()?(labActiveUser()?.name||'Perfil fictício'):(storedName()||userName||'');
- $('myAreaProfile').value=isSimulating()?'instrument':(loRegistration?.solicitado||storedProfile()||'member');
- $('myAreaSave').disabled=isSimulating();
+ $('myAreaProfile').value=isSimulating()?(labActiveUser()?.requestedRole||'member'):(loRegistration?.solicitado||storedProfile()||'member');
+ $('myAreaSave').disabled=labAdminSimulated();
  $('myAreaStatus').textContent=isSimulating()?'Simulação: nenhuma alteração é enviada ao Google.':'';
  $('labAdminArea').classList.toggle('hidden',!labAdminSimulated());
  if(labAdminSimulated())labRenderAdminRequests();
@@ -288,7 +288,14 @@ function loOpenMyArea(){
  if(open){loFillMyArea();$('myAreaStatus').textContent='';area.scrollIntoView({behavior:'smooth',block:'start'});}
 }
 async function loSaveMyArea(){
- if(isSimulating())return;
+ if(isSimulating()){
+  const u=labActiveUser();if(!u||u.id==='fake-admin')return;
+  const nome=$('myAreaName').value.trim().replace(/\s+/g,' ').slice(0,70),perfil=$('myAreaProfile').value;
+  if(nome.length<2){$('myAreaStatus').textContent='Informe seu nome.';return;}
+  u.name=nome;u.requestedRole=perfil;labPersistUsers();labRenderUsers();
+  $('myAreaStatus').textContent=perfil===u.approvedRole?'Dados atualizados na simulação.':'Mudança solicitada. Aguardando autorização do administrador (simulação).';
+  return;
+ }
  const nome=$('myAreaName').value.trim().replace(/\s+/g,' ').slice(0,70);
  const perfil=$('myAreaProfile').value;
  if(nome.length<2){$('myAreaStatus').textContent='Informe um nome com pelo menos dois caracteres.';return;}
@@ -320,7 +327,13 @@ function labRenderAdminRequests(){
   const item=document.createElement('div');item.className='row';item.style.cssText='padding:9px 0;border-bottom:1px solid #edf0f4';
   const label=document.createElement('span');label.textContent=u.name;
   const btn=document.createElement('button');btn.type='button';btn.className='outline';btn.textContent='Aprovar perfil';
-  btn.onclick=()=>{$('myAreaStatus').textContent='Aprovação simulada de '+u.name+' (sem alterações reais).';};
+  btn.disabled=u.requestedRole===u.approvedRole;
+  btn.textContent=btn.disabled?'Sem pedido':'Aprovar mudança';
+  btn.onclick=()=>{
+   u.approvedRole=u.requestedRole;u.permissions=[...LAB_PRESETS[u.approvedRole]];
+   labPersistUsers();labRenderUsers();labRenderAdminRequests();
+   $('myAreaStatus').textContent='Mudança de '+u.name+' aprovada na simulação. Nenhum registro real foi alterado.';
+  };
   item.append(label,btn);root.append(item);
  }
 }
@@ -401,9 +414,12 @@ let labUsers=[],labSelectedUserId=null,labEditingUserId=null,labFormMode=null;
 function labLoadUsers(){
  try{
   const arr=JSON.parse(localStorage.getItem(LAB_USERS_KEY)||'[]');
-  if(Array.isArray(arr))labUsers=arr.slice(0,40).filter(u=>u&&typeof u.id==='string'&&typeof u.name==='string'&&Array.isArray(u.permissions)).map(u=>({id:u.id.slice(0,90),name:u.name.slice(0,70),permissions:u.permissions.filter(x=>LAB_PERMISSION_KEYS.includes(x))}));
+  if(Array.isArray(arr))labUsers=arr.slice(0,40).filter(u=>u&&typeof u.id==='string'&&typeof u.name==='string'&&Array.isArray(u.permissions)).map(u=>({id:u.id.slice(0,90),name:u.name.slice(0,70),permissions:u.permissions.filter(x=>LAB_PERMISSION_KEYS.includes(x)),approvedRole:LAB_PRESETS[u.approvedRole]?u.approvedRole:'member',requestedRole:LAB_PRESETS[u.requestedRole]?u.requestedRole:(LAB_PRESETS[u.approvedRole]?u.approvedRole:'member')}));
  }catch{labUsers=[]}
- if(!labUsers.some(u=>u.id==='fake-admin'))labUsers.unshift({id:'fake-admin',name:'Administrador (simulação)',permissions:[...LAB_PRESETS.instrument]});
+ if(!labUsers.some(u=>u.id==='fake-admin'))labUsers.unshift({id:'fake-admin',name:'Administrador (simulação)',permissions:[...LAB_PRESETS.instrument],approvedRole:'instrument',requestedRole:'instrument'});
+ for(const role of ['instrument','projection','worker','member']){
+  if(!labUsers.some(u=>u.id==='fake-'+role))labUsers.push({id:'fake-'+role,name:({instrument:'Instrumentista',projection:'Projeção',worker:'Obreiro',member:'Membro'})[role]+' (simulação)',permissions:[...LAB_PRESETS[role]],approvedRole:role,requestedRole:role});
+ }
  // Administrador já aparece na bancada, mas não ativa a simulação ao carregar.
 }
 function labPersistUsers(){try{localStorage.setItem(LAB_USERS_KEY,JSON.stringify(labUsers))}catch{$('labUserHint').textContent='Armazenamento do navegador indisponível: perfis mantidos só até fechar a página.'}}
@@ -416,7 +432,7 @@ function labRenderUsers(){
  for(const u of labUsers){
   const card=document.createElement('div');card.className='lab-user'+(u.id===labSelectedUserId?' lab-active':'');
   const choose=document.createElement('button');choose.type='button';choose.className='lab-user-select';choose.title='Simular como '+u.name;choose.setAttribute('aria-pressed',String(u.id===labSelectedUserId));
-  const name=document.createElement('strong');name.textContent=u.name;const count=document.createElement('small');count.textContent=u.permissions.length+' permissões';choose.append(name,count);
+  const name=document.createElement('strong');name.textContent=u.name;const count=document.createElement('small');count.textContent=(u.id==='fake-admin'?'Administrador · ':'')+u.permissions.length+' permissões'+(u.requestedRole!==u.approvedRole?' · Mudança pendente':'');choose.append(name,count);
   choose.onclick=()=>labSelectUser(u.id);
   const edit=document.createElement('button');edit.type='button';edit.className='lab-icon';edit.textContent='✎';edit.title='Editar '+u.name;edit.setAttribute('aria-label','Editar '+u.name);edit.onclick=()=>labEditUser(u.id);
   const del=document.createElement('button');del.type='button';del.className='lab-icon lab-trash';del.textContent='🗑';del.title='Excluir '+u.name;del.setAttribute('aria-label','Excluir '+u.name);del.disabled=u.id==='fake-admin';del.onclick=()=>labDeleteUser(u.id);
@@ -430,6 +446,7 @@ function labSelectUser(id){
  labSetPermissionBoxes(u.permissions);labApply();
  $('labMockAuthor').value=u.name;
  $('labUserHint').textContent='Conta simulada: '+u.name+'. Altere as caixas abaixo para modificar as permissões desta conta.';
+ if(!$('myArea').classList.contains('hidden'))loFillMyArea();
  labRenderUsers();
 }
 function labEditUser(id){
@@ -1829,7 +1846,7 @@ $('labUserForm').onsubmit=e=>{
   const u=labUsers.find(x=>x.id===labEditingUserId);if(u){u.name=name;if(u.id===labSelectedUserId)$('labMockAuthor').value=name}
  }else if(labFormMode==='new'){
   const id='fake-'+(typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
-  labUsers.push({id,name,permissions:[...LAB_PRESETS.member]});labPersistUsers();labSelectUser(id);
+  labUsers.push({id,name,permissions:[...LAB_PRESETS.member],approvedRole:'member',requestedRole:'member'});labPersistUsers();labSelectUser(id);
  }
  labPersistUsers();labRenderUsers();labFormMode=null;labEditingUserId=null;$('labUserForm').classList.add('hidden');
 };
