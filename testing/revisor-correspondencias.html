@@ -188,6 +188,7 @@ function catalogFindOld(e){
 }
 function catalogAutoOld(n){
  const e=edits[n]?.catalogoAntigo;
+ if(e?.fonteSugestao==='seletor-catalogo-real'&&!e.chaveAntiga&&!e.numero)return null;
  if(e?.status==='sem-correspondencia')return null;
  if(e&&e.status==='confirmado')return catalogFindOld(e);
  if(e&&(e.chaveAntiga||e.numero)){const match=catalogFindOld(e);if(match)return match;}
@@ -203,7 +204,9 @@ function catalogAutoOld(n){
  }
  return null;
 }
+let _catalogReservationsCache=null;
 function catalogReservations(){
+ if(_catalogReservationsCache)return _catalogReservationsCache;
  const taken=new Map(), confirmed=[], suggested=[];
  for(const x of SOURCE){
   const n=x.numero,e=edits[n]?.catalogoAntigo;
@@ -214,7 +217,7 @@ function catalogReservations(){
   }
  }
  for(const [n,m] of [...confirmed,...suggested])if(!taken.has(m.key))taken.set(m.key,n);
- return taken;
+ return (_catalogReservationsCache=taken);
 }
 function catalogLink(n){
  const e=edits[n]?.catalogoAntigo||{};
@@ -245,6 +248,7 @@ function renderCatalogEditor(){
    titulo:record.name,categoria:record.cat,chaveAntiga:record.key,status,
    modificado:new Date().toISOString(),fonteSugestao:'seletor-catalogo-real'
   }:{numero:'',titulo:'',status,modificado:new Date().toISOString(),fonteSugestao:'seletor-catalogo-real'};
+  _catalogReservationsCache=null;
   persist();renderList();renderCatalogEditor();return true;
  };
  const display=x=> (x.cat==='Avulsos'?'AVULSO':x.id)+' · '+x.name;
@@ -348,7 +352,7 @@ function nextVisibleSong(current){const visible=filtered(),eligible=new Set(visi
  for(let j=1;j<=ordered.length;j++){const n=ordered[(at+j+ordered.length)%ordered.length].numero;if(eligible.has(n))return n}
  return null}
 function filtered(){const q=norm($('search').value.trim()),f=$('filter').value;let arr=SOURCE.filter(x=>{const d=data(x.numero);return (f==='todos'||f==='problema'&&d.alertas.length>0||f==='comandos'&&blocosDaLetra(d.letra).some(b=>b.tipo==='comando')||f==='titulos'&&d.tituloRevisaoPendente||f==='correcoes'&&hasReviewPending(x.numero)||f==='bis'&&bisCounts(x.numero).pending>0||f==='associacoes'&&catalogNeedsReview(x.numero)||f==='concluidos'&&isFullyChecked(x.numero)||status(x.numero)===f)&&(!q||norm(x.numero+' '+d.titulo+' '+(d.tituloAlternativo||'')+' '+d.letra+' '+(catalogLink(x.numero)?.numero||'')+' '+(catalogLink(x.numero)?.titulo||'')).includes(q))});const sort=$('sort').value;arr.sort((a,b)=>sort==='titulo'?data(a.numero).titulo.localeCompare(data(b.numero).titulo,'pt'):sort==='pagina'?a.pagina-b.pagina:a.numero-b.numero);return arr}
-function renderList(){const list=$('songs');list.replaceChildren();const arr=filtered();$('matchCount').textContent=arr.length;
+function renderList(){_catalogReservationsCache=null;const list=$('songs');list.replaceChildren();const arr=filtered();$('matchCount').textContent=arr.length;
  const complete=SOURCE.filter(x=>isFullyChecked(x.numero)).length,pending=SOURCE.length-complete;
  $('stats').textContent=`${SOURCE.length} hinos identificados · ${MISSING_NUMBERS.length} lacunas na sequência (a conferir) · ${pending} hinos com pendências · ${complete} 100% conferidos · ${SOURCE.reduce((sum,x)=>sum+correctionCounts(x.numero).pending,0)} alterações por conferir`;
  $('bar').style.width=(100*complete/SOURCE.length||0)+'%';
