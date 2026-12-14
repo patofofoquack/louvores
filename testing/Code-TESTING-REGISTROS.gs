@@ -204,6 +204,18 @@ function loRegRegister_(b){
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
 }
 function loRegStatus_(id){return {sucesso:true,registro:loRegPublic_(loRegFind_(id))}}
+function loRegUpdateIdentity_(b){
+ const id=loRegId_(b.deviceId),r=loRegFind_(id);
+ if(!r||r.status==='disabled')throw Error('Cadastro não disponível para edição.');
+ const nome=String(b.nome||'').trim().replace(/\s+/g,' ').slice(0,70);
+ if(nome.length<2)throw Error('Informe um nome com pelo menos dois caracteres.');
+ const solicitado=loRegRole_(b.perfil);
+ // A escolha pessoal não aumenta nem remove privilégios concedidos;
+ // o administrador pode ajustar permissões e perfil efetivo depois.
+ loRegSheet_().getRange(r.row,2,1,2).setValues([[nome,solicitado]]);
+ loRegSheet_().getRange(r.row,8).setValue(new Date());
+ return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
+}
 function loRegApprove_(id,role,perms){
  const r=loRegFind_(id);if(!r)throw Error('Registro não encontrado.');
  role=loRegRole_(role);
@@ -512,10 +524,11 @@ function doPost(e) {
     loTestingGuard_();
     const body=JSON.parse((e && e.parameter && e.parameter.payload) || (e && e.postData && e.postData.contents) || '{}');
     const act=String(body.action||'');
-    const actions=['registrar','liberar_senha','admin_session','admin_approve','admin_disable','admin_transfer','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
+    const actions=['registrar','atualizar_identidade','liberar_senha','admin_session','admin_approve','admin_disable','admin_transfer','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
     if(!actions.includes(act))throw Error('Ação desconhecida.');
     lock=LockService.getScriptLock();lock.waitLock(20000);
     if(act==='registrar')return loJson(loRegRegister_(body));
+    if(act==='atualizar_identidade')return loJson(loRegUpdateIdentity_(body));
     if(act==='liberar_senha')return loJson(loRegUnlock_(body));
     if(act==='admin_session')return loJson(loRegAdminSession_(body));
     if(act.startsWith('admin_'))return loJson(loRegAdminAction_(body));
