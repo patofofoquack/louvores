@@ -185,21 +185,22 @@ function loRegRegister_(b){
  const id=loRegId_(b.deviceId),nome=String(b.nome||'').trim().replace(/\s+/g,' ').slice(0,70),role=loRegRole_(b.perfil);
  if(nome.length<2)throw Error('Informe seu nome.');
  const old=loRegFind_(id);
- // Migração excepcional dos aparelhos que já possuíam dados locais antes
- // desta versão. O sinal é enviado pelo HTML apenas com vestígio anterior,
- // capturado antes de salvar o nome ou o perfil novo.
- // Modelo de confiança deliberadamente simples para uma igreja pequena.
- const migrar=b.migracaoLegada===true;
+ // Primeira rodada de registros: todos informam o nome e entram liberados,
+ // tenham ou não dados da versão anterior. Desligue a fase inicial definindo
+ // LOUVORES_CADASTRO_INICIAL_ABERTO = false nas Propriedades do Script.
+ // Sem a propriedade, o Testing permanece na fase inicial ABERTA.
+ const cadastroInicialAberto=PropertiesService.getScriptProperties()
+  .getProperty('LOUVORES_CADASTRO_INICIAL_ABERTO')!=='false';
  if(old){
   if(old.status==='pending'){
    loRegSheet_().getRange(old.row,2,1,2).setValues([[nome,role]]);
    loRegSheet_().getRange(old.row,8).setValue(new Date());
-   if(migrar)return loRegApprove_(id,role);
+   if(cadastroInicialAberto)return loRegApprove_(id,role);
   }
   return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
  }
  loRegSheet_().appendRow([id,nome,role,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date()]);
- if(migrar)return loRegApprove_(id,role);
+ if(cadastroInicialAberto)return loRegApprove_(id,role);
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
 }
 function loRegStatus_(id){return {sucesso:true,registro:loRegPublic_(loRegFind_(id))}}
