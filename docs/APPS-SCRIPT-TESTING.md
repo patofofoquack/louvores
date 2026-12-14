@@ -9,7 +9,7 @@ Embora o Google permita implantações `/exec` e `/dev` no mesmo projeto, elas n
 | Ambiente | Site | Apps Script | Planilha |
 | --- | --- | --- | --- |
 | Stable | publicação atual a partir de `main` (confirmar URL e configuração) | projeto atual — ID fornecido pelo usuário termina em `390` | original, histórico real |
-| Testing | site local proveniente da branch `testing` | **cópia independente do Apps Script**, ainda não criada | **cópia independente da planilha**, ainda não criada |
+| Testing | HTML hospedado no Drive, servido por Apps Script Testing | **cópia independente do Apps Script**, ainda não criada | **cópia independente da planilha**, ainda não criada |
 
 ### O que já está preparado
 - Branch `testing` criada sem editar a `main`.
@@ -29,8 +29,8 @@ Embora o Google permita implantações `/exec` e `/dev` no mesmo projeto, elas n
 3. Copiar a planilha da igreja para `Louvores — Testing (dados)`. Essa cópia é apenas para testes e não será sincronizada de volta para a planilha real.
 4. Alterar **apenas a configuração da cópia Testing** para apontar à planilha copiada. Auditar quaisquer IDs fixos e chamadas `SpreadsheetApp.getActiveSpreadsheet()`, `openById()`, `PropertiesService`, triggers e URLs externas.
 5. Antes de permitir POST ou edições, testar uma leitura e uma gravação fictícia e confirmar no ID da planilha **de testes** que os dados foram gravados lá, e **não** no arquivo original.
-6. Implantar o novo projeto Apps Script Testing como Web App e configurar apenas o frontend local Testing para sua URL.
-7. Fazer as mudanças no GitHub `testing`; quando o backend mudar, o usuário recebe código Apps Script de testes para substituir no projeto **de testes**. O botão de atualização do site deverá atualizar somente código local GitHub, **não** sobrescrever automaticamente o Apps Script.
+6. Implantar o novo projeto Apps Script Testing como Web App e configurar o HTML do Drive Testing e publicar um link separado.
+7. Fazer as mudanças no GitHub `testing` e aplicar o HTML no Drive Testing, verificando a publicação no Apps Script de testes. Mudanças no backend são aplicadas apenas ao Apps Script Testing, nunca ao da igreja.
 8. Na aprovação da versão final, fazer novo backup e publicar mudanças controladas na implantação Stable, mantendo a URL oficial e os dados da igreja.
 
 ## Cuidados
@@ -58,3 +58,17 @@ Documentação oficial:
 - Instruções de instalação e limites em `testing/README-BANCADA-LOCAL.md`.
 
 **Regra de operação do Revisor:** toda alteração destinada ao uso manual deve ser enviada ao arquivo oficial do Drive e verificada; GitHub isolado não conta como atualização publicada. Se o upload in-place não puder ser efetuado, registrar explicitamente como pendente (não dizer para começar a revisão).
+
+
+## Revisão de arquitetura — 13/12/2026 (decisão mais recente)
+
+**O usuário descartou o servidor local e o botão de atualização.** A abordagem escolhida é semelhante à do Revisor: HTML mantido no Drive e exibido pelo Apps Script, com um endereço dedicado ao Testing. A branch `testing` no GitHub permanece como desenvolvimento/documentação; a `main` permanece Stable.
+
+- O protótipo Python em `testing/local-server.py`, `testing/local-dashboard.html`, `testing/iniciar-testing.ps1` e `testing/test_local_server.py` está **aposentado**, preservado apenas como histórico, não como requisito de execução.
+- Novo esqueleto `testing/apps-script-testing.gs`: lê o HTML do arquivo do Drive por ID, valida que o ambiente está configurado como `TESTING` e exige planilha separada. Não possui rotinas de escrita.
+- O link de Testing ainda não existe; o Apps Script Testing, a planilha Testing e o arquivo HTML Testing precisam ser criados/configurados.
+- **Dependência operacional:** a integração disponível ainda não conseguiu substituir diretamente o HTML oficial do Revisor no Drive. Não marcar publicação como concluída se apenas atualizar o GitHub; verificar a substituição no Drive antes de chamar o usuário para testar.
+- Testes prévios à publicação: checagem do backend original e URLs hardcoded; validação de que nenhum request do Testing utiliza o Apps Script ou a planilha oficial; simular registro fictício na planilha Testing; conferir que o Stable permaneceu inalterado.
+- O HTML e o Apps Script Testing podem ser atualizados independentemente: o primeiro diretamente no arquivo Drive, o segundo no projeto de testes quando necessário. Não criar mecanismo paralelo de atualização automática.
+
+**Próxima intervenção que depende do usuário:** criar/autorizar o projeto Apps Script de testes e a planilha isolada quando o esqueleto estiver pronto para implantação; fornecer a versão atual do código Apps Script original para compatibilidade, já que acesso ao editor não foi possível.
