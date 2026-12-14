@@ -304,3 +304,14 @@ Procedimento mantido estritamente nesta ordem: **(1)** conferir e corrigir títu
 **Validação:** JS conferido com `node --check`. Comparação entre versão anterior e nova constatou apenas 41 registros `SOURCE` modificados, todos dentro de 601–675; os arrays de sugestão foram atualizados conforme tarefa, sem mudar dados de letra/tom/BIS nem `edits`. O revisor foi **atualizado diretamente no mesmo Drive ID** `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`, **nome fixo** `revisor_letras_coletanea_2027.html`; arquivo temporário movido para lixeira.
 
 **Próxima faixa:** **676–750** (seguir de ~75 em ~75), usando a versão mais recente do HTML no Drive e o PPTX `1kLhwAg1MPBUaPx4v86klmQhvFPOli8uC`. Respeitar ordem e não confirmar associações automaticamente; não sobrescrever alterações do usuário. Artefatos auxiliares locais desta execução: `/mnt/data/advance_revisor_601_675.py`, `/mnt/data/relatorio_revisor_601_675.json`, `/mnt/data/ppt_titles.json`.
+
+
+## 14/12/2026 — Revisor Coletânea 2027: faixa 676–750 CONCLUÍDA
+
+Mantida a rotina definida pelo usuário, na ordem: **(1)** conferir/corrigir títulos com o cabeçalho do PPTX; **(2)** separar os parênteses do título em `tituloAlternativo`; **(3)** reavaliar sugestões de associação com Coletânea antiga e Avulsos. Não confirmar associação automaticamente e preservar edições pessoais, letras, tons e BIS.
+
+**Resultados:** **55 registros existentes**, **40 títulos corrigidos**, **15 títulos já iguais ao PPTX**. **20 lacunas** no Revisor: **680–682, 703–705, 712–714, 717, 724–726, 733–739**. Nenhum item ausente foi criado. **8 títulos secundários identificados**: 676 `MEU TRIBUTO`; 677 `SL 100`; 684 `NOVA FORMA DE VIDA`; 688 `AVIVA A TUA OBRA`; 709 `ALIANÇA`; 710 `ALTO PREÇO`; 720 `A ÚLTIMA HORA`; 732 `EDIFIQUEI UMA CASA`. **44 conjuntos de sugestões numéricas atualizados** com comparação do catálogo antigo; propostas Avulsos consideradas. Zero conflitos com títulos alternativos já existentes.
+
+**Verificações:** `node --check` do JS passou; os 732 registros `SOURCE` foram preservados em quantidade, 55 existentes nesta faixa, sem alteração de letra/tom/BIS ou confirmações de vínculo. Fonte PPTX oficial `1kLhwAg1MPBUaPx4v86klmQhvFPOli8uC` e JSON local de títulos extraídos. **Drive atualizado in-place** no ID canônico `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`, mantendo nome fixo `revisor_letras_coletanea_2027.html`. Upload temporário foi colocado na lixeira.
+
+**Próximo e último lote sugerido:** **751–827** (ou último número efetivamente presente no PPTX). Reabrir HTML atual do Drive antes de editar; conferir cabeçalhos do PPTX e aplicar sequência de títulos → secundários → associações. Não inventar entradas para lacunas. Cuidar para não declarar associação confirmada quando for apenas sugestão.
