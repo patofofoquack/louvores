@@ -239,3 +239,16 @@ Mapeamento inicial do `index.html` Stable, sem acessar servidor nem planilha:
 - Atualização **direta no mesmo arquivo canônico do Drive**, ID `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`, nome fixo `revisor_letras_coletanea_2027.html`. Nenhum novo arquivo com nome diferente deve ser fornecido como revisor oficial.
 - Exemplos: 301 `JESUS, SENHOR, ME CHEGO A TI (EU VENHO COMO ESTOU)`; 331 `OH! QUE BELOS HINOS HOJE LÁ NO CÉU`; 366 `QUÃO BONDOSO AMIGO É CRISTO`.
 - **Próximo lote:** 376–450. Antes de editar, ler a versão **mais recente** do revisor no Drive; não usar HTML local desatualizado. Comparar com PPTX, trabalhar só com títulos e preservar quaisquer personalizações.
+
+
+## 14/12/2026 — Segunda passada 147–375: títulos secundários e sugestões de associação
+
+**Pedido do usuário:** depois de corrigir títulos conforme PPTX, passar novamente pela associação 2027 ↔ catálogo antigo e separar **todo texto entre parênteses no título** como **título secundário**, usando o campo/aba existente. O usuário não pediu confirmação automática de vínculos. Preservar confirmações pessoais e nunca inferir que sugestão = associação confirmada.
+
+- Faixa 147–375 reavaliada. **14 títulos com parênteses foram separados** em `SOURCE.titulo` (principal) e `SOURCE.tituloAlternativo` (secundário), incluindo 162 `A MELHOR COISA`, 188 `REFRIGERA A MINHA ALMA`, 189 `BONDADE E MISERICÓRDIA`, 301 `EU VENHO COMO ESTOU`, 313 `GRANDES COISAS FEZ O SENHOR POR NÓS`, 346 `SL 95` e 351 `LÁZARO`.
+- Recomposição de sugestões `CATALOG_SUGGESTIONS` para **144 números** da faixa, confrontando nomes corrigidos (principal + secundário) com o **catálogo antigo real já incorporado** ao Revisor; manter outras sugestões quando não havia nova evidência forte. Também reavaliadas sugestões AVULSAS por correspondência. A associação ainda é **sugestão**, e precisa ser confirmada pelo responsável no seletor.
+- Atenção aos títulos principais genéricos (ex.: `O SENHOR É O MEU PASTOR`): a combinação com o título secundário é usada para diferenciar músicas distintas. Não declarar concluída/confirmada uma associação pela simples coincidência do principal.
+- Não se alterou `edits`, letras, tons, BIS ou revisões. As associações previamente confirmadas no histórico do usuário têm prioridade na lógica do Revisor. `node --check` do JavaScript passou.
+- **Publicado diretamente no Drive no arquivo canônico e nome fixo** `revisor_letras_coletanea_2027.html`, ID `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`. Arquivo temporário removido.
+- Próxima etapa de títulos: 376–450 comparando PPTX; junto, separar títulos secundários e recalcular sugestões de associação no mesmo lote. Se houver dúvida/colisão de sugestões, apresentar ao usuário como possibilidades, não confirmar.
+- **Nota técnica:** títulos secundários são texto dos parênteses **do título**; não capturar cifra/tom/coro/instruções nos metadados de letra ou cabeçalho OCR.
