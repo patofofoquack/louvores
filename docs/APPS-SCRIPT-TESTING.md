@@ -189,3 +189,20 @@ Conferido o `index.html` da branch `main` sem modificá-lo: ele contém uma URL 
 
 **Não precisa agora apenas para seguir preparando.** Para publicação real precisamos de credenciais/autorizações do projeto TESTING, da planilha TESTING e do backend original auditado. Se o conector conseguir realizar uma etapa, executá-la antes de pedir ao usuário que faça manualmente. Nunca colocar dados privados ou IDs de serviços reais no GitHub público. O usuário prefere aviso objetivo apenas quando ação/teste dele for necessário, sem dividir tarefas autônomas em passos excessivos.
 
+
+
+### Contratos de integração identificados (auditoria somente leitura)
+
+Mapeamento inicial do `index.html` Stable, sem acessar servidor nem planilha:
+
+| Fluxo | Como a Stable opera | Implicação para Testing |
+| --- | --- | --- |
+| Consultas | `apiGet(action)`: injeta tag `script`/JSONP usando `API_URL`, `action` e `callback`; entre ações observadas, `historico` e `catalogo_manual`. | Não copiar chamadas JSONP com URL oficial. Confirmar contrato da cópia do backend antes da integração. |
+| Gravação de culto | `sendWrite(payload)`: POST `no-cors` em `payload=JSON.stringify(...)`; confirmação posterior por consulta `historico`. | Testing precisa implementar e validar seu próprio endpoint, impedindo o contato com o projeto real. |
+| Pós-Palavra | Ações `desfazer_pos_palavra`, `cancelar_culto` e operações relacionadas passam por POST e conferência do histórico. | Emular apenas no banco de testes após confirmar isolamento e regras de permissão. |
+| Catálogo manual | `catalogWrite(action,musica)` inclui PIN e confirma por `catalogo_manual`; ações incluem `criar_musica`, `criar_override`, `ocultar_base`, `excluir_musica`. | Nunca permitir edição de catálogo via endpoint da igreja. |
+| Exclusão de histórico | `excluir_culto` com ID, versão e PIN; confirmação por leitura. | Tratar como operação destrutiva: só liberar após teste de servidor/planilha isolados. |
+| PIN | `getEditPin()` lê/chama prompt e grava `louvores_edit_pin_v1` em `localStorage`. | Não transportar nem reutilizar senha/PIN de Stable, nem guardá-la no GitHub. |
+| Notificações, cache e fila | Service worker, notificações, filas offline, caches de histórico e rascunho estão integrados à origem. | Testar identidade da origem e chaves separadas; não ativar notificações nem replay de fila em cópia insegura. |
+
+**Importante:** este mapeamento é parcial, não substitui revisão do Apps Script original. As proteções já instaladas são de *fail closed*, porém são complementares à auditoria manual do HTML/JS e ao monitoramento da aba Network no navegador. O arquivo Stable continua intocado.
