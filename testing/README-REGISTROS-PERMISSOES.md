@@ -7,6 +7,9 @@
 - A tela inicial mantém os quatro perfis: Instrumentista, Projeção, Obreiro, Membro.
 - A pessoa informa o nome uma vez; nome, escolha, edição da coletânea e ID do aparelho são guardados no navegador (localStorage).
 - O primeiro registro entra como **pendente**, com somente as permissões de Membro. Nome e perfil solicitado aparecem no painel.
+- **Exceção para usuários antigos:** ao abrir a versão de migração, o HTML verifica uma única vez, antes de criar novo perfil/identificador, se existem dados locais anteriores do Louvores. Se houver, guarda a elegibilidade localmente; após informar o nome, o cadastro é liberado automaticamente com o perfil antigo armazenado (ou, na ausência dele, o perfil escolhido).
+- Aparelhos realmente novos não recebem essa exceção, mesmo após salvarem nome e perfil; seguem pendentes até autorização administrativa ou senha. A migração não conta novas escolhas como dados antigos. Se alguém trocar ou limpar o celular, faz o registro novo e segue a liberação normal.
+- Este mecanismo de migração é baseado em sinal do navegador, **não é prova criptográfica**: foi escolhido explicitamente para o ambiente de confiança da igreja. A exceção pode ser removida após a transição, se desejado.
 - **Duas formas de liberar:** aprovação pelo administrador no painel; ou alguém informa a senha compartilhada de liberação no celular novo.
 - Depois da liberação, o servidor retorna as permissões por dispositivo; edições normais **não pedem senha**.
 - O painel do administrador permite personalizar permissões, alterar o perfil, desativar o registro e transferir permissões de um aparelho antigo para um novo (o antigo é desativado).
