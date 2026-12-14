@@ -40,3 +40,9 @@ Workflow: `.github/workflows/testing-checks.yml`, com testes anteriores e de pro
 4. Unir o fluxo de revisão manual e a projeção apenas quando a consistência das associações estiver comprovada.
 
 Toda integração futura deve reler o estado atual do Revisor e preservar decisões humanas já registradas.
+
+## Bloqueio confirmado pelo usuário — 14/12/2026
+
+**Não integrar o catálogo unificado ao aplicativo enquanto o usuário não tiver terminado todas as correspondências no Revisor.** A projeção desenvolvida é apenas uma estrutura e testes isolados no GitHub com dados fictícios. Não promover, importar, gerar Removidos definitivos, ativar catálogo duplo no app nem tocar no histórico real até a conclusão das associações e autorização do usuário.
+
+O usuário continua revisando a associação manualmente. Neste momento, a entrega imediata foi exclusivamente o botão flutuante `Próximo louvor →` no Revisor do Drive (arquivo canônico mesmo ID, backup HTML `1kVwQ8khfLKBsRjjMAlVXPGl_6ehfhk1l`). Publicação relida e JS validado; ainda depende de teste manual no navegador.
