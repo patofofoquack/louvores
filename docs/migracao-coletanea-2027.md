@@ -18,3 +18,12 @@ Em 14/12/2026, o JSON oficial da revisão foi identificado como versão 70, com 
 
 ## Estado e próximo passo
 Associação concluída para os registros presentes; auditoria textual das letras é trabalho distinto. A confirmação das lacunas intencionais encerra a suspeita geral de falha na extração por números ausentes. Aguardar definição da próxima etapa pelo usuário; **não reclassificar ou alterar os arquivos de dados sem necessidade**.
+
+## Implementação inicial em ambiente de testes — 14/12/2026
+A planilha de produção **não foi alterada**. Foi criada cópia independente da planilha histórica: https://docs.google.com/spreadsheets/d/1zgshPP3vs8dzVjb06yoTFvDfzvjQssSFaYGQGkYt0JY/edit
+
+Nesta cópia, mantiveram-se as abas históricas existentes e foi criada a aba **Catálogo unificado**, com **1.297 registros**, preservando IDs antigos e mantendo colunas distintas para categoria/número/nome antigos e categoria/número/nome da edição 2027. Contagens validadas: 732 Coletânea, 438 Avulsos, 127 Excluídos; os 22 sem correspondência antiga possuem IDs técnicos provisórios `n2027:NNN`.
+
+**Exceção do catálogo de origem:** o item antigo `l:r4Dww2G6xy`, «AQUILO QUE FUI NÃO SOU MAIS ( Em )», está classificado no catálogo de origem como Coletânea, mas consta com número `AVULSO`. Na aba unificada, foi mantido como Excluído sem número de referência e marcado para conferência manual; não inventar número antigo.
+
+**Limite desta etapa:** a planilha está preparada, mas o PWA e o Apps Script ainda precisam de cópias/configuração de testes que apontem exclusivamente para essa planilha; não usar o aplicativo de produção como cliente de teste e não alterar o endpoint de produção.
