@@ -291,6 +291,62 @@ $('restoreUsers').onclick=()=>{
  renderUsers();$('userStatus').textContent=alteradas?`${alteradas} pessoa(s) restaurada(s). Clique em Guardar para persistir.`:'Todas já seguem os padrões dos perfis.';
 };
 render();renderUsers();
+
+// Instrumento temporário do Testing: simula o resultado das permissões na interface.
+// Não fornece identidade, não libera acesso, não acessa serviços e não executa ações reais.
+const previewModal=$('previewModal'),previewSelector=$('previewAs');
+const previewRules=[
+ ['verCatalogo','Catálogo','Pesquisar louvores'],
+ ['verHistorico','Histórico','Consultar cultos anteriores'],
+ ['criarLista','Nova lista','Montar lista do culto'],
+ ['editarCatalogo','Editar catálogo','Corrigir louvores'],
+ ['editarHistorico','Editar histórico','Corrigir cultos anteriores'],
+ ['receberNotificacao','Avisos','Receber notificações'],
+ ['acessoAposPalavra','Após a Palavra','Continuar operando']
+];
+function previewOptions(){
+ const previous=previewSelector.value;previewSelector.replaceChildren();
+ const group=document.createElement('optgroup');group.label='Padrões dos perfis';
+ for(const perfil of perfis){const op=document.createElement('option');op.value='perfil:'+perfil;op.textContent='Perfil: '+perfil;group.append(op)}
+ previewSelector.append(group);
+ const people=document.createElement('optgroup');people.label='Pessoas fictícias';
+ for(const pessoa of usuarios.usuarios){const op=document.createElement('option');op.value='pessoa:'+pessoa.id;op.textContent=pessoa.nome+' · '+pessoa.perfil;people.append(op)}
+ previewSelector.append(people);
+ if([...previewSelector.options].some(o=>o.value===previous))previewSelector.value=previous;
+}
+function renderPreview(){
+ previewOptions();
+ const [kind,id]=previewSelector.value.split(':');
+ const pessoa=kind==='pessoa'?usuarios.usuarios.find(p=>p.id===id):null;
+ const perfil=pessoa?.perfil??(perfis.includes(id)?id:perfis[0]);
+ const permissions=pessoa?pessoa.permissoes:config.perfis[perfil];
+ const after=$('previewAfter').checked;
+ const blockedAfter=after&&!permissions.acessoAposPalavra;
+ const blockedActions=new Set(['criarLista','editarCatalogo','editarHistorico','receberNotificacao']);
+ $('previewBanner').textContent=blockedAfter
+  ?'Depois da Palavra: operações e avisos estão bloqueados para esta seleção. Consultas permanecem disponíveis conforme suas permissões.'
+  :'Simulação de '+(pessoa?pessoa.nome+' ('+perfil+')':perfil)+(after?' depois da Palavra.':' antes da Palavra.');
+ const grid=$('previewGrid');grid.replaceChildren();
+ for(const [key,title,detail] of previewRules){
+  const allowed=!!permissions[key]&&!(blockedAfter&&blockedActions.has(key));
+  const card=document.createElement('div');card.className='preview-action';
+  const strong=document.createElement('strong');strong.textContent=title;
+  const button=document.createElement('button');button.type='button';button.disabled=!allowed;
+  button.textContent=allowed?'Testar visualização':'Indisponível';
+  button.setAttribute('aria-label',title+' — '+(allowed?'liberado':'bloqueado'));
+  button.onclick=()=>{$('previewMessage').textContent='🧪 '+title+': ação visualmente liberada. Nenhuma operação real foi executada.'};
+  const desc=document.createElement('small');desc.textContent=detail;
+  const state=document.createElement('span');state.className='preview-outcome';state.textContent=allowed?'✓ Liberado':'✕ Bloqueado';
+  card.append(strong,desc,button,state);grid.append(card);
+ }
+}
+function closePreview(){previewModal.hidden=true;$('openPreview').focus()}
+$('openPreview').onclick=()=>{previewOptions();previewModal.hidden=false;renderPreview();$('closePreview').focus()};
+$('closePreview').onclick=closePreview;
+previewModal.addEventListener('click',ev=>{if(ev.target===previewModal)closePreview()});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!previewModal.hidden)closePreview()});
+previewSelector.addEventListener('change',renderPreview);
+$('previewAfter').addEventListener('change',renderPreview);
 </script>
 <button type="button" id="openPreview" class="preview-launch">🧪 Testar liberações</button>
 <div id="previewModal" class="preview-modal" role="dialog" aria-modal="true" aria-labelledby="previewTitle" hidden>
