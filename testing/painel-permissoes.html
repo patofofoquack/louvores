@@ -59,6 +59,15 @@
 .permission-switch:focus-visible{outline:3px solid #e4b24b;outline-offset:3px}
 .audit-panel{margin-top:12px}
 @media(max-width:480px){.person-card>summary{padding:13px 11px}.person-body{padding:11px}.personal-permission{grid-template-columns:minmax(0,1fr) auto;gap:6px}}
+
+/* Prévia de permissões: somente TESTING, sem ações de escrita. */
+.preview-launch{position:fixed;right:18px;bottom:18px;z-index:1000;border:0;border-radius:100px;background:#315c8a;color:#fff;padding:13px 20px;font-weight:750;box-shadow:0 5px 22px #152e4866;cursor:pointer}
+.preview-launch:focus-visible,.preview-close:focus-visible{outline:3px solid #e4b24b;outline-offset:3px}
+.preview-modal{position:fixed;inset:0;z-index:1100;background:#12283d99;display:grid;place-items:center;padding:14px}
+.preview-modal[hidden]{display:none!important}.preview-box{width:min(740px,100%);max-height:92dvh;overflow:auto;background:white;border-radius:16px;padding:22px;box-shadow:0 16px 60px #10253b80}
+.preview-head{display:flex;justify-content:space-between;align-items:center;gap:10px}.preview-head h2{margin:0}.preview-close{border:1px solid #d4e0eb;border-radius:9px;background:#f5f8fc;padding:8px 12px;font-size:17px;cursor:pointer}
+.preview-settings{display:flex;gap:12px;flex-wrap:wrap;margin:15px 0;padding:12px;background:#f4f8fd;border-radius:10px}.preview-settings label{display:grid;gap:4px;font-size:13px;font-weight:600}.preview-settings select{max-width:260px;min-width:185px}.preview-settings .moment{display:flex;align-items:center;gap:7px}
+.preview-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.preview-action{border:1px solid #d9e3ed;border-radius:10px;background:#fff;padding:12px;display:flex;align-items:flex-start;flex-direction:column;gap:7px}.preview-action button{border:1px solid #315c8a;border-radius:8px;background:#315c8a;color:white;padding:8px 12px;font-weight:650}.preview-action button:disabled{background:#edf1f6;border-color:#d3dce5;color:#758394;cursor:not-allowed}.preview-action small{color:#667c90}.preview-outcome{font-size:12px;color:#426184}.preview-banner{padding:10px;background:#fff2d7;border-radius:8px;font-size:12px;color:#745623;margin-bottom:10px}@media(max-width:580px){.preview-grid{grid-template-columns:1fr}.preview-box{padding:14px}.preview-launch{right:10px;bottom:10px}}
 </style></head>
 <body><header><h1>🦆 Minha área · Perfis e permissões</h1><p>Louvores — bancada experimental independente</p></header>
 <main><div class="notice"><strong>Protótipo de administração — Testing.</strong> Este arquivo serve para experimentar as regras. <strong>Não está conectado ao aplicativo, à planilha nem a usuários reais.</strong> As alterações são apenas deste navegador e podem ser exportadas. Na versão publicada, somente o responsável autenticado poderá acessar e salvar.</div>
@@ -283,4 +292,12 @@ $('restoreUsers').onclick=()=>{
 };
 render();renderUsers();
 </script>
+<button type="button" id="openPreview" class="preview-launch">🧪 Testar liberações</button>
+<div id="previewModal" class="preview-modal" role="dialog" aria-modal="true" aria-labelledby="previewTitle" hidden>
+ <div class="preview-box"><div class="preview-head"><h2 id="previewTitle">🧪 Simular acesso — Testing</h2><button type="button" class="preview-close" id="closePreview" aria-label="Fechar prévia">✕</button></div>
+ <p class="muted">Veja o que cada perfil ou pessoa conseguiria acessar com as permissões atuais. Isso <strong>não altera dados</strong> e este botão não fará parte da versão final.</p>
+ <div class="preview-settings"><label>Simular como<select id="previewAs"></select></label><label class="moment"><input type="checkbox" id="previewAfter"> Depois da Palavra</label></div>
+ <div class="preview-banner" id="previewBanner"></div><div id="previewGrid" class="preview-grid"></div>
+ <p class="muted" role="status" id="previewMessage">Prévia visual apenas. Nenhuma funcionalidade real é executada aqui.</p></div>
+</div>
 </body></html>
