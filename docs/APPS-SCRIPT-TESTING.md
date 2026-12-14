@@ -397,3 +397,14 @@ Problema identificado pelo usuário: o mecanismo de exclusividade do seletor tra
 - Preferências de edição são por usuário e afetam exibição, não o ID guardado no culto/histórico. É obrigatório aplicar essa regra na futura integração real, não somente na prévia.
 - Pendente: criar/verificar **projeto Apps Script Testing isolado**, auditar backend original, ligar **planilha Testing e JSON Testing** ao backend separado, comprovar que não toca em Live, implantar Web App, e então adicionar controle temporário para simular perfis/permissões **dentro do aplicativo Testing**. Não prometer link de Web App antes de implantação comprovada.
 
+
+## 14/12/2026 — Frontend Testing baseado na interface Live (novo)
+
+- Fonte candidata: `testing/app-testing-2027.html` (**ainda não publicada no Drive nem servida pelo Apps Script**). Foi derivada do HTML Live na branch `main`, sem modificá-lo.
+- Substituído endpoint LIVE pelo endereço `/exec` Testing informado pelo usuário e confirmado em navegador autenticado.
+- Fonte de catálogo 2018/2027: `testing/catalogo-unificado-2027.json` na branch `testing`; CIA é lida do catálogo original do repositório `main` (não se aplica a migração 2027).
+- Alternância de edição individual na montagem; IDs de seleção inalterados, apresentação de histórico projetada por `catalogoId` quando reconhecido, exceto registros personalizados, que preservam dados armazenados.
+- Excluídos têm visualização especial e não expõem o número antigo no campo de busca. Os 22 títulos sem correspondência 2018 repetem 2027. Service worker desativado nesta candidata para não registrar cache do Live.
+- Verificação estática: todos os blocos `<script>` da candidata compilaram sintaticamente; **não houve validação real no Web App**. A implantação atual do Apps Script ainda responde JSON ao `doGet` sem ação, não exibe a interface.
+- Próxima etapa necessária: colocar esse HTML em arquivo privado no Drive e atualizar o `doGet` do NOVO Apps Script Testing para servi-lo, mantendo intactas as ações `historico` e `catalogo_manual`. Atualizar implantação existente, sem tocar no projeto Live.
+- Atenção: os recursos de perfis/permissões ainda não possuem autorização de servidor e não devem ser anunciados como prontos; testar gravações apenas no ambiente Testing antes de uso.
