@@ -37,3 +37,15 @@ Preparar importação **não destrutiva** das sugestões no Revisor: só preench
 - Ambos os arquivos atualizados foram confirmados via API; JSON v14 e 398 associações pendentes foram também validados após download. Foi executada verificação `node --check` do JavaScript do HTML gerado, mas **não** teste visual no navegador nem teste real de salvamento pelo Apps Script.
 - Arquivos auxiliares temporários usados na transferência foram enviados à Lixeira após aplicação. Não confundir o GitHub `testing/associacoes-sugeridas-2027.json` (relatório técnico) com a fonte operativa: **a fonte operativa passou a ser o HTML e o JSON do Revisor no Drive**.
 - Próximo passo: usuário revisa manualmente vínculos. Antes de futuras escritas, reler dados oficiais, respeitar versão e preservar decisões humanas.
+
+## Avulsos no Revisor — 14/12/2026
+- Pedido do usuário: quando uma música 2027 corresponder a um item da categoria **Avulsos** do catálogo antigo, escrever **AVULSO** como referência antiga. A ausência de número não significa ausência de associação. Quando não houver evidência de correspondência, **não inventar** uma associação.
+- Cruzados **480 Avulsos** do catálogo `main/catalogo.json` com os 732 registros 2027; normalização remove tom, acentos/pontuação e palavras funcionais para gerar **sugestões**, não conclusões.
+- **15** vínculos com título único idêntico e **sem vínculo prévio** foram registrados como `catalogoAntigo.numero = "AVULSO"`, `categoria = "Avulsos"`, `chaveAntiga` preservada e `status = "pendente"`. Os números 2027 são: **056, 116, 201, 215, 300, 345, 348, 394, 400, 485, 566, 655, 658, 659, 660**.
+- **72** hinos receberam uma ou mais sugestões textuais de Avulsos na interface (inclui títulos parcialmente semelhantes), sem confirmação automática.
+- **Não sobrescritos** vínculos numéricos já existentes; por exemplo, 2027 nº 081, 393 e 648 também têm título de Avulso no catálogo antigo, mas já possuem vínculo numerado proposto. Os Avulsos podem ser selecionados manualmente após conferência. 2027 nº 410 tem dois Avulsos com título normalizado igual, portanto não foi pré-associado.
+- Interface HTML do Revisor agora permite selecionar categoria `Coletânea numerada` ou `AVULSO (sem número)`; clicar sugestão Avulso preenche categoria e título, sem número; confirmar Avulso requer título. Lista mostra `(AVULSO)` quando vínculo for confirmado, em vez de um parêntese vazio.
+- HTML e JSON canônicos no Google Drive atualizados **nos IDs existentes**; JSON v14 → **v15**, mantendo os 398 vínculos numéricos anteriores; letras, tons, BIS e status de revisão de letras preservados.
+- Backups feitos antes: HTML ID `1sBIVI7IAyyQdU_p44NpfzAaAU0TvffQw`, JSON ID `1L2SDtu3ueD5geNfiYx_twNXNZASun8Yt`.
+- Verificação após escrita: HTML servindo bloco `CATALOG_AVULSOS_SUGGESTIONS` e seletor; JSON relido com v15, 15 AVULSO + 398 números, 732 registros. JavaScript do HTML passou em `node --check`. Não houve teste visual nem gravação de confirmação via Apps Script.
+- O Apps Script do Revisor lê o HTML atual pelo ID e JSON pelo nome na mesma pasta; não foi necessária mudança no `Code.gs`.
