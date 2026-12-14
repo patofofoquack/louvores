@@ -6,8 +6,8 @@
 
 - A tela inicial mantém os quatro perfis: Instrumentista, Projeção, Obreiro, Membro.
 - A pessoa informa o nome uma vez; nome, escolha, edição da coletânea e ID do aparelho são guardados no navegador (localStorage).
-- **Primeira rodada de cadastro (aberta):** todos os aparelhos, antigos ou novos, informam o nome e escolhem o perfil (ou mantêm a escolha salva). O primeiro registro é **liberado automaticamente com as permissões padrão do perfil**, sem senha e sem aprovação individual.
-- O administrador encerra essa fase definindo a propriedade do Apps Script Testing `LOUVORES_CADASTRO_INICIAL_ABERTO=false`. Enquanto ela estiver ausente ou diferente de `false`, a fase permanece **aberta**. Depois do encerramento, novos cadastros ficam pendentes como Membro, com liberação apenas pela senha ou pelo administrador.
+- O primeiro registro de quem já tinha dados locais anteriores à atualização é liberado automaticamente. Quem não tinha dados anteriores permanece pendente.
+- A migração não depende de janela de cadastro aberto; a elegibilidade local é verificada uma vez, antes dos novos dados.
 - Um aparelho já registrado e liberado mantém seu acesso depois do encerramento. Registros desativados não são reativados automaticamente.
 - **Duas formas de liberar:** aprovação pelo administrador no painel; ou alguém informa a senha compartilhada de liberação no celular novo.
 - Depois da liberação, o servidor retorna as permissões por dispositivo; edições normais **não pedem senha**.
@@ -15,6 +15,14 @@
 - A transferência mantém o nome novo e copia o perfil/permissões do antigo.
 - O autor do repertório é gravado no culto ao salvar e permanece no Histórico.
 - Uma pessoa pode se registrar outra vez em outro aparelho; não há login por email ou recuperação automática.
+
+## Minha área (Testing)
+
+- Acesso pelo ícone discreto de pessoa no cabeçalho, ao lado do estado Online; **não cria quinta aba**.
+- Permite atualizar o nome online e selecionar o perfil desejado. Alterações persistem no registro do aparelho.
+- A seleção de perfil atualiza somente `perfil_solicitado`; **não eleva nem remove permissões** nem muda o perfil efetivamente autorizado. O administrador ajustará estes dados quando necessário.
+- O painel administrativo ainda é um HTML separado, não está integrado à Minha área nem implantado.
+- **Migração:** na primeira abertura da versão nova, o cliente congela se havia dados locais anteriores; somente esses aparelhos recebem liberação automática no primeiro registro. Novos permanecem pendentes mesmo em retornos posteriores. O backend não usa mais fase de cadastros automaticamente abertos.
 
 ## Arquivos
 
