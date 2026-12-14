@@ -21,7 +21,6 @@ html:not(.app-ready) .app{visibility:hidden}
 .edition-switch button{min-width:76px;border:0;border-radius:8px;padding:8px 13px;background:transparent;color:#708096;font-size:13px;font-weight:700;transition:background .14s,color .14s,box-shadow .14s}
 .edition-switch button[aria-pressed="true"]{color:#fff;background:#315b93;box-shadow:0 2px 6px #173d6b20}
 .edition-switch button:focus-visible{outline:2px solid #6c9ac9;outline-offset:2px}
-.catalog-edition-chip{display:inline-block;white-space:nowrap;margin-left:7px;vertical-align:middle;font-size:10px;font-weight:700;color:#315b93;background:#eaf1fb;border:1px solid #d7e5f5;border-radius:7px;padding:3px 7px}
 .history-catalog-chip{font-size:10px;font-weight:700;color:#315b93;background:#eaf1fb;border-radius:6px;padding:4px 7px;white-space:nowrap}
 @media(max-width:380px){.edition-switch button{min-width:65px;padding:8px 9px}}
 </style>
@@ -97,6 +96,7 @@ html:not(.app-ready) .app{visibility:hidden}
 <button type="button" class="on" data-manage-cat="Todos">Todos</button>
 <button type="button" data-manage-cat="Coletânea">Coletânea</button>
 <button type="button" data-manage-cat="Avulsos">Avulsos</button>
+<button type="button" data-manage-cat="Excluídos">Excluídos</button>
 <button type="button" data-manage-cat="CIA">CIA</button>
 </div>
 <div class="manage-search-row"><input id="manageSearch" class="simpleinput" placeholder="Encontrar louvor pelo número ou nome..."><button id="onlyNoTone" type="button" class="tone-filter-toggle" aria-label="Mostrar apenas louvores sem tom" title="Apenas sem tom" aria-pressed="false">∅</button></div><div id="manageResults" class="manage-results"></div><button class="outline full" id="newSong" style="margin-top:9px">+ Cadastrar novo louvor</button></div>
@@ -975,6 +975,17 @@ function loProjectHistorySong(m){
  return {historical:true,id:found?.id||m.numero,name:found?.name||m.nome,tom:found?.tom||m.tom||'',catalogoId:m.catalogoId,personalizado:false,aposPalavra:!!m.aposPalavra,operacaoId:m.operacaoId||'',legacyNumber:found?.legacyNumber||''};
 }
 function loEditionRender(){
+ const showExcluded=loEdition==='2027';
+ for(const button of document.querySelectorAll('#filters [data-cat="Excluídos"], #manageCategoryFilters [data-manage-cat="Excluídos"]')){
+  button.classList.toggle('hidden',!showExcluded);
+  button.disabled=!showExcluded;
+ }
+ if(!showExcluded){
+  if(state.cat==='Excluídos')state.cat='Todos';
+  if(manageCategory==='Excluídos')manageCategory='Todos';
+ }
+ document.querySelectorAll('#filters button').forEach(b=>b.classList.toggle('on',b.dataset.cat===state.cat));
+ document.querySelectorAll('#manageCategoryFilters button').forEach(b=>b.classList.toggle('on',b.dataset.manageCat===manageCategory));
  const a=document.getElementById('edicao2018'),b=document.getElementById('edicao2027');
  if(a)a.setAttribute('aria-pressed',String(loEdition==='2018'));
  if(b)b.setAttribute('aria-pressed',String(loEdition==='2027'));
@@ -983,6 +994,7 @@ function loEditionRender(){
  baseCatalog=[...loUnified.map(loAsSong),...loCIA].sort(loCatalogOrder);
  applyCatalogChanges();
  if(typeof renderResults==='function')renderResults(false);
+ if(state.page==='manage')renderManage();
  if(typeof renderPreview==='function')renderPreview();
  if(typeof renderHistoryDetail==='function' && state.page==='history')renderHistoryDetail();
  if(typeof renderProjection==='function' && state.page==='projection')renderProjection();
@@ -1216,7 +1228,6 @@ function renderHistory(){
   const name=document.createElement('strong');name.style.fontSize='14px';name.textContent=`${rec.especial?'⭐ ':''}${cap(day(rec.data))} · ${fmt(rec.data)}${rec.ebd||isSunday(rec.data)&&chronologicalDay(state.history,rec.data).length>1&&chronologicalDay(state.history,rec.data)[0].id===rec.id?' · EBD':''}`;
   if(secondOfDay(rec,state.history)){const warning=document.createElement('span');warning.textContent=' ⚠';warning.title='Mais de um culto registrado nesta data';warning.setAttribute('aria-label','Segundo registro nesta data');warning.style.cssText='color:#d93333;font-size:11px;font-weight:400';name.append(warning)}
   const sub=document.createElement('div');sub.className='muted';sub.textContent=`${rec.titulo?rec.titulo+' · ':''}${rec.musicas.length} louvor(es) · Toque para consultar`;
-  const edition=document.createElement('span');edition.className='catalog-edition-chip';edition.textContent='Catálogo '+(rec.catalogoEdicao||'2018');name.append(edition);
   info.append(name,sub);info.onclick=()=>openHistoryRecord(rec);
   const edit=document.createElement('button');edit.type='button';edit.className='outline';edit.textContent='Editar';edit.disabled=!navigator.onLine;edit.onclick=()=>editHistoryRecord(rec);
   row.append(info,edit);div.append(row);list.append(div);
