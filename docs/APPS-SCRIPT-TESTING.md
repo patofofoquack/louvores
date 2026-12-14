@@ -82,3 +82,14 @@ Documentação oficial:
 - Testes de perfis incluídos no GitHub Actions da branch `testing`; validação do workflow deve ser confirmada antes de tratar a etapa como aprovada.
 - **Bloqueio em vigor:** não ativar catálogo unificado/2027 no site da igreja nem migrar históricos enquanto o usuário não tiver concluído todas as associações no Revisor.
 - **Dependências para o Testing funcional:** obter cópia auditada do Apps Script original, criar projeto Apps Script Testing independente e planilha de testes, verificar isolamento por IDs e gravação fictícia antes de abrir qualquer escrita. Não há novo endereço de Testing publicado nesta etapa.
+
+
+## Continuidade — 14/12/2026: adaptador isolado de leitura
+
+- Criado `testing/adaptador-leitura.mjs`: recebe somente entradas explícitas (catálogo antigo, catálogo de 2027, revisões e histórico fictício), aplica a projeção já existente e retorna um **snapshot de leitura**.
+- Não contém qualquer URL, ID de produção, `fetch`, `SpreadsheetApp`, escrita em arquivos nem serviço remoto.
+- Trocar a edição altera apenas apresentação; preserva `idInterno` e histórico. Sugestões pendentes não se tornam vínculos e inconsistências bloqueiam o snapshot.
+- O perfil Obreiro no pós-Palavra bloqueia interação, mantendo consulta ao histórico. CIA e Avulsos permanecem separados.
+- Criado `testing/adaptador-leitura.test.mjs`, com dados **inteiramente fictícios**, e integrado ao workflow Testing.
+- **O adaptador não conecta com o backend e não representa publicação do aplicativo.** Antes de conectar qualquer dado real, exigem-se projeto e planilha de testes independentes, auditoria do código original e isolamento verificado.
+
