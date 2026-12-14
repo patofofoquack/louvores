@@ -206,3 +206,16 @@ Mapeamento inicial do `index.html` Stable, sem acessar servidor nem planilha:
 | Notificações, cache e fila | Service worker, notificações, filas offline, caches de histórico e rascunho estão integrados à origem. | Testar identidade da origem e chaves separadas; não ativar notificações nem replay de fila em cópia insegura. |
 
 **Importante:** este mapeamento é parcial, não substitui revisão do Apps Script original. As proteções já instaladas são de *fail closed*, porém são complementares à auditoria manual do HTML/JS e ao monitoramento da aba Network no navegador. O arquivo Stable continua intocado.
+
+
+## Revisor 2027 — revisão dedicada aos títulos, 14/12/2026
+
+**Solicitação do responsável:** revisar títulos com base na apresentação `Coletânea - Edição 2027 Projeção Oficial.pptx`, avançando a partir de onde ele parou (~146), **sem tocar nas personalizações existentes** e sem misturar revisão de títulos com letras, tons ou BIS.
+
+- Fonte lida diretamente do Drive, ID `1kLhwAg1MPBUaPx4v86klmQhvFPOli8uC`, arquivo PPTX original de projeção. Não presumir títulos a partir da letra quando o slide fornece o cabeçalho completo.
+- **Rodada concluída:** números **147–221**; 71 registros existentes conferidos, **42 títulos corrigidos** conforme cabeçalho do slide de abertura, 29 já estavam iguais. Não houve correção de letras, tom, BIS, associação de catálogo, status de revisão ou histórico de usuários. Os itens ausentes do catálogo (ex.: 159, 168, 178, 213) **não foram criados artificialmente**.
+- **Atenção:** o usuário disse que estava no nº 146, possivelmente com edições personalizadas. **Não alteramos nenhum nº ≤146**. O HTML faz merge de `SOURCE` com `edits[n]`; se existir título manual em `edits[n].titulo`, ele prevalece sobre o título base atualizado. Não presumir acesso ao estado atual das revisões salvas no backend.
+- O arquivo canônico do **Revisor no Drive** foi substituído *in place*, ID `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`, mantendo nome e endereço. Não apresentar somente link do GitHub.
+- Foram incluídos metadados por registro efetivamente corrigido: `tituloAnteriorComparacaoPptx2027`, `tituloFonteConferencia` e `tituloConferidoComPptxEm`. Esses campos não mudam o histórico de revisão do usuário.
+- **Próxima rodada autônoma:** títulos 222–300 (ou faixa menor confiável). Reabrir e conferir PPTX e HTML mais recentes antes de modificar. Títulos de números não presentes devem permanecer ausentes. Preservar toda correção do usuário no `edits` e não mexer em letra/tom/BIS.
+- **Testing do aplicativo** continua em preparação paralela, sem deploy. Manter isolamento da Stable.
