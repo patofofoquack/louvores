@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Louvores — Testing 2027 (prévia isolada)</title>
+<style>
+:root{font-family:system-ui,Arial,sans-serif;color:#213143;background:#f3f5fa}body{margin:0}header{background:#173c59;color:white;padding:16px 22px}h1{font-size:1.3rem;margin:0 0 4px}.small{font-size:.83rem;opacity:.8}.wrap{max-width:1100px;margin:auto;padding:20px}.toolbar{background:white;border-radius:12px;padding:14px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;box-shadow:0 2px 12px #0001}button,select,input{font:inherit}button{cursor:pointer;border:1px solid #ced9e5;background:white;border-radius:8px;padding:9px 12px}button[aria-pressed=true]{background:#17577f;color:white}.grow{flex:1;min-width:210px}input{padding:10px;border:1px solid #aebacb;border-radius:8px;width:100%;box-sizing:border-box}.grid{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-top:16px}.panel{background:white;border-radius:12px;padding:14px;min-width:0}.rows{max-height:62vh;overflow:auto}.song{display:flex;align-items:center;gap:12px;padding:10px;border-bottom:1px solid #edf0f5}.tag{width:94px;flex-shrink:0;text-align:center;font-weight:700;font-size:.78rem;color:#224a63}.tag small{display:block;color:#777;font-size:.75rem}.name{flex:1;min-width:0}.empty{color:#647083;padding:14px}.status{padding:8px 0;font-size:.86rem;color:#586c82}.pill{font-size:.75rem;background:#f6e9ac;border-radius:99px;padding:3px 7px;margin-left:5px}.sectionTitle{font-weight:700;margin:0 0 12px}.danger{color:#9a2c2c}@media(max-width:720px){.grid{grid-template-columns:1fr}.rows{max-height:45vh}}
+</style></head><body>
+<header><h1>Lista de Louvores · Testing 2027</h1><div class="small">Prévia segura do catálogo — sem conexão com histórico ou Apps Script Live, sem gravação remota.</div></header>
+<div class="wrap"><div class="toolbar">
+<label><strong>Edição:</strong> <button type="button" id="e2018" aria-pressed="false">2018</button> <button type="button" id="e2027" aria-pressed="true">2027</button></label>
+<label class="grow">Pesquisar <input id="q" placeholder="Número ou nome do louvor" autocomplete="off"></label>
+<select id="cat" aria-label="Categoria"><option value="">Todas</option><option>Coletânea</option><option>Avulsos</option><option>Excluídos</option></select>
+</div><div class="grid">
+<section class="panel"><p class="sectionTitle">Catálogo <span id="count"></span></p><div id="list" class="rows" aria-live="polite"></div></section>
+<section class="panel"><p class="sectionTitle">Lista provisória <span id="selectedCount"></span></p><div id="selected" class="rows"></div><button id="clear">Limpar seleção</button><p class="status">Escolhas desta prévia ficam apenas nesta página. A mesma lista usa os mesmos IDs nas duas edições.</p></section>
+</div><p class="status" id="status">Carregando catálogo de testes…</p></div>
+<script>
+'use strict';
+const RAW='https://raw.githubusercontent.com/patofofoquack/louvores/testing/testing/catalogo-unificado-2027.json';
+let items=[],edition='2027';const chosen=new Set();
+const $=id=>document.getElementById(id);
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+function show(row){
+ const base=row[edition==='2027'?'edicao2027':'edicao2018'];
+ const alt=row[edition==='2027'?'edicao2018':'edicao2027'];
+ // Apenas 22 inéditos sem edição 2018: usar apresentação de 2027 como exceção.
+ const o=base.nome?base:alt;const categoria=(base.categoria||o.categoria);
+ const excluded=edition==='2027'&&categoria==='Excluídos';
+ const name=o.nome||alt.nome;
+ return {id:row.id,name,categoria,num:excluded?'':o.numero,oldNum:excluded?row.edicao2018.numero:'',alt:edition==='2027'?row.edicao2027.tituloAlternativo:''};
+}
+function tag(v){const badge=document.createElement('div');badge.className='tag';badge.textContent=v.categoria==='Coletânea'?v.num:(v.categoria==='Excluídos'?'EXCLUÍDO':'AVULSO');if(v.categoria==='Excluídos'&&v.oldNum){const sm=document.createElement('small');sm.textContent='('+v.oldNum+')';badge.append(sm)}return badge}
+function rowNode(v,selected){const box=document.createElement('div');box.className='song';box.append(tag(v));const n=document.createElement('div');n.className='name';n.textContent=v.name;if(v.alt){const s=document.createElement('div');s.className='small';s.textContent=v.alt;n.append(s)}box.append(n);
+const b=document.createElement('button');b.type='button';b.textContent=selected?'Remover':'+';
+b.setAttribute('aria-label',(selected?'Remover ':'Adicionar ')+v.name);
+b.onclick=()=>{if(selected)chosen.delete(v.id);else chosen.add(v.id);render()};box.append(b);return box}
+function render(){ $('e2018').setAttribute('aria-pressed',String(edition==='2018'));$('e2027').setAttribute('aria-pressed',String(edition==='2027'));
+const term=norm($('q').value.trim()),cat=$('cat').value;
+const matches=items.map(show).filter(v=>(!cat||v.categoria===cat)&&(!term||norm(v.name+' '+v.alt).includes(term)||(!isNaN(Number(term))&&v.categoria==='Coletânea'&&String(Number(v.num))===String(Number(term)))||term==='CC'&&v.categoria==='Coletânea'&&v.num==='CC'));
+const list=$('list');list.replaceChildren();matches.slice(0,250).forEach(v=>list.append(rowNode(v,false)));$('count').textContent='('+matches.length+')';if(!matches.length)list.textContent='Nenhum resultado';if(matches.length>250)list.append(Object.assign(document.createElement('p'),{className:'empty',textContent:'Mostrando os 250 primeiros resultados. Refine a busca.'}));
+const sel=$('selected');sel.replaceChildren();for(const row of items)if(chosen.has(row.id))sel.append(rowNode(show(row),true));$('selectedCount').textContent='('+chosen.size+')';if(!chosen.size)sel.textContent='Nenhum louvor selecionado';
+}
+$('e2018').onclick=()=>{edition='2018';render()};$('e2027').onclick=()=>{edition='2027';render()};$('q').oninput=render;$('cat').onchange=render;$('clear').onclick=()=>{chosen.clear();render()};
+fetch(RAW,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json()}).then(j=>{if(!Array.isArray(j.items)||j.items.length!==1297)throw Error('Catálogo incompleto');items=j.items;$('status').textContent='Catálogo de testes carregado: '+items.length+' louvores. Sem acesso aos dados Live.';render()}).catch(e=>{$('status').textContent='Falha ao carregar JSON: '+e.message+' — confira conexão e publicação do arquivo.';$('status').classList.add('danger')});
+</script></body></html>
