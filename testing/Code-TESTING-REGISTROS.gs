@@ -185,22 +185,20 @@ function loRegRegister_(b){
  const id=loRegId_(b.deviceId),nome=String(b.nome||'').trim().replace(/\s+/g,' ').slice(0,70),role=loRegRole_(b.perfil);
  if(nome.length<2)throw Error('Informe seu nome.');
  const old=loRegFind_(id);
- // Primeira rodada de registros: todos informam o nome e entram liberados,
- // tenham ou não dados da versão anterior. Desligue a fase inicial definindo
- // LOUVORES_CADASTRO_INICIAL_ABERTO = false nas Propriedades do Script.
- // Sem a propriedade, o Testing permanece na fase inicial ABERTA.
- const cadastroInicialAberto=PropertiesService.getScriptProperties()
-  .getProperty('LOUVORES_CADASTRO_INICIAL_ABERTO')!=='false';
+ // Migração única: só aparelhos com dados anteriores à versão de cadastro
+ // podem ser liberados sem aprovação. Novas entradas ficam pendentes.
+ // A elegibilidade é congelada no navegador antes de gravar novos dados.
+ const migracaoLegada=b.migracaoLegada===true;
  if(old){
   if(old.status==='pending'){
    loRegSheet_().getRange(old.row,2,1,2).setValues([[nome,role]]);
    loRegSheet_().getRange(old.row,8).setValue(new Date());
-   if(cadastroInicialAberto)return loRegApprove_(id,role);
+   if(migracaoLegada)return loRegApprove_(id,role);
   }
   return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
  }
  loRegSheet_().appendRow([id,nome,role,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date()]);
- if(cadastroInicialAberto)return loRegApprove_(id,role);
+ if(migracaoLegada)return loRegApprove_(id,role);
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
 }
 function loRegStatus_(id){return {sucesso:true,registro:loRegPublic_(loRegFind_(id))}}
