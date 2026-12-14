@@ -22,6 +22,34 @@
 .legend{display:flex;gap:16px;flex-wrap:wrap;margin:12px 0;font-size:12px;color:#597189}
 .unsaved{color:#a05b1c!important}
 @media(max-width:650px){.permissions-table th,.permissions-table td{padding:11px 8px}.permissions-table th:first-child,.permissions-table td:first-child{padding-left:10px}}
+
+/* Áreas pessoais compactas e expansíveis; funciona em celular sem matriz horizontal. */
+.personal-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;margin:12px 0}
+.personal-toolbar .small{margin-right:auto}
+.secondary-small{border:1px solid #c4d2e0;background:#f9fbfe;color:#274969;border-radius:8px;padding:7px 10px;font:600 12px system-ui;cursor:pointer}
+.person-card{border:1px solid #dce5ef;border-radius:11px;background:#fff;margin:10px 0;overflow:hidden}
+.person-card[open]{border-color:#adc7df;box-shadow:0 3px 14px #1f42640a}
+.person-card>summary{cursor:pointer;padding:15px 16px;background:#f7faff;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.person-card>summary::-webkit-details-marker{display:none}
+.person-card>summary:after{content:'⌄';font-size:20px;color:#365b7e;font-weight:700;transition:transform .12s}
+.person-card[open]>summary:after{transform:rotate(180deg)}
+.person-card .person-label{font-size:14px;font-weight:750;color:#244768}
+.person-card .person-sub{display:block;font-size:12px;color:#667d90;font-weight:400;margin-top:3px}
+.person-body{padding:14px 16px}
+.person-role{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:11px}
+.person-role select,.personal-permission select{padding:7px 8px;border:1px solid #c4d2e0;border-radius:8px;background:#fff;color:#213047;max-width:100%;font:inherit;font-size:12px}
+.person-body h3{font-size:13px;color:#2b4c6f;margin:14px 0 6px}
+.person-body .person-note{font-size:12px;color:#60728a;margin:6px 0 12px}
+.personal-permission{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,158px);align-items:center;gap:10px;border-top:1px solid #edf0f5;padding:10px 0}
+.personal-permission .permission-name{font-size:13px;font-weight:600}
+.personal-permission .permission-description{font-size:11px;color:#728194;margin-top:3px;display:block}
+.personal-permission select{width:100%}
+.permission-effective{font-size:11px;display:inline-block;border-radius:5px;padding:3px 7px;margin-top:5px}
+.permission-effective.enabled{background:#e9f6ee;color:#276647}.permission-effective.disabled{background:#f9eded;color:#94444b}
+.person-afterword{display:flex;align-items:center;gap:8px;margin:14px 0 5px;font-size:12px;color:#355574}
+.person-afterword input{width:17px;height:17px;accent-color:#315c8a}
+.audit-panel{margin-top:12px}
+@media(max-width:480px){.person-card>summary{padding:13px 11px}.person-body{padding:11px}.personal-permission{grid-template-columns:minmax(0,1fr) 120px;gap:6px}}
 </style></head>
 <body><header><h1>🦆 Minha área · Perfis e permissões</h1><p>Louvores — bancada experimental independente</p></header>
 <main><div class="notice"><strong>Protótipo de administração — Testing.</strong> Este arquivo serve para experimentar as regras. <strong>Não está conectado ao aplicativo, à planilha nem a usuários reais.</strong> As alterações são apenas deste navegador e podem ser exportadas. Na versão publicada, somente o responsável autenticado poderá acessar e salvar.</div>
@@ -30,7 +58,7 @@
 <div class="comparison-wrap"><table class="permissions-table" aria-label="Tabela comparativa editável de permissões"><thead><tr><th scope="col">Funcionalidade</th><th scope="col">Instrumentista<span class="badge">Músicos</span></th><th scope="col">Projetor<span class="badge">Projeção</span></th><th scope="col">Obreiro<span class="badge">Culto</span></th></tr></thead><tbody id="permissionRows"></tbody></table></div>
 <div class="legend"><span>✅ Permitido</span><span>❌ Bloqueado</span><span>Altere as caixas para personalizar.</span></div>
 <div class="actions"><button type="button" class="primary" id="save">Guardar neste navegador</button><button type="button" id="export">Exportar configuração JSON</button><button type="button" id="restore">Restaurar padrão</button><button type="button" id="import">Importar configuração</button><input type="file" accept=".json,application/json" id="file" hidden></div><div id="status" role="status"></div></section>
-<section class="card" id="usuarios"><h2>Pessoas e seus perfis</h2><p class="muted">Prévia com duas pessoas <strong>fictícias</strong>. Aqui você experimenta como será atribuir um perfil a cada pessoa. Ainda não é cadastro de membros da igreja, nem gerencia acessos reais.</p><div id="userRows"></div><div class="actions"><button type="button" id="saveUsers" class="primary">Guardar atribuições neste navegador</button><button type="button" id="restoreUsers">Restaurar pessoas fictícias</button></div><div id="userStatus" role="status" class="small"></div><details><summary class="small">Histórico demonstrativo de alterações</summary><div id="userAudit" class="small"></div></details></section>
+<section class="card" id="usuarios"><h2>Permissões pessoais</h2><p class="muted">Cada pessoa tem sua própria área, que você pode abrir ou fechar. Primeiro ela recebe as permissões do perfil (Instrumentista, Projetor ou Obreiro), mas você pode criar <strong>exceções individuais</strong> sem mudar as regras de todo o perfil. As duas pessoas aqui são fictícias.</p><div class="personal-toolbar"><span class="small" id="peopleCount"></span><button type="button" class="secondary-small" id="expandPeople">Abrir todas</button><button type="button" class="secondary-small" id="collapsePeople">Fechar todas</button></div><div id="userRows"></div><div class="actions"><button type="button" id="saveUsers" class="primary">Guardar permissões pessoais neste navegador</button><button type="button" id="restoreUsers">Restaurar pessoas fictícias</button></div><div id="userStatus" role="status" class="small"></div><details class="audit-panel"><summary class="small">Histórico demonstrativo de alterações pessoais</summary><div id="userAudit" class="small"></div></details></section>
 <section class="card"><h2>O que ainda será integrado</h2><p class="muted">Na implantação definitiva, esta área ficará dentro do aplicativo e terá autenticação exclusiva do responsável, validação no backend Testing, controle de alterações e persistência na planilha Testing. Nenhum navegador de usuário poderá conceder permissões por conta própria. O histórico real e a publicação Stable continuam intocados.</p></section></main><footer>Louvores · painel pessoal experimental · sem conexão de produção</footer>
 <script>
 'use strict';
@@ -64,7 +92,7 @@ function render(){
    box.addEventListener('change',()=>{
     if(after)config.aposPalavra[perfil][key]=box.checked;
     else config.perfis[perfil][key]=box.checked;
-    paint();announce(`Alteração em ${perfil} — ${title}. Ainda não guardada neste navegador.`,true);
+    paint();renderUsers();announce(`Alteração em ${perfil} — ${title}. Ainda não guardada neste navegador.`,true);
    });
    label.append(box,state);td.append(label);tr.append(td);
   }
@@ -73,19 +101,93 @@ function render(){
 }
 $('afterWord').onchange=render;
 $('save').onclick=()=>{try{localStorage.setItem(storage,JSON.stringify(validate(config)));announce('Configuração experimental guardada apenas neste navegador.')}catch(e){announce('Não foi possível guardar: '+e.message,true)}};
-$('restore').onclick=()=>{if(!confirm('Restaurar todas as permissões padrão?'))return;config=defaults();render();announce('Padrão restaurado. Clique em Guardar para persistir neste navegador.',true)};
+$('restore').onclick=()=>{if(!confirm('Restaurar todas as permissões padrão?'))return;config=defaults();render();renderUsers();announce('Padrão restaurado. Clique em Guardar para persistir neste navegador.',true)};
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify(config,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='permissoes-louvores-testing.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);announce('Configuração experimental exportada.')};
 $('import').onclick=()=>$('file').click();
-$('file').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{config=validate(JSON.parse(await file.text()));render();announce('Configuração importada. Clique em Guardar para persistir neste navegador.',true)}catch(err){announce('Não foi possível importar: '+err.message)}e.target.value=''};
+$('file').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{config=validate(JSON.parse(await file.text()));render();renderUsers();announce('Configuração importada. Clique em Guardar para persistir neste navegador.',true)}catch(err){announce('Não foi possível importar: '+err.message)}e.target.value=''};
 render();
-// Demonstração de atribuição de perfis — dados inventados e locais, sem autenticação.
-const userKey='louvores-testing-usuarios-demo-v1';
-function defaultUsers(){return {versao:1,revisao:0,usuarios:[{id:'pessoa-a',nome:'Pessoa fictícia A',perfil:'Projetor'},{id:'pessoa-b',nome:'Pessoa fictícia B',perfil:'Obreiro'}],auditoria:[]}}
-function validateUsers(data){if(!data||data.versao!==1||!Number.isSafeInteger(data.revisao)||data.revisao<0||!Array.isArray(data.usuarios)||!Array.isArray(data.auditoria))throw Error('Cadastro inválido');const ids=new Set();for(const p of data.usuarios){if(!p||typeof p.id!=='string'||!/^[a-z0-9-]{1,80}$/i.test(p.id)||typeof p.nome!=='string'||p.nome.length<2||!perfis.includes(p.perfil)||ids.has(p.id))throw Error('Pessoa fictícia inválida');ids.add(p.id)}for(const h of data.auditoria){if(!h||!ids.has(h.usuario)||!perfis.includes(h.de)||!perfis.includes(h.para)||typeof h.quando!=='string')throw Error('Histórico inválido')}return JSON.parse(JSON.stringify(data))}
-let usuarios;try{usuarios=validateUsers(JSON.parse(localStorage.getItem(userKey)))}catch{usuarios=defaultUsers()}
-function renderUsers(){const area=$('userRows');area.replaceChildren();for(const pessoa of usuarios.usuarios){const row=document.createElement('div');row.className='row';const nome=document.createElement('label');nome.textContent=pessoa.nome;const select=document.createElement('select');select.setAttribute('aria-label','Perfil de '+pessoa.nome);for(const p of perfis){const opt=document.createElement('option');opt.value=p;opt.textContent=p;select.append(opt)}select.value=pessoa.perfil;select.addEventListener('change',()=>{const anterior=pessoa.perfil;if(anterior===select.value)return;pessoa.perfil=select.value;usuarios.revisao++;usuarios.auditoria.push({usuario:pessoa.id,nome:pessoa.nome,de:anterior,para:select.value,quando:new Date().toISOString()});$('userStatus').textContent='Atribuição alterada apenas na demonstração. Clique em Guardar para persistir neste navegador.';renderUserAudit()});row.append(nome,select);area.append(row)}renderUserAudit()}
-function renderUserAudit(){const area=$('userAudit');area.replaceChildren();if(!usuarios.auditoria.length){area.textContent='Nenhuma mudança de demonstração.';return}for(const h of usuarios.auditoria.slice().reverse()){const div=document.createElement('div');div.className='audititem';div.textContent=h.quando+' · '+h.nome+': '+h.de+' → '+h.para;area.append(div)}}
-$('saveUsers').onclick=()=>{localStorage.setItem(userKey,JSON.stringify(usuarios));$('userStatus').textContent='Atribuições fictícias guardadas apenas neste navegador.'};
-$('restoreUsers').onclick=()=>{if(!confirm('Restaurar as duas pessoas fictícias e apagar o histórico de demonstração?'))return;usuarios=defaultUsers();renderUsers();$('userStatus').textContent='Exemplos restaurados. Clique em Guardar para persistir.'};
-renderUsers();
+ // Demonstração de permissões pessoais — identidade/autorizações ainda inexistentes no servidor.
+ const userKey='louvores-testing-usuarios-demo-v2';
+ const oldUserKey='louvores-testing-usuarios-demo-v1';
+ function defaultUsers(){return {versao:2,revisao:0,usuarios:[{id:'pessoa-a',nome:'Pessoa fictícia A',perfil:'Projetor',excecoes:{},aposPalavra:{}},{id:'pessoa-b',nome:'Pessoa fictícia B',perfil:'Obreiro',excecoes:{},aposPalavra:{}}],auditoria:[]}}
+ function validOverrides(obj){return !!obj&&typeof obj==='object'&&!Array.isArray(obj)&&Object.entries(obj).every(([k,v])=>campos.some(([campo])=>campo===k)&&typeof v==='boolean')}
+ function validateUsers(data){
+  if(!data||![1,2].includes(data.versao)||!Number.isSafeInteger(data.revisao)||data.revisao<0||!Array.isArray(data.usuarios)||!Array.isArray(data.auditoria))throw Error('Cadastro inválido');
+  const ids=new Set(),users=[];
+  for(const p of data.usuarios){
+   if(!p||typeof p.id!=='string'||!/^[a-z0-9-]{1,80}$/i.test(p.id)||typeof p.nome!=='string'||p.nome.length<2||!perfis.includes(p.perfil)||ids.has(p.id))throw Error('Pessoa fictícia inválida');
+   ids.add(p.id);
+   const excecoes=p.excecoes??{},aposPalavra=p.aposPalavra??{};
+   if(!validOverrides(excecoes)||!validOverrides(aposPalavra))throw Error('Exceção pessoal inválida');
+   users.push({id:p.id,nome:p.nome,perfil:p.perfil,excecoes:{...excecoes},aposPalavra:{...aposPalavra}});
+  }
+  for(const h of data.auditoria){if(!h||!ids.has(h.usuario)||typeof h.quando!=='string'||typeof h.tipo!=='string'&&data.versao===2)throw Error('Histórico inválido')}
+  return {versao:2,revisao:data.revisao,usuarios:users,auditoria:data.auditoria.map(h=>({...h,tipo:h.tipo??'perfil'}))};
+ }
+ let usuarios;
+ try{usuarios=validateUsers(JSON.parse(localStorage.getItem(userKey)||localStorage.getItem(oldUserKey)))}catch{usuarios=defaultUsers()}
+ const openedPeople=new Set();
+ function effectivePersonal(pessoa,key,after){
+  const base=after?(config.aposPalavra[pessoa.perfil][key]??config.perfis[pessoa.perfil][key]):config.perfis[pessoa.perfil][key];
+  return after?(pessoa.aposPalavra[key]??pessoa.excecoes[key]??base):(pessoa.excecoes[key]??base);
+ }
+ function recordPersonal(pessoa,tipo,descricao){
+  usuarios.revisao++;
+  usuarios.auditoria.push({usuario:pessoa.id,nome:pessoa.nome,tipo,descricao,quando:new Date().toISOString()});
+  $('userStatus').textContent='Alterações pessoais ainda não guardadas neste navegador.';
+  renderUserAudit();
+ }
+ function renderPersonalFields(pessoa,container,after){
+  container.replaceChildren();
+  const label=document.createElement('p');label.className='person-note';
+  label.textContent=after?'Regras específicas depois da Palavra. Sem exceção pessoal, vale a regra geral do perfil (ou a exceção pessoal normal).':'Permissões pessoais normais. “Seguir perfil” usa a configuração do perfil acima, sem sobrescrevê-la.';
+  container.append(label);
+  for(const [key,title] of campos){
+   const row=document.createElement('div');row.className='personal-permission';
+   const left=document.createElement('div'),name=document.createElement('div');name.className='permission-name';name.textContent=title;left.append(name);
+   const desc=document.createElement('span');desc.className='permission-description';desc.textContent=explicacoes[key];left.append(desc);
+   const badge=document.createElement('span');
+   const sel=document.createElement('select');sel.setAttribute('aria-label',pessoa.nome+': '+title+(after?' depois da Palavra':''));
+   for(const [v,t] of [['herdar','Seguir perfil'],['sim','Permitir'],['nao','Bloquear']]){const op=document.createElement('option');op.value=v;op.textContent=t;sel.append(op)}
+   const overrides=after?pessoa.aposPalavra:pessoa.excecoes;
+   sel.value=Object.hasOwn(overrides,key)?(overrides[key]?'sim':'nao'):'herdar';
+   function paint(){const allowed=effectivePersonal(pessoa,key,after);badge.className='permission-effective '+(allowed?'enabled':'disabled');badge.textContent=allowed?'✓ Permitido':'✕ Bloqueado'}
+   paint();left.append(badge);
+   sel.addEventListener('change',()=>{
+    if(sel.value==='herdar')delete overrides[key];else overrides[key]=sel.value==='sim';
+    recordPersonal(pessoa,'permissao',title+' · '+(after?'depois da Palavra · ':'')+sel.selectedOptions[0].textContent);
+    paint();
+   });
+   row.append(left,sel);container.append(row);
+  }
+ }
+ function renderUsers(){
+  const area=$('userRows');area.replaceChildren();$('peopleCount').textContent=usuarios.usuarios.length+' pessoas de demonstração';
+  for(const pessoa of usuarios.usuarios){
+   const details=document.createElement('details');details.className='person-card';details.open=openedPeople.has(pessoa.id);
+   details.addEventListener('toggle',()=>{if(details.open)openedPeople.add(pessoa.id);else openedPeople.delete(pessoa.id)});
+   const summary=document.createElement('summary'),title=document.createElement('span');title.className='person-label';title.textContent=pessoa.nome;
+   const sub=document.createElement('span');sub.className='person-sub';sub.textContent=pessoa.perfil+' · '+(Object.keys(pessoa.excecoes).length+Object.keys(pessoa.aposPalavra).length)+' exceções pessoais';
+   title.append(sub);summary.append(title);details.append(summary);
+   const body=document.createElement('div');body.className='person-body';
+   const roleRow=document.createElement('div');roleRow.className='person-role';
+   const roleTitle=document.createElement('strong');roleTitle.textContent='Perfil principal';
+   const select=document.createElement('select');select.setAttribute('aria-label','Perfil de '+pessoa.nome);
+   for(const p of perfis){const op=document.createElement('option');op.value=p;op.textContent=p;select.append(op)}select.value=pessoa.perfil;
+   select.addEventListener('change',()=>{const ant=pessoa.perfil;if(ant===select.value)return;pessoa.perfil=select.value;recordPersonal(pessoa,'perfil',ant+' → '+pessoa.perfil);renderUsers()});
+   roleRow.append(roleTitle,select);body.append(roleRow);
+   const h3=document.createElement('h3');h3.textContent='Configurar permissões individuais';body.append(h3);
+   const switchRow=document.createElement('label');switchRow.className='person-afterword';const checkbox=document.createElement('input');checkbox.type='checkbox';switchRow.append(checkbox,document.createTextNode('Editar exceções depois da Palavra'));body.append(switchRow);
+   const fields=document.createElement('div');body.append(fields);
+   checkbox.addEventListener('change',()=>renderPersonalFields(pessoa,fields,checkbox.checked));renderPersonalFields(pessoa,fields,false);
+   details.append(body);area.append(details);
+  }
+  renderUserAudit();
+ }
+ function renderUserAudit(){const area=$('userAudit');area.replaceChildren();if(!usuarios.auditoria.length){area.textContent='Nenhuma mudança de demonstração.';return}for(const h of usuarios.auditoria.slice().reverse()){const div=document.createElement('div');div.className='audititem';div.textContent=h.quando+' · '+h.nome+': '+(h.descricao??(h.de+' → '+h.para));area.append(div)}}
+ $('expandPeople').onclick=()=>{usuarios.usuarios.forEach(p=>openedPeople.add(p.id));renderUsers()};
+ $('collapsePeople').onclick=()=>{openedPeople.clear();renderUsers()};
+ $('saveUsers').onclick=()=>{try{localStorage.setItem(userKey,JSON.stringify(validateUsers(usuarios)));$('userStatus').textContent='Permissões e perfis pessoais fictícios guardados somente neste navegador.'}catch(e){$('userStatus').textContent='Erro ao guardar: '+e.message}};
+ $('restoreUsers').onclick=()=>{if(!confirm('Restaurar as duas pessoas fictícias e apagar as exceções pessoais e o histórico de demonstração?'))return;usuarios=defaultUsers();openedPeople.clear();renderUsers();$('userStatus').textContent='Demonstração restaurada. Clique em Guardar para persistir.'};
+ renderUsers();
 </script></body></html>
