@@ -60,7 +60,20 @@ html:not(.app-ready) .app{visibility:hidden}
 <label class="formlabel" for="myAreaProfile">Perfil desejado</label><select id="myAreaProfile" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select>
 <p class="hint" id="myAreaPermissionsNote">Alterar o perfil não concede novas permissões automaticamente.</p>
 <button id="myAreaSave" class="primary full" type="button">Salvar alterações</button><p class="status" id="myAreaStatus" role="status"></p>
-<div id="realAdminArea" class="hidden"><div class="sectiontitle">Administração</div><p class="hint">Solicitações de mudança de perfil e cadastros pendentes.</p><button class="outline full" id="realAdminRefresh" type="button">Atualizar solicitações</button><div id="realAdminRequests"></div></div><div id="labAdminArea" class="hidden"><div class="sectiontitle">🧪 Administração (simulação)</div><p class="hint">Aprovações fictícias, sem alterações no cadastro real.</p><div id="labAdminRequests"></div></div>
+<div id="realAdminArea" class="hidden"><div class="sectiontitle">Administração</div><p class="hint">Solicitações de mudança de perfil e cadastros pendentes.</p><button class="outline full" id="realAdminRefresh" type="button">Atualizar solicitações</button><div id="realAdminRequests"></div>
+<div id="realAdminEditor" class="hidden" style="border-top:1px solid #e8edf3;margin-top:12px;padding-top:12px">
+<div class="sectiontitle" id="realAdminEditorTitle">Editar permissões</div>
+<label class="formlabel" for="realAdminRole">Perfil autorizado</label>
+<select id="realAdminRole" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select>
+<div id="realAdminPermissions" style="display:grid;gap:7px;margin:12px 0"></div>
+<button id="realAdminSave" class="primary full" type="button">Salvar perfil e permissões</button>
+<button id="realAdminDisable" class="outline full" style="margin-top:8px" type="button">Desativar cadastro</button>
+<label class="formlabel" for="realAdminTransfer">Transferir acesso para outro aparelho</label>
+<select id="realAdminTransfer" class="simpleinput"></select>
+<button id="realAdminTransferButton" class="outline full" type="button">Transferir e desativar o anterior</button>
+<button id="realAdminCancel" class="outline full" style="margin-top:8px" type="button">Fechar edição</button>
+<p id="realAdminEditStatus" class="status" role="status"></p>
+</div></div><div id="labAdminArea" class="hidden"><div class="sectiontitle">🧪 Administração (simulação)</div><p class="hint">Aprovações fictícias, sem alterações no cadastro real.</p><div id="labAdminRequests"></div></div>
 </section>
 <section id="profileChoice" class="card hidden"><div class="profile-options"><label for="profileName" class="profile-name-label">Seu nome</label><input class="profile-name-field" id="profileName" type="text" autocomplete="name" maxlength="70" placeholder="Como você deseja aparecer nas listas" aria-describedby="profileNameError"><div id="profileNameError" class="profile-name-error" role="status" aria-live="polite"></div><p class="profile-identity-note">Escolha seu perfil abaixo. O nome e a escolha ficam salvos neste aparelho.</p><button class="outline full" id="chooseInstrument">♫ Instrumentista</button><button class="outline full" id="chooseProjection">▣ Projeção</button><button class="outline full" id="chooseWorker">◉ Obreiro</button><button class="outline full" id="chooseMember">♡ Membro</button></div></section>
 <section id="registrationBox" class="registration-box hidden" aria-live="polite"><strong id="registrationTitle">Cadastro aguardando liberação</strong><p id="registrationDescription">Enquanto isso, você pode consultar o catálogo e o histórico.</p><div id="registrationUnlock"><input id="registrationPassword" type="password" autocomplete="off" placeholder="Senha de liberação"><button id="registrationUnlockButton" type="button" class="outline">Liberar com senha</button></div><p id="registrationMessage" class="registration-message"></p></section><section id="projectionpage" class="hidden"><div id="projectionCard" class="preview"></div><div id="projectionEmptyState" class="card hidden" role="status" aria-live="polite"></div>
@@ -322,31 +335,109 @@ async function loSaveMyArea(){
  }catch(e){$('myAreaStatus').textContent=e.message||'Não foi possível salvar.'}
  finally{btn.disabled=false}
 }
+const LO_PERMISSION_LABELS={
+ viewList:'Ver Lista',buildList:'Montar lista',viewHistory:'Ver Histórico',viewCatalog:'Ver Catálogo',
+ editHistory:'Editar Histórico',editCatalog:'Editar Catálogo',afterWord:'Alterar Após a Palavra',
+ closeService:'Encerrar/cancelar culto',showAfterWord:'Ver louvores Após a Palavra',
+ notifications:'Receber avisos',share:'Compartilhar imagem'
+};
+let loAdminRecords=[],loAdminSelectedId=null;
+const loRoleLabels={instrument:'Instrumentista',projection:'Projeção',worker:'Obreiro',member:'Membro'};
+function loAdminRecord(){return loAdminRecords.find(r=>r.id===loAdminSelectedId)||null;}
+function loAdminOpenEditor(id){
+ if(!loIsAdmin||isSimulating())return;
+ const r=loAdminRecords.find(x=>x.id===id);if(!r)return;
+ loAdminSelectedId=id;
+ const el=$('realAdminEditor');el.classList.remove('hidden');
+ $('realAdminEditorTitle').textContent='Gerenciar: '+r.nome;
+ $('realAdminRole').value=r.status==='active'?r.perfil:r.solicitado;
+ const perms=r.status==='active'?r.permissoes:LAB_PRESETS[r.solicitado]||[];
+ const root=$('realAdminPermissions');root.replaceChildren();
+ for(const [key,label]of Object.entries(LO_PERMISSION_LABELS)){
+  const line=document.createElement('label');line.className='optionline';
+  const input=document.createElement('input');input.type='checkbox';input.value=key;input.checked=perms.includes(key);
+  line.append(input,document.createTextNode(' '+label));root.append(line);
+ }
+ const transfer=$('realAdminTransfer');transfer.replaceChildren();
+ const placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Selecione o novo aparelho';transfer.append(placeholder);
+ for(const target of loAdminRecords.filter(x=>x.id!==id&&x.status==='pending')){
+  const opt=document.createElement('option');opt.value=target.id;opt.textContent=target.nome+' (aguardando liberação)';transfer.append(opt);
+ }
+ $('realAdminSave').disabled=false;
+ $('realAdminDisable').disabled=r.status==='disabled'||r.id===loDeviceId;
+ $('realAdminTransferButton').disabled=r.status!=='active'||r.id===loDeviceId;
+ $('realAdminEditStatus').textContent='';
+ el.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+async function loAdminSendAndConfirm(action,payload,condition){
+ const status=$('realAdminEditStatus');status.textContent='Enviando alteração...';
+ await loRegistrationPost({action,actorId:loDeviceId,...payload});
+ for(let attempt=0;attempt<6;attempt++){
+  await new Promise(resolve=>setTimeout(resolve,600*(attempt+1)));
+  const result=await apiGet('admin_device_list',{deviceId:loDeviceId});
+  if(!result?.sucesso)throw Error(result?.erro||'Não foi possível consultar os cadastros.');
+  if(condition(result.registros||[])){status.textContent='Alteração confirmada.';await loRenderAdminRequests();return;}
+ }
+ status.textContent='Enviado, mas ainda não confirmado. Atualize os cadastros antes de repetir.';
+}
+async function loAdminSave(){
+ const r=loAdminRecord();if(!r||!loIsAdmin||isSimulating())return;
+ const perfil=$('realAdminRole').value;
+ const permissoes=[...$('realAdminPermissions').querySelectorAll('input:checked')].map(x=>x.value);
+ const btn=$('realAdminSave');btn.disabled=true;
+ try{await loAdminSendAndConfirm('admin_device_approve',{targetId:r.id,perfil,permissoes},
+  arr=>arr.some(x=>x.id===r.id&&x.status==='active'&&x.perfil===perfil&&permissoes.length===x.permissoes.length&&permissoes.every(p=>x.permissoes.includes(p))));}
+ catch(err){$('realAdminEditStatus').textContent=err.message||'Não foi possível salvar.'}
+ finally{btn.disabled=false}
+}
+async function loAdminDisable(){
+ const r=loAdminRecord();if(!r||r.id===loDeviceId||!loIsAdmin||isSimulating())return;
+ if(!confirm('Desativar o cadastro de '+r.nome+'?'))return;
+ const btn=$('realAdminDisable');btn.disabled=true;
+ try{await loAdminSendAndConfirm('admin_device_disable',{targetId:r.id},
+  arr=>arr.some(x=>x.id===r.id&&x.status==='disabled'));}
+ catch(err){$('realAdminEditStatus').textContent=err.message||'Não foi possível desativar.'}
+ finally{btn.disabled=false}
+}
+async function loAdminTransfer(){
+ const r=loAdminRecord(),targetId=$('realAdminTransfer').value;
+ if(!r||!targetId||!loIsAdmin||isSimulating())return;
+ if(!confirm('Transferir o acesso de '+r.nome+' para o aparelho selecionado e desativar o antigo?'))return;
+ const btn=$('realAdminTransferButton');btn.disabled=true;
+ try{await loAdminSendAndConfirm('admin_device_transfer',{sourceId:r.id,targetId},
+  arr=>arr.some(x=>x.id===r.id&&x.status==='disabled')&&arr.some(x=>x.id===targetId&&x.status==='active'&&x.perfil===r.perfil));}
+ catch(err){$('realAdminEditStatus').textContent=err.message||'Não foi possível transferir.'}
+ finally{btn.disabled=false}
+}
 async function loRenderAdminRequests(){
  if(!loIsAdmin||isSimulating()||!navigator.onLine)return;
- const root=$('realAdminRequests');root.textContent='Consultando registros...';
+ const root=$('realAdminRequests');root.textContent='Consultando cadastros...';
  try{
   const result=await apiGet('admin_device_list',{deviceId:loDeviceId});
-  if(!result.sucesso)throw Error(result.erro||'Consulta indisponível.');
+  if(!result?.sucesso)throw Error(result?.erro||'Consulta indisponível.');
+  loAdminRecords=result.registros||[];
   root.replaceChildren();
-  const pending=(result.registros||[]).filter(r=>r.status==='pending'||r.status==='active'&&r.solicitado!==r.perfil);
-  if(!pending.length){root.textContent='Nenhuma solicitação pendente.';return;}
-  for(const r of pending){
-   const item=document.createElement('div');item.style.cssText='border-bottom:1px solid #edf0f4;padding:12px 0';
-   const title=document.createElement('strong');title.textContent=r.nome;
-   const info=document.createElement('p');info.className='hint';info.textContent='Perfil atual: '+(r.status==='active'?r.perfil:'Pendente')+' · Solicitado: '+r.solicitado;
-   const btn=document.createElement('button');btn.className='outline full';btn.textContent='Aprovar perfil solicitado';
-   btn.onclick=async()=>{
-    btn.disabled=true;$('myAreaStatus').textContent='Enviando aprovação...';
-    try{
-     await loRegistrationPost({action:'admin_device_approve',actorId:loDeviceId,targetId:r.id,perfil:r.solicitado});
-     await new Promise(resolve=>setTimeout(resolve,1100));
-     await loRenderAdminRequests();$('myAreaStatus').textContent='Aprovação enviada; lista atualizada.';
-    }catch(err){$('myAreaStatus').textContent=err.message||'Falha ao aprovar.';btn.disabled=false}
-   };
-   item.append(title,info,btn);root.append(item);
+  const pending=loAdminRecords.filter(r=>r.status==='pending'||r.status==='active'&&r.solicitado!==r.perfil);
+  const summary=document.createElement('p');summary.className='hint';summary.textContent=pending.length+' solicitação(ões) pendente(s) · '+loAdminRecords.length+' cadastro(s) no total';
+  root.append(summary);
+  for(const r of [...loAdminRecords].sort((a,b)=>{
+   const pendingFirst=x=>x.status==='pending'||x.status==='active'&&x.solicitado!==x.perfil;
+   return Number(pendingFirst(b))-Number(pendingFirst(a))||a.nome.localeCompare(b.nome,'pt-BR');
+  })){
+   const item=document.createElement('button');item.type='button';item.className='outline full';
+   item.style.cssText='margin:4px 0;text-align:left;line-height:1.5;white-space:normal';
+   const label=document.createElement('strong');label.textContent=r.nome;
+   const detail=document.createElement('small');detail.style.cssText='display:block;color:#8190a0';
+   detail.textContent=(r.status==='pending'?'Aguardando liberação':r.status==='disabled'?'Desativado':loRoleLabels[r.perfil]||'Membro')+
+    (r.solicitado!==r.perfil?' · Solicitou '+(loRoleLabels[r.solicitado]||r.solicitado):'')+
+    (r.id===loDeviceId?' · Você':'');
+   item.append(label,detail);item.onclick=()=>loAdminOpenEditor(r.id);root.append(item);
   }
- }catch(err){root.textContent=err.message||'Falha ao consultar solicitações.'}
+  if(loAdminSelectedId){
+   if(loAdminRecords.some(x=>x.id===loAdminSelectedId))loAdminOpenEditor(loAdminSelectedId);
+   else{$('realAdminEditor').classList.add('hidden');loAdminSelectedId=null}
+  }
+ }catch(err){root.textContent=err.message||'Falha ao consultar cadastros.'}
 }
 function labRenderAdminRequests(){
  const root=$('labAdminRequests');root.replaceChildren();
@@ -1860,6 +1951,14 @@ $('myAreaOpen').onclick=loOpenMyArea;
 $('myAreaClose').onclick=()=>{$('myArea').classList.add('hidden')};
 $('myAreaSave').onclick=loSaveMyArea;
 $('realAdminRefresh').onclick=()=>loRenderAdminRequests().catch(console.warn);
+$('realAdminSave').onclick=loAdminSave;
+$('realAdminDisable').onclick=loAdminDisable;
+$('realAdminTransferButton').onclick=loAdminTransfer;
+$('realAdminCancel').onclick=()=>{$('realAdminEditor').classList.add('hidden');loAdminSelectedId=null;};
+$('realAdminRole').onchange=()=>{
+ const role=$('realAdminRole').value,perms=new Set(LAB_PRESETS[role]||[]);
+ $('realAdminPermissions').querySelectorAll('input').forEach(x=>x.checked=perms.has(x.value));
+};
 $('profileName').addEventListener('input',()=>{$('profileNameError').textContent=''});
 $('profileName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('chooseInstrument').focus()}});
 
