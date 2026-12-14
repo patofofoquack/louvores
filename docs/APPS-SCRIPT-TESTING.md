@@ -315,3 +315,16 @@ Mantida a rotina definida pelo usuário, na ordem: **(1)** conferir/corrigir tí
 **Verificações:** `node --check` do JS passou; os 732 registros `SOURCE` foram preservados em quantidade, 55 existentes nesta faixa, sem alteração de letra/tom/BIS ou confirmações de vínculo. Fonte PPTX oficial `1kLhwAg1MPBUaPx4v86klmQhvFPOli8uC` e JSON local de títulos extraídos. **Drive atualizado in-place** no ID canônico `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`, mantendo nome fixo `revisor_letras_coletanea_2027.html`. Upload temporário foi colocado na lixeira.
 
 **Próximo e último lote sugerido:** **751–827** (ou último número efetivamente presente no PPTX). Reabrir HTML atual do Drive antes de editar; conferir cabeçalhos do PPTX e aplicar sequência de títulos → secundários → associações. Não inventar entradas para lacunas. Cuidar para não declarar associação confirmada quando for apenas sugestão.
+
+
+## 14/12/2026 — Revisor Coletânea 2027: ÚLTIMO lote 751–827 CONCLUÍDO
+
+O responsável autorizou a continuidade até o último número. Mantida ordem obrigatória: **(1)** título base conforme cabeçalho da apresentação `Coletânea - Edição 2027 Projeção Oficial.pptx`; **(2)** todo título entre parênteses no cabeçalho de título para `tituloAlternativo`; **(3)** recalcular sugestões de associação com catálogo anterior, sem confirmar vínculos.
+
+**Resultado 751–827 (77 números):** **77 registros presentes**, **48 títulos corrigidos**, **29 já iguais**; **3 secundários separados** (785 `SL 117`, 813 `SL 134`, 817 `SL 48`); **56 listas de sugestões numéricas atualizadas**; zero números ausentes nesta faixa, zero conflitos de secundário e zero números sem título equivalente no PPTX. Os nomes ficaram confiáveis segundo os títulos extraídos do cabeçalho da apresentação, mas isso **não equivale a validação humana de todos os vínculos ou das letras**. As sugestões são possibilidades, não associações confirmadas.
+
+**Auditoria técnica:** catálogo `SOURCE` manteve **732** itens, 48 registros modificados, todos dentro de 751–827; campos alterados exclusivamente `titulo`, `tituloAlternativo` e metadados de origem/conferência. Letras, tons, BIS, status, edição manual e vínculos confirmados **não foram alterados**. O catálogo antigo incorporado foi preservado sem mudança. Arquivo validado com `node --check` e conferência MD5 da versão anterior contra o Drive antes da edição.
+
+**Publicado in place** no mesmo ID Google Drive `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`, com nome fixo `revisor_letras_coletanea_2027.html` e URL inalterada. Transferência intermediária excluída. Fonte PPTX original no Drive `1kLhwAg1MPBUaPx4v86klmQhvFPOli8uC` (MD5 conferido).
+
+**Atenção para próximos trabalhos:** completada a passada sistemática de títulos principais + secundários + sugestões dos números **147–827**, mas há lacunas de extração no catálogo e títulos dos **1–146 não entraram nessa rodada** (user estava revisando até 146 e solicitou preservar suas personalizações). Não descrever todos os **827** como conferidos, nem preencher lacunas sem evidências. Se for necessária auditoria final, tratar lacunas e associações ambíguas separadamente com confirmação do usuário. Não mudar nome/ID do Revisor e não editar Stable.
