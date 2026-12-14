@@ -9,7 +9,6 @@
  * instalarLimpezaAnualTesting() for executada manualmente no projeto TESTING.
  * Nenhum dado é apagado sem um backup completo confirmado.
  */
-const LO_LIMPEZA_TESTING_LIMITE = 365;
 const LO_LIMPEZA_TESTING_SCRIPT_LIVE = '1gcfNPV2CkCYijeoxYZ1y4JE56142blZNYaQqEPF0OCiBIh0CFomvd390';
 const LO_LIMPEZA_TESTING_PLANILHA = '1zgshPP3vs8dzVjb06yoTFvDfzvjQssSFaYGQGkYt0JY';
 
@@ -36,6 +35,14 @@ function loLimpezaLimite_(hoje) {
   return Utilities.formatDate(previous, 'UTC', 'yyyy-MM-dd');
 }
 
+/** Impede que datas corrompidas pareçam muito antigas e sejam excluídas. */
+function loLimpezaDataValida_(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const [ano, mes, dia] = iso.split('-').map(Number);
+  if (ano < 1900 || ano > 2100 || mes < 1 || mes > 12 || dia < 1) return false;
+  return dia <= new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+}
+
 /** Somente anos completos. Um culto da data-limite ainda é preservado. */
 function loLimpezaCandidatos_(rows, limite) {
   return rows.slice(1).map((r, idx) => ({
@@ -43,8 +50,7 @@ function loLimpezaCandidatos_(rows, limite) {
     id: String(r[0] || '').trim(),
     data: loDate(r[1]),
     especial: loBool(r[6])
-  })).filter(r => r.id &&
-    /^\d{4}-\d{2}-\d{2}$/.test(r.data) &&
+  })).filter(r => r.id && loLimpezaDataValida_(r.data) &&
     r.data < limite && !r.especial);
 }
 
