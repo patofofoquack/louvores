@@ -221,12 +221,15 @@ function loGetDeviceId(){
  }catch{return ''}
 }
 function loApplyRegistration(reg){
+ const prev=loRegistration;
+ const changed=!prev||prev.status!==reg?.status||prev.perfil!==reg?.perfil||prev.nome!==reg?.nome||
+  JSON.stringify(prev.permissoes||[])!==JSON.stringify(reg?.permissoes||[]);
  loRegistration=reg;
  if(reg?.status==='active'&&['instrument','projection','worker','member'].includes(reg.perfil))userProfile=reg.perfil;
  loRemotePerms=new Set(reg?.status==='active'&&Array.isArray(reg.permissoes)?reg.permissoes:LAB_PRESETS.member);
  try{localStorage.setItem(LO_REG_CACHE_KEY,JSON.stringify({id:loDeviceId,registro:reg}))}catch{}
  loRenderRegistration();
- if(userProfile&&!isSimulating()){
+ if(changed&&userProfile&&!isSimulating()){
   const current=state.page;
   activateProfile(userProfile);
   const access={projection:'viewList',editor:'buildList',history:'viewHistory',manage:'viewCatalog'};
@@ -250,7 +253,8 @@ async function loSyncRegistration(create=false){
  try{
   let response=await apiGet('registro',{deviceId:loDeviceId});
   if(!response.sucesso)throw Error(response.erro||'Consulta do registro indisponível.');
-  if(!response.registro&&create){
+  if(create&&(!response.registro||(response.registro.status==='pending'&&
+   (response.registro.nome!==userName||response.registro.solicitado!==userProfile)))){
    await loRegistrationPost({action:'registrar',deviceId:loDeviceId,nome:userName,perfil:userProfile});
    for(let i=0;i<4;i++){
     await new Promise(resolve=>setTimeout(resolve,600*(i+1)));
@@ -1127,8 +1131,8 @@ async function save(){
  if(!navigator.onLine&&state.editing){$('status').textContent='Conecte-se para editar um culto já registrado.';return}
  const future=state.date>localISO(new Date());
  const past=state.date<localISO(new Date());
- if(future&&!navigator.onLine){$('status').textContent='Para registrar um culto futuro, conecte-se e informe a senha.';return}
- // Edição já autorizada mantém o PIN deste aparelho; data futura pede a senha sempre.
+ if(future&&!navigator.onLine){$('status').textContent='Para registrar um culto futuro, conecte-se.';return}
+ // Edição não exige senha após a liberação; o servidor valida as permissões.
  const pin=''; // Edição permitida pelo servidor, sem digitar senha.
  const musicas=apiSongs();
  // A seção Após a Palavra deve ficar depois dos louvores iniciais, mesmo se a edição mudar a ordem.
