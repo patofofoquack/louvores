@@ -48,3 +48,13 @@ Objetivo: finalizar associações de títulos no Revisor e, paralelamente, criar
 Documentação oficial:
 - https://developers.google.com/apps-script/concepts/deployments
 - https://developers.google.com/apps-script/guides/clasp
+
+## Progresso da nova Sofia — 13/12/2026
+
+- A interface experimental de correspondências foi preparada em `testing/revisor-correspondencias.html`, com catálogo antigo real embutido, seleção compacta, busca, exclusividade 1:1 e "Sem correspondência". **Ainda não foi instalada no Revisor oficial do Drive.**
+- O ambiente local mínimo foi implementado em `testing/local-server.py` + `testing/local-dashboard.html` + `testing/iniciar-testing.ps1`. O painel possui botão de atualização que consulta a branch `testing`, instala apenas arquivos permitidos em `.testing-local/workspace`, preservando dados locais.
+- Proteção intencional: o `index.html` copiado da Stable não pode ser aberto no servidor local até haver URL do backend Testing verificada. Assim não há risco de operar dados da igreja por engano.
+- Testes offline do atualizador escritos em `testing/test_local_server.py`; **ainda não executados nesta sessão**.
+- Instruções de instalação e limites em `testing/README-BANCADA-LOCAL.md`.
+
+**Regra de operação do Revisor:** toda alteração destinada ao uso manual deve ser enviada ao arquivo oficial do Drive e verificada; GitHub isolado não conta como atualização publicada. Se o upload in-place não puder ser efetuado, registrar explicitamente como pendente (não dizer para começar a revisão).
