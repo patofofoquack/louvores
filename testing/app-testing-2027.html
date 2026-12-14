@@ -60,6 +60,7 @@ html:not(.app-ready) .app{visibility:hidden}
 <label class="formlabel" for="myAreaProfile">Perfil desejado</label><select id="myAreaProfile" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select>
 <p class="hint" id="myAreaPermissionsNote">Alterar o perfil não concede novas permissões automaticamente.</p>
 <button id="myAreaSave" class="primary full" type="button">Salvar alterações</button><p class="status" id="myAreaStatus" role="status"></p>
+<div id="labAdminArea" class="hidden"><div class="sectiontitle">🧪 Administração (simulação)</div><p class="hint">Aprovações fictícias, sem alterações no cadastro real.</p><div id="labAdminRequests"></div></div>
 </section>
 <section id="profileChoice" class="card hidden"><div class="profile-options"><label for="profileName" class="profile-name-label">Seu nome</label><input class="profile-name-field" id="profileName" type="text" autocomplete="name" maxlength="70" placeholder="Como você deseja aparecer nas listas" aria-describedby="profileNameError"><div id="profileNameError" class="profile-name-error" role="status" aria-live="polite"></div><p class="profile-identity-note">Escolha seu perfil abaixo. O nome e a escolha ficam salvos neste aparelho.</p><button class="outline full" id="chooseInstrument">♫ Instrumentista</button><button class="outline full" id="chooseProjection">▣ Projeção</button><button class="outline full" id="chooseWorker">◉ Obreiro</button><button class="outline full" id="chooseMember">♡ Membro</button></div></section>
 <section id="registrationBox" class="registration-box hidden" aria-live="polite"><strong id="registrationTitle">Cadastro aguardando liberação</strong><p id="registrationDescription">Enquanto isso, você pode consultar o catálogo e o histórico.</p><div id="registrationUnlock"><input id="registrationPassword" type="password" autocomplete="off" placeholder="Senha de liberação"><button id="registrationUnlockButton" type="button" class="outline">Liberar com senha</button></div><p id="registrationMessage" class="registration-message"></p></section><section id="projectionpage" class="hidden"><div id="projectionCard" class="preview"></div><div id="projectionEmptyState" class="card hidden" role="status" aria-live="polite"></div>
@@ -268,8 +269,12 @@ function loApplyRegistration(reg){
  }
 }
 function loFillMyArea(){
- $('myAreaName').value=storedName()||userName||'';
- $('myAreaProfile').value=loRegistration?.solicitado||storedProfile()||'member';
+ $('myAreaName').value=isSimulating()?(labActiveUser()?.name||'Perfil fictício'):(storedName()||userName||'');
+ $('myAreaProfile').value=isSimulating()?'instrument':(loRegistration?.solicitado||storedProfile()||'member');
+ $('myAreaSave').disabled=isSimulating();
+ $('myAreaStatus').textContent=isSimulating()?'Simulação: nenhuma alteração é enviada ao Google.':'';
+ $('labAdminArea').classList.toggle('hidden',!labAdminSimulated());
+ if(labAdminSimulated())labRenderAdminRequests();
  const requested=loRegistration?.solicitado,active=loRegistration?.perfil;
  const roles={instrument:'Instrumentista',projection:'Projeção',worker:'Obreiro',member:'Membro'};
  $('myAreaPermissionsNote').textContent=loRegistration?.status==='active'&&requested!==active
@@ -277,7 +282,7 @@ function loFillMyArea(){
   :'Alterar o perfil não concede novas permissões automaticamente. As permissões atuais ficam preservadas.';
 }
 function loOpenMyArea(){
- if(!userProfile||isSimulating())return;
+ if(!userProfile)return;
  const area=$('myArea'),open=area.classList.contains('hidden');
  area.classList.toggle('hidden',!open);
  if(open){loFillMyArea();$('myAreaStatus').textContent='';area.scrollIntoView({behavior:'smooth',block:'start'});}
@@ -306,6 +311,18 @@ async function loSaveMyArea(){
   if(!checked)$('myAreaStatus').textContent='Alteração enviada, mas ainda não confirmada. Confira novamente antes de repetir.';
  }catch(e){$('myAreaStatus').textContent=e.message||'Não foi possível salvar.'}
  finally{btn.disabled=false}
+}
+function labRenderAdminRequests(){
+ const root=$('labAdminRequests');root.replaceChildren();
+ const users=labUsers.filter(x=>x.id!=='fake-admin');
+ if(!users.length){root.textContent='Nenhuma pessoa fictícia para administrar.';return;}
+ for(const u of users){
+  const item=document.createElement('div');item.className='row';item.style.cssText='padding:9px 0;border-bottom:1px solid #edf0f4';
+  const label=document.createElement('span');label.textContent=u.name;
+  const btn=document.createElement('button');btn.type='button';btn.className='outline';btn.textContent='Aprovar perfil';
+  btn.onclick=()=>{$('myAreaStatus').textContent='Aprovação simulada de '+u.name+' (sem alterações reais).';};
+  item.append(label,btn);root.append(item);
+ }
 }
 function loRenderRegistration(){
  const area=$('registrationBox');
@@ -386,6 +403,8 @@ function labLoadUsers(){
   const arr=JSON.parse(localStorage.getItem(LAB_USERS_KEY)||'[]');
   if(Array.isArray(arr))labUsers=arr.slice(0,40).filter(u=>u&&typeof u.id==='string'&&typeof u.name==='string'&&Array.isArray(u.permissions)).map(u=>({id:u.id.slice(0,90),name:u.name.slice(0,70),permissions:u.permissions.filter(x=>LAB_PERMISSION_KEYS.includes(x))}));
  }catch{labUsers=[]}
+ if(!labUsers.some(u=>u.id==='fake-admin'))labUsers.unshift({id:'fake-admin',name:'Administrador (simulação)',permissions:[...LAB_PRESETS.instrument]});
+ if(!labSelectedUserId)labSelectedUserId='fake-admin';
 }
 function labPersistUsers(){try{localStorage.setItem(LAB_USERS_KEY,JSON.stringify(labUsers))}catch{$('labUserHint').textContent='Armazenamento do navegador indisponível: perfis mantidos só até fechar a página.'}}
 function labActiveUser(){return labUsers.find(u=>u.id===labSelectedUserId)||null}
@@ -400,7 +419,7 @@ function labRenderUsers(){
   const name=document.createElement('strong');name.textContent=u.name;const count=document.createElement('small');count.textContent=u.permissions.length+' permissões';choose.append(name,count);
   choose.onclick=()=>labSelectUser(u.id);
   const edit=document.createElement('button');edit.type='button';edit.className='lab-icon';edit.textContent='✎';edit.title='Editar '+u.name;edit.setAttribute('aria-label','Editar '+u.name);edit.onclick=()=>labEditUser(u.id);
-  const del=document.createElement('button');del.type='button';del.className='lab-icon lab-trash';del.textContent='🗑';del.title='Excluir '+u.name;del.setAttribute('aria-label','Excluir '+u.name);del.onclick=()=>labDeleteUser(u.id);
+  const del=document.createElement('button');del.type='button';del.className='lab-icon lab-trash';del.textContent='🗑';del.title='Excluir '+u.name;del.setAttribute('aria-label','Excluir '+u.name);del.disabled=u.id==='fake-admin';del.onclick=()=>labDeleteUser(u.id);
   card.append(choose,edit,del);root.append(card);
  }
 }
@@ -421,6 +440,7 @@ function labEditUser(id){
  $('labUserHint').textContent='Editando '+u.name+': a barra de permissões altera esta conta automaticamente.';
 }
 function labDeleteUser(id){
+ if(id==='fake-admin')return;
  const u=labUsers.find(x=>x.id===id);if(!u||!confirm('Excluir o perfil fictício '+u.name+'?'))return;
  labUsers=labUsers.filter(x=>x.id!==id);labPersistUsers();
  if(labSelectedUserId===id){labSelectedUserId=null;labEditingUserId=null;labFormMode=null;$('labUserForm').classList.add('hidden');$('labUserHint').textContent='Perfil fictício excluído. Escolha outro ou use os presets.';}
@@ -446,6 +466,7 @@ const LAB_PRESETS={
  worker:['viewList','viewHistory','viewCatalog','share'],
  member:['viewHistory','viewCatalog']
 };
+function labAdminSimulated(){return isSimulating()&&labSelectedUserId==='fake-admin'}
 function labMarkPreset(){
  const choices=new Set([...document.querySelectorAll('[data-lab-perm]:checked')].map(e=>e.dataset.labPerm));
  let active='';
@@ -490,9 +511,12 @@ function labApply(){
  if(active){active.permissions=selected;labPersistUsers();labRenderUsers();}
 
  if(!userProfile){userProfile='instrument';document.querySelector('.app').classList.remove('choosing-profile');$('profileChoice').classList.add('hidden');$('mainNav').classList.remove('hidden');}
+ $('myAreaOpen').classList.remove('hidden');
  if(!labActiveUser())$('labMockAuthor').value=userName||storedName()||'Pessoa de teste';
  $('resetProfile').classList.add('hidden');
- $('labStatus').textContent=testPerms.size+' permissões ativas · Simulação sem gravação no Google.';
+ $('labStatus').textContent=(labAdminSimulated()?'Administrador · ':'')+testPerms.size+' permissões ativas · Simulação sem gravação no Google.';
+ $('labAdminArea').classList.toggle('hidden',!labAdminSimulated());
+ if(labAdminSimulated()&&!$('myArea').classList.contains('hidden'))labRenderAdminRequests();
  $('save').textContent='Criar lista fictícia';
  labMarkPreset();labRefresh();
 }
@@ -1842,7 +1866,7 @@ $('songSave').onclick=saveSong;$('songDelete').onclick=deleteSong;$('songCancel'
 $('historyShare').onclick=()=>share();
 $('historyEdit').onclick=()=>{if(state.historySelection)editHistoryRecord(state.historySelection)};
 $('historyDelete').onclick=deleteHistoryRecord;
-$('historySongBack').onclick=closeHistorySong;$('historySongEdit').onclick=()=>{if(!historySelectedSong)return;const song=historySelectedSong;closeHistorySong();page('manage');openSongForm(song)};$('manageSongBack').onclick=closeManageSong;$('manageSongEdit').onclick=()=>{if(manageSelectedSong)openSongForm(manageSelectedSong)};$('historyBack').onclick=backToHistory;$('back').onclick=()=>{if(state.historySelection){state.historySelection=null;page('history')}else page('editor')};$('editFromPreview').onclick=()=>{if(state.historySelection)editHistoryRecord(state.historySelection)};restoreDraft();ensureBlank();loadCachedHistory();labLoadUsers();labRenderUsers();
+$('historySongBack').onclick=closeHistorySong;$('historySongEdit').onclick=()=>{if(!historySelectedSong)return;const song=historySelectedSong;closeHistorySong();page('manage');openSongForm(song)};$('manageSongBack').onclick=closeManageSong;$('manageSongEdit').onclick=()=>{if(manageSelectedSong)openSongForm(manageSelectedSong)};$('historyBack').onclick=backToHistory;$('back').onclick=()=>{if(state.historySelection){state.historySelection=null;page('history')}else page('editor')};$('editFromPreview').onclick=()=>{if(state.historySelection)editHistoryRecord(state.historySelection)};restoreDraft();ensureBlank();loadCachedHistory();labLoadUsers();labRenderUsers();labSelectUser('fake-admin');
 loDeviceId=loGetDeviceId();
 try{const cached=JSON.parse(localStorage.getItem(LO_REG_CACHE_KEY)||'null');if(cached?.id===loDeviceId&&cached.registro){loRegistration=cached.registro;loRemotePerms=new Set(cached.registro.status==='active'?cached.registro.permissoes:LAB_PRESETS.member)}}catch{}
 const savedProfile=storedProfile();userName=storedName();
