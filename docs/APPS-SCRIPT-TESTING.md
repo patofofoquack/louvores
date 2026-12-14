@@ -160,3 +160,32 @@ O protótipo de simulação inserido por engano no **painel de permissões** foi
 ### Auditoria inicial da Stable (somente leitura, 14/12/2026)
 
 Conferido o `index.html` da branch `main` sem modificá-lo: ele contém uma URL **fixa** de Web App Apps Script de produção (`script.google.com/macros/s/.../exec`) e usa `fetch`. Portanto **não é seguro apenas copiar e publicar esse arquivo como Testing**, pois poderia continuar acessando o backend da igreja. A configuração de rede do frontend Testing deve falhar de forma fechada sem URL de backend Testing distinta e validada. A URL original não foi reproduzida nesta documentação.
+
+
+## PASSAGEM DE BASTÃO PRIORITÁRIA — 14/12/2026 (sessão atual)
+
+**Leia esta seção antes de continuar. O responsável pediu que a Sofia mantenha o progresso no GitHub para a próxima Sofia e siga preparando tudo que não exija intervenção dele.** Não tratar um arquivo preparado como Testing já publicado.
+
+### Situação comprovada
+
+- `main`/Stable não foi modificada. O **HTML de produção** foi examinado **somente em leitura** na branch `main`.
+- No arquivo `index.html` de Stable há **endpoint absoluto de Apps Script** na região da linha ~697: `API_URL` em `script.google.com/macros/s/.../exec`. A função `apiGet` usa **JSONP por `<script src>`** (~linha 707); há também várias chamadas `fetch(API_URL, {method:'POST',mode:'no-cors'})` (~linhas 253, 334, 782, 1015, 1068). **Copiar o HTML sem neutralizar as chamadas é perigoso**. Não publicar nem sequer abrir uma cópia operável que possa contactar a Stable.
+- O frontend Stable usa `./catalogo.json` (~linha 909), service worker/notificações (~linhas 157–170) e múltiplos dados locais: cache de catálogo, cache do histórico, rascunho, fila offline, perfil visual e PIN (~linhas 100, 381–444, 537–542 e 792). Um Testing em **outra origem** deve ter caches/chaves e service worker isolados; não confiar em estado herdado.
+- **Novos arquivos**: `testing/preflight-frontend.mjs` e `testing/preflight-frontend.test.mjs`: rejeitam HTML incompleto e alguns indícios de endpoint Apps Script embutido e de POST externo. Incluídos em GitHub Actions. É um **detector conservador, não prova completa de ausência de comunicação**: revisão manual e testes de rede continuam obrigatórios.
+- O `testing/apps-script-testing.gs` recebeu **bloqueio adicional** no `doGet`: recusa servir um HTML que contenha `script.google.com` ou `script.googleusercontent.com`; quando o backend de testes for auditado e tiver URL própria, substituir por allowlist estrita de Testing. Continua **esqueleto não implantado**; ele não configura projeto, planilha, autenticação ou backend real.
+- O **botão 🧪 Testar liberações colocado por engano no painel** foi retirado do HTML do Drive (ID `1re4j1E7Uxm8Y6F-qMrRbFE4qko1cuWJO`) e do GitHub `testing/painel-permissoes.html`. Não recolocar. Futuramente, com o **aplicativo Testing funcional**, o responsável quer um controle **dentro do aplicativo real** para simular perfis/permissões e enxergar a UI com cada regra, sem alterar autorização real. **Não implementar ainda.**
+- As permissões pessoais no painel seguem `personalizadas[chave]` em memória local, invisível ao usuário, com switches só visuais; toda alteração individual trava apenas aquela opção contra futuras mudanças de padrão, até restauração geral.
+
+### Próxima execução autônoma — ordem
+
+1. Continuar a auditoria **somente leitura** da Stable: mapear contratos de ações do JSONP/POST, PIN/autenticação, cache local/service worker, dados offline e histórico; registrar o que depende do Apps Script original, sem reproduzir IDs/senhas no repositório público.
+2. Preparar um frontend *seguro e inertizado* para Testing: criar arquivo distinto do `index.html` oficial, não usar URL da Stable, não disparar JSONP/fetch de escrita, não registrar service worker Stable, não reutilizar cache/chaves de produção. Se houver protótipo sem backend, rotular como **visual/offline, sem dados reais**. Não anunciar que Testing está funcionando se somente existe casca visual.
+3. Acrescentar testes de segurança que verifiquem **o frontend Testing efetivamente produzido**, incluindo inspeção de URLs, requisições e de scripts/serviços. A função de preflight isolada não substitui testes sobre o artefato.
+4. Quando se aproximar da integração funcional, solicitar ao responsável **apenas o que não puder ser feito com acesso já conectado**: projeto Apps Script Testing independente, planilha Testing separada e cópia **auditada** do backend original, após garantir backup seguro. Verificar se conectores disponíveis permitem criar esses recursos antes de pedir procedimentos manuais.
+5. Exigir prova de isolamento do backend e planilha antes de qualquer POST de teste, usando dados fictícios e conferindo o ID **exclusivo do Testing**. Somente então publicar o endereço Web App Testing.
+6. Manter `testing` sincronizada e publicar **HTML de demonstração utilizável** diretamente no Drive quando alterado; nada em `main`, no Apps Script da igreja, planilha real ou histórico real.
+
+### Porta de decisão — quando chamar o responsável
+
+**Não precisa agora apenas para seguir preparando.** Para publicação real precisamos de credenciais/autorizações do projeto TESTING, da planilha TESTING e do backend original auditado. Se o conector conseguir realizar uma etapa, executá-la antes de pedir ao usuário que faça manualmente. Nunca colocar dados privados ou IDs de serviços reais no GitHub público. O usuário prefere aviso objetivo apenas quando ação/teste dele for necessário, sem dividir tarefas autônomas em passos excessivos.
+
