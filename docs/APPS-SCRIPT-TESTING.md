@@ -93,3 +93,15 @@ Documentação oficial:
 - Criado `testing/adaptador-leitura.test.mjs`, com dados **inteiramente fictícios**, e integrado ao workflow Testing.
 - **O adaptador não conecta com o backend e não representa publicação do aplicativo.** Antes de conectar qualquer dado real, exigem-se projeto e planilha de testes independentes, auditoria do código original e isolamento verificado.
 
+
+
+## Área pessoal de administração — 14/12/2026
+
+**Diretriz do responsável:** deve existir um lugar próprio dentro do aplicativo para o responsável gerenciar perfis e permissões; **isso não significa criar o perfil Administrador para os demais usuários**. As regras devem poder ser alteradas pelo responsável, não ficar eternamente fixas no código.
+
+- Protótipo visual: `testing/painel-permissoes.html`; cópia isolada em Drive, ID `1re4j1E7Uxm8Y6F-qMrRbFE4qko1cuWJO`, para inspeção. **Não está incorporado ao site Stable** nem conectado a qualquer backend.
+- Regras editáveis de exemplo: `testing/permissoes-configuraveis.mjs`; teste: `testing/permissoes-configuraveis.test.mjs`. Perfis continuam Instrumentista, Projetor e Obreiro. Há seis permissões configuráveis e exceções específicas "Depois da Palavra".
+- Interface permite escolher perfil, alternar para o contexto pós-Palavra, editar, guardar apenas no navegador, importar/exportar JSON e restaurar os padrões. Persistência de navegador é **somente demonstração**; não modifica a conta nem as regras de outros usuários.
+- Na versão integrada, a área deverá ser visível e alterável **somente para o responsável autenticado**, com autorização **revalidada no servidor**, audit trail, salvamento isolado no backend Testing e proteção contra elevação de privilégios no cliente. Não se deve confiar em `localStorage`, em papéis fornecidos pelo navegador ou em controles HTML para autorizar escritas reais.
+- **Antes de publicar a área funcional:** auditar backend da igreja sem alterá-lo; separar Apps Script, planilha e frontend Testing; comprovar IDs diferentes e testar gravação fictícia; só então integrar a interface de administração. Nenhuma permissão de produção deve mudar até aprovação expressa.
+
