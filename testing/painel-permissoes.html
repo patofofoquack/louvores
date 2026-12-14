@@ -69,7 +69,14 @@
 <div class="legend"><span>✅ Permitido</span><span>❌ Bloqueado</span><span>Altere as caixas para personalizar.</span></div>
 <div class="actions"><button type="button" class="primary" id="save">Guardar neste navegador</button><button type="button" id="export">Exportar configuração JSON</button><button type="button" id="restore">Restaurar padrão</button><button type="button" id="import">Importar configuração</button><input type="file" accept=".json,application/json" id="file" hidden></div><div id="status" role="status"></div></section>
 <section class="card" id="usuarios"><h2>Permissões pessoais</h2><p class="muted">Abra o cartão de uma pessoa para editar todas as suas permissões individualmente, com interruptores de dois estados. O botão geral <strong>Restaurar todas ao padrão de seus perfis</strong> redefine as permissões pessoais, mas não muda os perfis atribuídos. Alterações individuais ficam independentes do padrão até a restauração geral. As duas pessoas são fictícias.</p><div class="personal-toolbar"><span class="small" id="peopleCount"></span><button type="button" class="secondary-small" id="expandPeople">Abrir todas</button><button type="button" class="secondary-small" id="collapsePeople">Fechar todas</button></div><div id="userRows"></div><div class="actions"><button type="button" id="saveUsers" class="primary">Guardar permissões pessoais neste navegador</button><button type="button" id="restoreUsers">Restaurar todas ao padrão de seus perfis</button></div><div id="userStatus" role="status" class="small"></div><details class="audit-panel"><summary class="small">Histórico demonstrativo de alterações pessoais</summary><div id="userAudit" class="small"></div></details></section>
-<section class="card"><h2>O que ainda será integrado</h2><p class="muted">Na implantação definitiva, esta área ficará dentro do aplicativo e terá autenticação exclusiva do responsável, validação no backend Testing, controle de alterações e persistência na planilha Testing. Nenhum navegador de usuário poderá conceder permissões por conta própria. O histórico real e a publicação Stable continuam intocados.</p></section></main><footer>Louvores · painel pessoal experimental · sem conexão de produção</footer>
+<section class="card"><h2>O que ainda será integrado</h2><p class="muted">Na implantação definitiva, esta área ficará dentro do aplicativo e terá autenticação exclusiva do responsável, validação no backend Testing, controle de alterações e persistência na planilha Testing. Nenhum navegador de usuário poderá conceder permissões por conta própria. O histórico real e a publicação Stable continuam intocados.</p></section><section class="card" id="realRegistrationAdmin">
+<h2>📱 Registros reais do Testing</h2>
+<p class="muted">Aprovação pessoal, alteração de permissões e transferência entre celulares. Separado dos perfis fictícios abaixo. A senha administrativa não é salva neste navegador.</p>
+<div class="actions"><input id="realAdminPin" type="password" autocomplete="off" placeholder="Senha exclusiva do administrador" aria-label="Senha exclusiva do administrador" style="flex:1;min-width:210px;padding:10px;border:1px solid #c4d2e0;border-radius:9px"><button id="realAdminLogin" class="primary" type="button">Abrir registros</button><button id="realAdminRefresh" type="button">Atualizar</button></div>
+<p id="realAdminStatus" class="small" role="status" aria-live="polite">Aguardando conexão com o Apps Script Testing.</p>
+<div id="realAdminEntries"></div>
+</section>
+</main><footer>Louvores · painel pessoal experimental · sem conexão de produção</footer>
 <script>
 'use strict';
 const perfis=['Instrumentista','Projetor','Obreiro'];
@@ -284,5 +291,99 @@ $('restoreUsers').onclick=()=>{
 };
 render();renderUsers();
 
+</script>
+<script>
+(()=>{'use strict';
+const API='https://script.google.com/macros/s/AKfycby5k6zhyRk35tB9XAml68tBjfZxqdeLiW1BUJoWHWA3wLq3rTiZqEGmMxsS89RIhiOYhA/exec';
+const $=id=>document.getElementById(id);
+const roles={instrument:'Instrumentista',projection:'Projeção',worker:'Obreiro',member:'Membro'};
+const perms=[['viewList','Ver Lista'],['buildList','Montar lista'],['viewHistory','Ver Histórico'],['viewCatalog','Ver Catálogo'],['editHistory','Editar Histórico'],['editCatalog','Editar Catálogo'],['afterWord','Adicionar/trocar Após a Palavra'],['closeService','Encerrar/cancelar culto'],['showAfterWord','Ver Após a Palavra'],['notifications','Notificações'],['share','Compartilhar imagem']];
+const presets={
+ instrument:['viewList','buildList','viewHistory','viewCatalog','editHistory','editCatalog','afterWord','closeService','showAfterWord','notifications','share'],
+ projection:['viewList','viewHistory','viewCatalog','showAfterWord','notifications','share'],
+ worker:['viewList','viewHistory','viewCatalog','share'],
+ member:['viewHistory','viewCatalog']
+};
+let session='',pin='',records=[],counter=0;
+function status(msg){$('realAdminStatus').textContent=msg;}
+function jsonp(action,extra={}){
+ return new Promise((resolve,reject)=>{
+  const callback='louvoresCallback_'+Date.now()+'_'+(++counter);
+  const node=document.createElement('script');let done=false;
+  const clear=(err,reply)=>{if(done)return;done=true;clearTimeout(timer);delete window[callback];node.remove();err?reject(err):resolve(reply)};
+  const timer=setTimeout(()=>clear(Error('Tempo de consulta esgotado.')),12000);
+  window[callback]=data=>clear(null,data);node.onerror=()=>clear(Error('Não foi possível consultar o Testing.'));
+  node.src=API+'?'+new URLSearchParams({action,callback,t:String(Date.now()),...extra}).toString();document.head.append(node);
+ });
+}
+async function post(body){await fetch(API,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({payload:JSON.stringify(body)})});}
+async function refresh(){
+ if(!session){status('Informe a senha administrativa e abra os registros.');return}
+ const data=await jsonp('registros_admin',{token:session});
+ if(!data.sucesso)throw Error(data.erro||'Falha ao consultar registros.');
+ records=data.registros||[];render();status(records.length+' cadastro(s) encontrado(s) no Testing.');
+}
+function makeButton(text,handler){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=handler;return b}
+function render(){
+ const root=$('realAdminEntries');root.replaceChildren();
+ if(!records.length){const e=document.createElement('p');e.className='muted';e.textContent='Nenhum aparelho registrado ainda.';root.append(e);return;}
+ for(const r of records){
+  const d=document.createElement('details');d.className='person-card';
+  const summary=document.createElement('summary');summary.textContent=r.nome+' · '+(r.status==='active'?roles[r.perfil]+' (liberado)':r.status==='disabled'?'Desativado':'Pendente — '+roles[r.solicitado]);d.append(summary);
+  const content=document.createElement('div');content.style.padding='14px';
+  const info=document.createElement('p');info.className='small';info.textContent='ID do celular: '+r.id;content.append(info);
+  const label=document.createElement('label');label.className='small';label.textContent='Perfil liberado';const role=document.createElement('select');
+  for(const [k,name] of Object.entries(roles)){const opt=document.createElement('option');opt.value=k;opt.textContent=name;role.append(opt)}
+  role.value=r.status==='active'?r.perfil:r.solicitado;role.style.cssText='display:block;width:100%;max-width:300px;margin:7px 0 12px;padding:9px';label.append(role);content.append(label);
+  const matrix=document.createElement('div');matrix.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:5px';
+  const boxes={};
+  function setPermissions(values){const set=new Set(values);for(const [key,box] of Object.entries(boxes))box.checked=set.has(key)}
+  for(const [key,title] of perms){const lb=document.createElement('label');lb.style.cssText='display:flex;align-items:center;gap:9px;font-size:12px;padding:6px';const input=document.createElement('input');input.type='checkbox';input.style.width='17px';input.style.height='17px';boxes[key]=input;lb.append(input,document.createTextNode(title));matrix.append(lb)}
+  content.append(matrix);setPermissions(r.status==='active'?r.permissoes:presets[r.solicitado]||presets.member);
+  role.onchange=()=>setPermissions(presets[role.value]);
+  const actions=document.createElement('div');actions.className='actions';
+  const approve=makeButton('Salvar e liberar',async()=>{
+   try{status('Atualizando '+r.nome+'...');await post({action:'admin_approve',pin,deviceId:r.id,perfil:role.value,permissoes:perms.filter(([key])=>boxes[key].checked).map(([key])=>key)});await verify(r.id,x=>x.status==='active'&&x.perfil===role.value&&JSON.stringify(x.permissoes.slice().sort())===JSON.stringify(perms.filter(([key])=>boxes[key].checked).map(([key])=>key).sort()));}
+   catch(e){status(e.message)}
+  });approve.className='primary';actions.append(approve);
+  if(r.status==='active'){
+   actions.append(makeButton('Desativar',async()=>{
+    if(!confirm('Desativar o acesso deste celular ('+r.nome+')?'))return;
+    try{await post({action:'admin_disable',pin,deviceId:r.id});await verify(r.id,x=>x.status==='disabled')}catch(e){status(e.message)}
+   }));
+  }
+  if(r.status==='pending'){
+   const old=document.createElement('select');old.style.cssText='max-width:260px;padding:9px;border:1px solid #c4d2e0;border-radius:8px';
+   const first=document.createElement('option');first.value='';first.textContent='Transferir de outro celular…';old.append(first);
+   for(const prior of records.filter(x=>x.status==='active'&&x.id!==r.id)){const op=document.createElement('option');op.value=prior.id;op.textContent=prior.nome+' · '+prior.id.slice(-7);old.append(op)}
+   actions.append(old,makeButton('Transferir',async()=>{
+    if(!old.value)return status('Selecione o celular antigo.');
+    if(!confirm('Transferir as permissões e desativar o celular antigo?'))return;
+    try{await post({action:'admin_transfer',pin,deviceId:r.id,oldDeviceId:old.value});await verify(r.id,x=>x.status==='active')}catch(e){status(e.message)}
+   }));
+  }
+  content.append(actions);d.append(content);root.append(d);
+ }
+}
+async function verify(id,test){
+ for(let i=0;i<5;i++){
+  await new Promise(r=>setTimeout(r,600*(i+1)));
+  const response=await jsonp('registros_admin',{token:session});
+  if(!response?.sucesso)throw Error(response?.erro||'Sessão expirada.');
+  const updated=(response.registros||[]).find(x=>x.id===id);
+  if(updated&&test(updated)){records=response.registros;render();status('Alteração confirmada no Testing.');return}
+ }
+ status('Operação enviada, mas ainda sem confirmação. Confira a senha e atualize antes de repetir.');
+}
+$('realAdminLogin').onclick=async()=>{
+ pin=$('realAdminPin').value;
+ if(!pin)return status('Digite a senha administrativa.');
+ session='adm_'+(crypto.randomUUID?crypto.randomUUID().replace(/-/g,''):Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));
+ $('realAdminPin').value='';
+ try{status('Conferindo acesso administrativo...');await post({action:'admin_session',pin,token:session});await new Promise(r=>setTimeout(r,800));await refresh()}
+ catch(e){session='';pin='';status('Acesso não confirmado: '+e.message)}
+};
+$('realAdminRefresh').onclick=()=>refresh().catch(e=>status(e.message));
+})();
 </script>
 </body></html>
