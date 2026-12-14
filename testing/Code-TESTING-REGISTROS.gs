@@ -255,6 +255,30 @@ function loRegAdminDeviceUpdate_(b){
  // Só o administrador concede um perfil. O pedido vem da Minha área.
  return loRegApprove_(r.id,b.perfil||r.solicitado,b.permissoes);
 }
+function loRegAdminDeviceDisable_(b){
+ loRegAssertAdmin_(b.actorId);
+ const r=loRegFind_(b.targetId);
+ if(!r)throw Error('Cadastro não encontrado.');
+ if(r.id===loRegId_(b.actorId))throw Error('Não é possível desativar o próprio aparelho administrador.');
+ if(r.status==='disabled')return {sucesso:true};
+ loRegSheet_().getRange(r.row,6).setValue('disabled');
+ loRegSheet_().getRange(r.row,8).setValue(new Date());
+ return {sucesso:true};
+}
+function loRegAdminDeviceTransfer_(b){
+ loRegAssertAdmin_(b.actorId);
+ const source=loRegFind_(b.sourceId),target=loRegFind_(b.targetId);
+ if(!source||source.status!=='active'||!target)throw Error('Cadastro de origem ou destino inválido.');
+ if(source.id===target.id)throw Error('Escolha aparelhos diferentes.');
+ if(source.id===loRegId_(b.actorId)||target.id===loRegId_(b.actorId))throw Error('Transfira a administração manualmente pelo código.');
+ if(target.status==='disabled')throw Error('O destino está desativado.');
+ const result=loRegApprove_(target.id,source.perfil,loRegPerms_(source));
+ loRegSheet_().getRange(target.row,2).setValue(source.nome);
+ loRegSheet_().getRange(target.row,3).setValue(source.perfil);
+ loRegSheet_().getRange(source.row,6).setValue('disabled');
+ loRegSheet_().getRange(source.row,8).setValue(new Date());
+ return {sucesso:true,registro:loRegPublic_(loRegFind_(target.id))};
+}
 function loRegAdminPin_(pin){
  const expected=PropertiesService.getScriptProperties().getProperty('LOUVORES_ADMIN_PIN');
  if(!expected||expected.length<12)throw Error('Senha do administrador não configurada.');
@@ -541,12 +565,14 @@ function doPost(e) {
     loTestingGuard_();
     const body=JSON.parse((e && e.parameter && e.parameter.payload) || (e && e.postData && e.postData.contents) || '{}');
     const act=String(body.action||'');
-    const actions=['registrar','atualizar_identidade','admin_device_approve','liberar_senha','admin_session','admin_approve','admin_disable','admin_transfer','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
+    const actions=['registrar','atualizar_identidade','admin_device_approve','admin_device_disable','admin_device_transfer','liberar_senha','admin_session','admin_approve','admin_disable','admin_transfer','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
     if(!actions.includes(act))throw Error('Ação desconhecida.');
     lock=LockService.getScriptLock();lock.waitLock(20000);
     if(act==='registrar')return loJson(loRegRegister_(body));
     if(act==='atualizar_identidade')return loJson(loRegUpdateIdentity_(body));
     if(act==='admin_device_approve')return loJson(loRegAdminDeviceUpdate_(body));
+    if(act==='admin_device_disable')return loJson(loRegAdminDeviceDisable_(body));
+    if(act==='admin_device_transfer')return loJson(loRegAdminDeviceTransfer_(body));
     if(act==='liberar_senha')return loJson(loRegUnlock_(body));
     if(act==='admin_session')return loJson(loRegAdminSession_(body));
     if(act.startsWith('admin_'))return loJson(loRegAdminAction_(body));
