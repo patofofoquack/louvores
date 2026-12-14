@@ -939,7 +939,7 @@ async function save(){
   }
  finally{state.saving=false;$('save').disabled=false}
 }
-function previewRecord(){return state.page==='projection'?projectionToday():state.historySelection?historyToPreview(state.historySelection,true):(state.temporary||state.latest)}
+function previewRecord(){if(state.page==='projection'){const rec=projectionToday();return rec&&userProfile==='worker'?{...rec,songs:rec.songs.filter(x=>!x?.aposPalavra)}:rec;}return state.historySelection?historyToPreview(state.historySelection,true):(state.temporary||state.latest)}
 function renderRepertoireCard(root,rec,emptyMessage){root.replaceChildren();if(!rec){const msg=document.createElement('p');msg.className='hint';msg.textContent=emptyMessage;root.append(msg);return;}const head=document.createElement('div');head.className='pvhead';const title=document.createElement('div');title.className='pvtitle';title.textContent=rec.especial&&rec.titulo?rec.titulo:'Louvores';const dr=document.createElement('div');dr.className='pvdate';dr.append(document.createTextNode(cap(day(rec.date))));const ds=document.createElement('span');ds.textContent=fmt(rec.date);dr.append(ds);if(rec.ebd){const e=document.createElement('span');e.textContent='EBD';dr.append(e)}if(rec.especial){const e=document.createElement('span');e.textContent='⭐ Culto especial';dr.append(e)}head.append(title,dr);root.append(head);
  if(root.id==='historyDetailCard'||(root.id==='previewCard'&&state.historySelection)){
   const badge=document.createElement('div');badge.className='history-catalog-chip';badge.style.cssText='display:table;margin:10px 0 1px';
