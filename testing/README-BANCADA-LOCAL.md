@@ -1,3 +1,9 @@
+# ⚠️ ARQUIVADO — não utilizar como caminho atual
+
+**Decisão mais recente (13/12/2026):** o Testing será publicado como HTML no Google Drive por um Apps Script de testes, sem servidor local e sem botão de atualização. Este documento e os arquivos Python/PowerShell relacionados permanecem apenas como histórico. Veja `docs/APPS-SCRIPT-TESTING.md` e `testing/apps-script-testing.gs`.
+
+---
+
 # Bancada Testing local (proposta executável)
 
 Na branch `testing`, execute `powershell -ExecutionPolicy Bypass -File .\testing\iniciar-testing.ps1` a partir da pasta clonada. Abra **http://127.0.0.1:8765/**.
