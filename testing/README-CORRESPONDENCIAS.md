@@ -6,6 +6,8 @@ Atualizado em 2026-12-13.
 - Revisor baseado na versão oficial do HTML, com a seção antiga de associação substituída pelo seletor compacto "Correspondência no catálogo antigo".
 - Dados de pesquisa derivados de `catalogo.json` da branch `main` (Coletânea antiga e Avulsos; 1.275 registros).
 - A correspondência sugerida aparece como louvor selecionado com botão ×; o × libera pesquisa; quem não tem correspondência pode marcar "Sem correspondência".
+- As **possibilidades encontradas** permanecem visíveis como botões compactos, inclusive quando já existe uma seleção. Os resultados reservados a outro louvor não aparecem. Selecionar uma sugestão vincula diretamente ao registro antigo.
+- Eliminados os controles de categoria, número antigo e título digitável; pesquisa aparece quando não há seleção e só exibe resultados após digitar.
 - Pesquisa pelo número antigo ou nome, sem exibir candidatos já associados a outro registro.
 - Gravação da referência pelo `key` original do catálogo antigo, preservando número, título e categoria.
 - Uma associação confirmada prevalece sobre sugestões; segunda validação ao selecionar evita duplicações.
