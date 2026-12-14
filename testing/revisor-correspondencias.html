@@ -233,32 +233,44 @@ function catalogNeedsReview(n){const c=catalogLink(n);return c.status!=='confirm
 function renderCatalogEditor(){
  const wrap=$('catalogMap');if(!wrap)return;
  const n=selected,c=catalogLink(n),taken=catalogReservations();
- const own=c.old;
- const current=edits[n]?.catalogoAntigo||{};
- let searching=!own&&current.status!=='sem-correspondencia';
+ const own=c.old,current=edits[n]?.catalogoAntigo||{};
+ const display=x=>(x.cat==='Avulsos'?'AVULSO':x.id)+' · '+x.name;
+ const available=x=>x&&(!taken.has(x.key)||taken.get(x.key)===n);
  const save=(status,record)=>{
-  if(record){
-   const holder=catalogReservations().get(record.key);
-   if(holder!=null&&holder!==n){$('editorStatus').textContent='Este louvor já possui correspondência.';return false}
-  }
-  saveEditor();
-  edits[n]??={};
+  if(record&&!available(record)){$('editorStatus').textContent='Este louvor já possui correspondência.';return false;}
+  saveEditor();edits[n]??={};
   edits[n].catalogoAntigo=record?{
    numero:record.cat==='Avulsos'?'AVULSO':record.id,
    titulo:record.name,categoria:record.cat,chaveAntiga:record.key,status,
    modificado:new Date().toISOString(),fonteSugestao:'seletor-catalogo-real'
   }:{numero:'',titulo:'',status,modificado:new Date().toISOString(),fonteSugestao:'seletor-catalogo-real'};
-  _catalogReservationsCache=null;
-  persist();renderList();renderCatalogEditor();return true;
+  _catalogReservationsCache=null;persist();renderList();renderCatalogEditor();return true;
  };
- const display=x=> (x.cat==='Avulsos'?'AVULSO':x.id)+' · '+x.name;
- const state=current.status==='sem-correspondencia'
-   ?'<div class="linked-empty">Sem correspondência <button id="catalogUndoNone" title="Pesquisar novamente">×</button></div>'
-   :own&&!searching
-   ?'<div class="linked-picked"><span>'+safe(display(own))+'</span><button id="catalogRemove" aria-label="Retirar correspondência" title="Retirar correspondência">×</button></div>'+
-     (current.status==='confirmado'?'<small class="linked-status">✓ Confirmado</small>':'<button class="catalog-confirm linked-confirm" id="catalogConfirm">✓ Confirmar correspondência</button>')
-   :'<div class="linked-search"><input id="catalogSearch" type="search" autocomplete="off" placeholder="Pesquisar número ou nome no catálogo antigo" aria-label="Pesquisar catálogo antigo"><div id="catalogSearchResults" class="linked-results"></div></div><button id="catalogNone" class="linked-none">Sem correspondência</button>';
- wrap.innerHTML='<h3>Correspondência no catálogo antigo · 2027 nº '+numero2027(n)+'</h3>'+state;
+ // Mostra possibilidades reais encontradas nos dois catálogos, sem campo livre.
+ const options=[];
+ const seen=new Set();
+ const add=x=>{if(available(x)&&!seen.has(x.key)){seen.add(x.key);options.push(x);}};
+ for(const row of c.opcoes){
+  const x=CATALOGO_ANTIGO_REAL.find(v=>v.cat==='Coletânea'&&/^\\d+$/.test(v.id)&&Number(v.id)===Number(row[0]));
+  add(x);
+ }
+ for(const row of c.avulsos){
+  const x=CATALOGO_ANTIGO_REAL.find(v=>v.cat==='Avulsos'&&v.key===row.chave);
+  add(x);
+ }
+ const chips=options.length?'<div class="catalog-result linked-suggestions"><strong>Possibilidades encontradas no catálogo antigo</strong><div class="catalog-actions">'+
+  options.map(x=>'<button class="catalog-suggestion linked-suggestion" type="button" data-key="'+safe(x.key)+'">'+safe(display(x))+'</button>').join('')+
+  '</div></div>':'';
+ const state=current.status==='sem-correspondencia'?
+  '<div class="linked-empty">Sem correspondência <button type="button" id="catalogUndoNone" aria-label="Retirar marcação sem correspondência">×</button></div>':
+  own?'<div class="linked-picked"><span>'+safe(display(own))+'</span><button type="button" id="catalogRemove" aria-label="Retirar correspondência" title="Retirar correspondência">×</button></div>'+
+   (current.status==='confirmado'?'<small class="linked-status">✓ Confirmada</small>':'<button class="catalog-confirm linked-confirm" id="catalogConfirm">✓ Confirmar correspondência</button>'):
+  '<div class="linked-search"><input id="catalogSearch" type="search" autocomplete="off" placeholder="Pesquisar por número ou nome" aria-label="Pesquisar no catálogo antigo"><div id="catalogSearchResults" class="linked-results"></div></div><button type="button" id="catalogNone" class="linked-none">Sem correspondência</button>';
+ wrap.innerHTML='<h3>Correspondência no catálogo antigo · 2027 nº '+numero2027(n)+'</h3>'+chips+state;
+ wrap.querySelectorAll('.linked-suggestion').forEach(btn=>btn.onclick=()=>{
+  const item=CATALOGO_ANTIGO_REAL.find(x=>x.key===btn.dataset.key);
+  if(item)save('confirmado',item);
+ });
  if($('catalogRemove'))$('catalogRemove').onclick=()=>save('pendente',null);
  if($('catalogUndoNone'))$('catalogUndoNone').onclick=()=>save('pendente',null);
  if($('catalogConfirm'))$('catalogConfirm').onclick=()=>save('confirmado',own);
@@ -266,13 +278,19 @@ function renderCatalogEditor(){
  const search=$('catalogSearch'),results=$('catalogSearchResults');
  if(search){
   const refresh=()=>{
-   const q=normalizarTituloAntigo(search.value),digits=search.value.trim();
-   const available=CATALOGO_ANTIGO_REAL.filter(x=>!taken.has(x.key)||taken.get(x.key)===n);
-   const choices=available.filter(x=>(!q||normalizarTituloAntigo(x.name).includes(q))||digits&&x.cat==='Coletânea'&&x.id.replace(/^0+/,'')===digits.replace(/^0+/,'')).slice(0,30);
-   results.innerHTML=choices.map(x=>'<button type="button" class="linked-result" data-key="'+safe(x.key)+'">'+safe(display(x))+'</button>').join('');
-   results.querySelectorAll('[data-key]').forEach(btn=>btn.onclick=()=>{const item=CATALOGO_ANTIGO_REAL.find(x=>x.key===btn.dataset.key);if(item)save('confirmado',item)});
+   const raw=search.value.trim(),q=normalizarTituloAntigo(raw);
+   if(!raw){results.innerHTML='';return;}
+   const matches=CATALOGO_ANTIGO_REAL.filter(x=>available(x)&&(
+     normalizarTituloAntigo(x.name).includes(q)||
+     x.cat==='Coletânea'&&/^\\d+$/.test(x.id)&& /^\\d+$/.test(raw)&&Number(x.id)===Number(raw)
+   )).slice(0,30);
+   results.innerHTML=matches.map(x=>'<button type="button" class="linked-result" data-key="'+safe(x.key)+'">'+safe(display(x))+'</button>').join('');
+   results.querySelectorAll('[data-key]').forEach(btn=>btn.onclick=()=>{
+    const item=CATALOGO_ANTIGO_REAL.find(x=>x.key===btn.dataset.key);
+    if(item)save('confirmado',item);
+   });
   };
-  search.oninput=refresh;refresh();
+  search.oninput=refresh;
  }
 }
 
