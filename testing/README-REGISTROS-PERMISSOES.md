@@ -23,7 +23,7 @@
 - Uma pessoa já liberada **não** consegue aprovar a troca digitando a senha compartilhada. Essa senha só libera um aparelho pendente pela primeira vez.
 - O administrador reconhecido pelo ID do aparelho acessa, dentro de Minha área, a fila de cadastros e mudanças de perfil, sem senha administrativa. O Apps Script exige o ID autorizado para aplicar as aprovações.
 - Configuração manual inicial na propriedade do Apps Script Testing: `LOUVORES_ADMIN_DEVICE_ID=dev_...`. Se trocar de celular, o proprietário pode editar manualmente essa propriedade. Não há recuperação complexa nem senha para administrar.
-- Simulador Testing: contas precriadas **Administrador**, Instrumentista, Projeção, Obreiro e Membro. Conta Administrador não pode ser excluída da bancada; permite simular a aprovação de pedidos de perfil, sem alterações reais.
+- Simulador Testing: **somente Administrador** é criado automaticamente e não pode ser excluído. As demais contas são criadas manualmente pelo botão **＋**, com nome e permissões escolhidos pelo usuário. As quatro contas automáticas de papéis da versão anterior são retiradas sem excluir contas criadas manualmente. A aprovação de pedidos pode ser simulada sem alterar registros reais.
 - Migração: na primeira abertura do aplicativo atualizado, o cliente congela se havia dados locais da versão anterior; apenas esses aparelhos ganham liberação automática. Novos usuários continuam pendentes mesmo em acessos posteriores.
 - **Não implantado** no Apps Script: o fluxo real só funcionará após instalação e testes em ambiente Testing. Live intocado.
 
@@ -40,7 +40,7 @@
 3. No projeto Testing, configurar **Propriedades do script**:
    - `LOUVORES_PIN`: senha compartilhada de liberação, 12 ou mais caracteres. Se já existir, pode ser reutilizada.
    - `LOUVORES_ADMIN_PIN`: **senha distinta**, exclusiva do administrador, 12 ou mais caracteres.
-   - `LOUVORES_CADASTRO_INICIAL_ABERTO`: inicialmente deixar sem definir ou `true` para liberar todos os primeiros cadastros. Definir `false` quando quiser passar para a aprovação por senha ou administrador. **Importante:** enquanto estiver aberto, qualquer novo cadastro será aprovado automaticamente, inclusive de quem nunca usou o aplicativo.
+   - A configuração antiga `LOUVORES_CADASTRO_INICIAL_ABERTO` não é usada no backend atual. A liberação automática só ocorre para celulares com dados legados anteriores à atualização.
    Nunca incluir senhas nos arquivos HTML ou no GitHub.
 4. Garantir que o Web App do Testing esteja executando como proprietário e que a planilha de Testing contenha as abas `Cultos`, `Louvores do culto`, `Catálogo manual`. A aba `Registros` é criada pelo backend quando necessário.
 5. Executar `verificarTesting()` no editor e confirmar que o ID da planilha é o do Testing.
