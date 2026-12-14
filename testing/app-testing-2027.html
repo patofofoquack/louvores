@@ -25,7 +25,7 @@ html:not(.app-ready) .app{visibility:hidden}
 .edition-switch button:focus-visible{outline:2px solid #6c9ac9;outline-offset:2px}
 .history-catalog-chip{font-size:10px;font-weight:700;color:#315b93;background:#eaf1fb;border-radius:6px;padding:4px 7px;white-space:nowrap}.pv-old-number{display:block;font-size:11px;font-weight:500;line-height:1.6;color:#8b96a3}
 @media(max-width:380px){.edition-switch button{min-width:65px;padding:8px 9px}}
-@media(min-width:1100px){#testingRoleLab{display:block!important;position:fixed;right:18px;top:18px;width:266px;max-height:calc(100vh - 36px);overflow:auto;z-index:1000;background:#fff;border:1px solid #dce4ee;box-shadow:0 10px 35px #23375022;border-radius:16px;padding:16px;color:#263448}}#testingRoleLab{display:none}.lab-hidden{display:none!important}#testingRoleLab h2{font-size:15px;margin:0 0 5px}#testingRoleLab .lab-hint{font-size:11px;line-height:1.5;color:#7e8998;margin:0 0 12px}#testingRoleLab .lab-role{display:flex;align-items:center;gap:8px;padding:10px 8px;margin:6px 0;border:1px solid #e4e9f0;background:#fafbfd;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer}#testingRoleLab .lab-role input{accent-color:#315b93}#testingRoleLab .lab-preset{width:100%;margin:4px 0;padding:9px;font-size:11px;border:1px solid #dce4ed;background:#f4f7fb;color:#315b93;border-radius:8px;text-align:left;font-weight:600}#testingRoleLab .lab-divider{height:1px;background:#edf0f4;margin:12px 0}#testingRoleLab #labStatus{font-size:11px;color:#56738d;line-height:1.55;margin:8px 0}
+@media(min-width:1100px){#testingRoleLab{display:block!important;position:fixed;left:18px;top:18px;width:266px;max-height:calc(100vh - 36px);overflow:auto;z-index:1000;background:#fff;border:1px solid #dce4ee;box-shadow:0 10px 35px #23375022;border-radius:16px;padding:16px;color:#263448}}#testingRoleLab{display:none}.lab-hidden{display:none!important}#testingRoleLab h2{font-size:15px;margin:0 0 5px}#testingRoleLab .lab-hint{font-size:11px;line-height:1.5;color:#7e8998;margin:0 0 12px}#testingRoleLab .lab-role{display:flex;align-items:center;gap:8px;padding:10px 8px;margin:6px 0;border:1px solid #e4e9f0;background:#fafbfd;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer}#testingRoleLab .lab-role input{accent-color:#315b93}#testingRoleLab .lab-preset{width:100%;margin:4px 0;padding:9px;font-size:11px;border:1px solid #dce4ed;background:#f4f7fb;color:#315b93;border-radius:8px;text-align:left;font-weight:600}#testingRoleLab .lab-divider{height:1px;background:#edf0f4;margin:12px 0}#testingRoleLab .lab-presets{padding:11px;background:#eaf1fb;border:1px solid #ccdbed;border-radius:12px;margin:13px 0 8px}#testingRoleLab .lab-presets-title{font-size:12px;font-weight:800;color:#244d7b;margin:0 0 9px}#testingRoleLab .lab-preset-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}#testingRoleLab .lab-preset{margin:0;text-align:center;padding:10px 5px;background:white}#testingRoleLab .lab-preset[aria-pressed="true"]{background:#315b93;border-color:#315b93;color:white;box-shadow:0 2px 6px #173d6b24}#testingRoleLab .lab-preset:focus-visible{outline:2px solid #174e86;outline-offset:2px}#testingRoleLab #labStatus{font-size:11px;color:#56738d;line-height:1.55;margin:8px 0}
 </style>
 </head><body><main class="app">
 <header class="top"><h1>♫ Louvores</h1><span class="muted" id="connectivity" aria-live="polite">Conectando...</span></header>
@@ -111,7 +111,7 @@ html:not(.app-ready) .app{visibility:hidden}
 <label class="formlabel">Tom</label><input id="songTone" class="simpleinput" maxlength="24" placeholder="Ex.: C, F#m, Bb, D7">
 <div class="actions" style="margin-top:14px"><button id="songSave" class="primary full">Salvar louvor</button><button id="songDelete" class="outline full hidden">Excluir louvor</button><button id="songCancel" class="outline full">Cancelar</button></div><p id="manageStatus" class="status"></p></div></section>
 <div class="foot">Louvores • histórico via Google Sheets • geração de imagem offline <button type="button" id="resetProfile" class="profile-reset hidden" title="Trocar perfil">Trocar perfil</button></div>
-</main><aside id="testingRoleLab"><h2>🧪 Permissões da conta</h2><p class="lab-hint">Simule autorizações independentes; não perfis. Nenhuma gravação no servidor.</p><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="viewList"> Ver Lista</label><label class="lab-role"><input type="checkbox" data-lab-perm="buildList"> Montar lista</label><label class="lab-role"><input type="checkbox" data-lab-perm="viewHistory"> Ver Histórico</label><label class="lab-role"><input type="checkbox" data-lab-perm="viewCatalog"> Ver Catálogo</label><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="editHistory"> Editar Histórico</label><label class="lab-role"><input type="checkbox" data-lab-perm="editCatalog"> Editar Catálogo</label><label class="lab-role"><input type="checkbox" data-lab-perm="afterWord"> Adicionar/trocar Após a Palavra</label><label class="lab-role"><input type="checkbox" data-lab-perm="closeService"> Encerrar/cancelar culto</label><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="showAfterWord"> Ver louvores Após a Palavra</label><label class="lab-role"><input type="checkbox" data-lab-perm="notifications"> Receber avisos</label><label class="lab-role"><input type="checkbox" data-lab-perm="share"> Compartilhar imagem</label><div id="labStatus" role="status" aria-live="polite">Selecione uma combinação.</div><button class="outline full" id="labExit">Sair da simulação</button></aside>
+</main><aside id="testingRoleLab"><h2>🧪 Permissões da conta</h2><p class="lab-hint">Simule autorizações independentes; não perfis. Nenhuma gravação no servidor.</p><section class="lab-presets" aria-label="Presets de permissões"><div class="lab-presets-title">⚡ Presets rápidos</div><div class="lab-preset-grid"><button type="button" class="lab-preset" data-lab-preset="instrument" aria-pressed="false">♫ Instrumentista</button><button type="button" class="lab-preset" data-lab-preset="projection" aria-pressed="false">▣ Projeção</button><button type="button" class="lab-preset" data-lab-preset="worker" aria-pressed="false">◉ Obreiro</button><button type="button" class="lab-preset" data-lab-preset="member" aria-pressed="false">♡ Membro</button></div></section><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="viewList"> Ver Lista</label><label class="lab-role"><input type="checkbox" data-lab-perm="buildList"> Montar lista</label><label class="lab-role"><input type="checkbox" data-lab-perm="viewHistory"> Ver Histórico</label><label class="lab-role"><input type="checkbox" data-lab-perm="viewCatalog"> Ver Catálogo</label><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="editHistory"> Editar Histórico</label><label class="lab-role"><input type="checkbox" data-lab-perm="editCatalog"> Editar Catálogo</label><label class="lab-role"><input type="checkbox" data-lab-perm="afterWord"> Adicionar/trocar Após a Palavra</label><label class="lab-role"><input type="checkbox" data-lab-perm="closeService"> Encerrar/cancelar culto</label><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="showAfterWord"> Ver louvores Após a Palavra</label><label class="lab-role"><input type="checkbox" data-lab-perm="notifications"> Receber avisos</label><label class="lab-role"><input type="checkbox" data-lab-perm="share"> Compartilhar imagem</label><div id="labStatus" role="status" aria-live="polite">Selecione uma combinação.</div><button class="outline full" id="labExit">Sair da simulação</button></aside>
 <script>
 (()=>{'use strict';
 // Amostra demonstrativa: conferir categoria e numeração antes de usar como catálogo oficial.
@@ -194,6 +194,20 @@ const $=id=>document.getElementById(id);
 const PROFILE_KEY='louvores_perfil_v1',PROJECTION_CACHE_KEY='louvores_projecao_historico_v1';
 let userProfile=null,projectionLoading=false,profileStarting=false;
 let testPerms=null;
+const LAB_PRESETS={
+ instrument:['viewList','buildList','viewHistory','viewCatalog','editHistory','editCatalog','afterWord','closeService','showAfterWord','notifications','share'],
+ projection:['viewList','viewHistory','viewCatalog','showAfterWord','notifications','share'],
+ worker:['viewList','viewHistory','viewCatalog','share'],
+ member:['viewHistory','viewCatalog']
+};
+function labMarkPreset(){
+ const choices=new Set([...document.querySelectorAll('[data-lab-perm]:checked')].map(e=>e.dataset.labPerm));
+ let active='';
+ if(isSimulating())for(const [name,permissions]of Object.entries(LAB_PRESETS)){
+  if(permissions.length===choices.size&&permissions.every(p=>choices.has(p))){active=name;break;}
+ }
+ document.querySelectorAll('[data-lab-preset]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.labPreset===active)));
+}
 function isSimulating(){return testPerms!==null}
 function hasPerm(k){return isSimulating()?testPerms.has(k):({viewList:userProfile!=='member',buildList:userProfile==='instrument',viewHistory:true,viewCatalog:true,editHistory:userProfile!=='member',editCatalog:userProfile!=='member',afterWord:userProfile==='instrument',closeService:userProfile==='instrument',showAfterWord:userProfile!=='worker',notifications:userProfile!=='member',share:true}[k]??false)}
 function isReadOnlyProfile(){return !hasPerm('editCatalog')}
@@ -227,7 +241,7 @@ function labApply(){
  if(!userProfile){userProfile='instrument';document.querySelector('.app').classList.remove('choosing-profile');$('profileChoice').classList.add('hidden');$('mainNav').classList.remove('hidden');}
  $('resetProfile').classList.add('hidden');
  $('labStatus').textContent=testPerms.size+' permissões ativas · Simulação sem gravação.';
- labRefresh();
+ labMarkPreset();labRefresh();
 }
 let projectionLastChecked=null,projectionSeenSignature=null,projectionNoticeTimer=null;
 let projectionServerUnavailable=false;
@@ -1511,7 +1525,12 @@ $('chooseProjection').onclick=()=>{askNotificationOnFirstListOpen();startProfile
 $('chooseWorker').onclick=()=>{askNotificationOnFirstListOpen();startProfile('worker')};
 $('chooseMember').onclick=()=>startProfile('member');
 document.querySelectorAll('[data-lab-perm]').forEach(e=>e.onchange=labApply);
-$('labExit').onclick=()=>{testPerms=null;document.querySelectorAll('[data-lab-perm]').forEach(e=>e.checked=false);$('labStatus').textContent='Perfil real restaurado.';const p=storedProfile();if(p)activateProfile(p);else showProfileChoice();};
+document.querySelectorAll('[data-lab-preset]').forEach(btn=>btn.onclick=()=>{
+ const selected=new Set(LAB_PRESETS[btn.dataset.labPreset]);
+ document.querySelectorAll('[data-lab-perm]').forEach(box=>box.checked=selected.has(box.dataset.labPerm));
+ labApply();
+});
+$('labExit').onclick=()=>{testPerms=null;document.querySelectorAll('[data-lab-perm]').forEach(e=>e.checked=false);labMarkPreset();$('labStatus').textContent='Perfil real restaurado.';const p=storedProfile();if(p)activateProfile(p);else showProfileChoice();};
 $('resetProfile').onclick=()=>{if(isSimulating())return;if(!confirm('Trocar perfil deste aparelho? Os registros não serão apagados.'))return;try{localStorage.removeItem(PROFILE_KEY)}catch{}showProfileChoice()};
 $('date').onchange=e=>{state.date=e.target.value||localISO(new Date());renderServiceOptions();persist();refreshLastDates();renderSlots();refreshEditMode()};
 $('date').onclick=e=>{if(typeof e.currentTarget.showPicker==='function'){try{e.currentTarget.showPicker()}catch{}}};
