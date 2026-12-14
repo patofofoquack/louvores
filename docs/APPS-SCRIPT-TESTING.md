@@ -267,3 +267,16 @@ Nesta faixa, confronto com `Coletânea - Edição 2027 Projeção Oficial.pptx` 
 - Scripts auxiliares desta execução, usados localmente: `/mnt/data/advance_revisor_376_450.py`, `/mnt/data/relatorio_revisor_376_450.json`; não presumir persistência desses caminhos na próxima sessão: baixar a versão canônica novamente e reler PPTX.
 
 **Próximo intervalo sugerido:** 451–525, na mesma ordem rigorosa: título do PPTX → parênteses/título secundário → associações sugeridas. Atenção para colisões em títulos genéricos e para não classificar tom/indicação de BIS como título secundário.
+
+
+## 14/12/2026 — Revisor Coletânea 2027, números 451–525 CONCLUÍDOS
+
+**Ordem solicitada pelo usuário para cada lote (default 75 números):** (1) comparar títulos no PPTX oficial e corrigir título; (2) passar tudo que aparece entre parênteses **no título** para `tituloAlternativo`, preservando o principal; (3) só depois recalcular **sugestões de associação** com catálogo anterior (Coletânea e Avulsos). Não confirmar associações automaticamente nem mudar letras/tom/BIS.
+
+**Resultado de 451–525:** 69 registros presentes, **49 títulos-base corrigidos**, 20 já correspondiam ao slide; **8 secundários separados** (460 VIVEREMOS PELA FÉ; 486 VENCENDO VEM JESUS!; 489 AUTOR DA MINHA FÉ; 495 OH! DIA ALEGRE!; 497 MARANATA; 498 Ó VENHA; 503 MARANATA, JESUS VEM!; 522 A BELA CIDADE); **50 conjuntos de sugestões numéricas atualizados**, com AVULSOS reavaliados. **6 entradas ausentes do Revisor** (451, 480, 504, 505, 506, 523); não criadas artificialmente. Nenhum registro do Revisor ficou sem título identificável no PPTX.
+
+**Cautela:** títulos como `O SENHOR É O MEU PASTOR` são genéricos, e existem variantes; título secundário evita misturar versões. As associações são **possibilidades que o usuário confirma**, não equivalências certificadas.
+
+**Controle:** 732 registros totais antes/depois, alterações `SOURCE` restritas a 49 números dentro de 451–525, campos `titulo`, `tituloAlternativo` e metadados de origem de título. Zero mudanças fora da faixa em SOURCE, sem alterações de letras, tons, BIS ou edições pessoais. `node --check` aprovado. Conferida cópia original contra SHA-256 do Drive antes de editar.
+
+**Publicado in-place no arquivo canônico do Drive** ID `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`, nome **fixo** `revisor_letras_coletanea_2027.html`. Importação temporária apagada depois. Não mudar nome/URL do arquivo. **Próximo lote: 526–600**, na mesma sequência e com mesma fonte PPTX `1kLhwAg1MPBUaPx4v86klmQhvFPOli8uC`. Para continuar, baixar HTML mais atual do Drive; não confiar no arquivo local desatualizado. Caminhos temporários usados: `/mnt/data/advance_revisor_451_525.py`, `/mnt/data/relatorio_revisor_451_525.json`.
