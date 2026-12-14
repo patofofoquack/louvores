@@ -132,6 +132,7 @@ function doGet(e) {
   try {
     loTestingGuard_();
     if (p.action === 'registro') return loJson(loRegStatus_(p.deviceId),p.callback);
+    if (p.action === 'admin_device_list') return loJson(loRegAdminDeviceList_(p.deviceId),p.callback);
     if (p.action === 'registros_admin') return loJson(loRegAdminList_(p.token),p.callback);
     if (p.action === 'historico') return loJson({sucesso:true,historico:consultarHistorico()},p.callback);
     if (p.action === 'catalogo_manual') return loJson({sucesso:true,mudancas:loCatalogRows()},p.callback);
@@ -201,7 +202,14 @@ function loRegRegister_(b){
  if(migracaoLegada)return loRegApprove_(id,role);
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
 }
-function loRegStatus_(id){return {sucesso:true,registro:loRegPublic_(loRegFind_(id))}}
+function loRegAdminDevice_(id){
+ const configured=PropertiesService.getScriptProperties().getProperty('LOUVORES_ADMIN_DEVICE_ID');
+ return !!configured&&id===configured;
+}
+function loRegAssertAdmin_(id){
+ if(!loRegAdminDevice_(loRegId_(id)))throw Error('Apenas o aparelho administrador pode alterar permissões.');
+}
+function loRegStatus_(id){return {sucesso:true,registro:loRegPublic_(loRegFind_(id)),admin:loRegAdminDevice_(id)}}
 function loRegUpdateIdentity_(b){
  const id=loRegId_(b.deviceId),r=loRegFind_(id);
  if(!r||r.status==='disabled')throw Error('Cadastro não disponível para edição.');
@@ -229,12 +237,23 @@ function loRegUnlock_(b){
  if(!expected||expected.length<12)throw Error('Senha de liberação não configurada.');
  if(String(b.senha||'')!==expected)throw Error('Senha incorreta.');
  const r=loRegFind_(b.deviceId);if(!r)throw Error('Registre o celular primeiro.');
+ if(r.status!=='pending')throw Error('A senha só libera o cadastro inicial; mudanças de perfil exigem aprovação do administrador.');
  return loRegApprove_(r.id,r.solicitado);
 }
 function loRegRequire_(id,permission){
  const r=loRegFind_(id);
  if(!r||r.status!=='active'||!loRegPerms_(r).includes(permission))throw Error('Aparelho sem permissão para esta ação.');
  return r;
+}
+function loRegAdminDeviceList_(id){
+ loRegAssertAdmin_(id);
+ return {sucesso:true,registros:loRegAll_().map(loRegPublic_)};
+}
+function loRegAdminDeviceUpdate_(b){
+ loRegAssertAdmin_(b.actorId);
+ const r=loRegFind_(b.targetId);if(!r)throw Error('Pessoa não cadastrada.');
+ // Só o administrador concede um perfil. O pedido vem da Minha área.
+ return loRegApprove_(r.id,b.perfil||r.solicitado,b.permissoes);
 }
 function loRegAdminPin_(pin){
  const expected=PropertiesService.getScriptProperties().getProperty('LOUVORES_ADMIN_PIN');
@@ -522,11 +541,12 @@ function doPost(e) {
     loTestingGuard_();
     const body=JSON.parse((e && e.parameter && e.parameter.payload) || (e && e.postData && e.postData.contents) || '{}');
     const act=String(body.action||'');
-    const actions=['registrar','atualizar_identidade','liberar_senha','admin_session','admin_approve','admin_disable','admin_transfer','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
+    const actions=['registrar','atualizar_identidade','admin_device_approve','liberar_senha','admin_session','admin_approve','admin_disable','admin_transfer','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
     if(!actions.includes(act))throw Error('Ação desconhecida.');
     lock=LockService.getScriptLock();lock.waitLock(20000);
     if(act==='registrar')return loJson(loRegRegister_(body));
     if(act==='atualizar_identidade')return loJson(loRegUpdateIdentity_(body));
+    if(act==='admin_device_approve')return loJson(loRegAdminDeviceUpdate_(body));
     if(act==='liberar_senha')return loJson(loRegUnlock_(body));
     if(act==='admin_session')return loJson(loRegAdminSession_(body));
     if(act.startsWith('admin_'))return loJson(loRegAdminAction_(body));
