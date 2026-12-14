@@ -16,6 +16,17 @@
 - O autor do repertório é gravado no culto ao salvar e permanece no Histórico.
 - Uma pessoa pode se registrar outra vez em outro aparelho; não há login por email ou recuperação automática.
 
+## Administração incorporada (Testing)
+
+- Na **Minha área** do aparelho administrador, visualizar todos os cadastros, com solicitações pendentes no topo.
+- Selecionar qualquer cadastro para definir perfil e marcar/desmarcar permissões individualmente.
+- Aprovar e salvar sem senha administrativa, com confirmação por reconsulta ao Google.
+- Desativar um cadastro (exceto o próprio administrador).
+- Transferir nome, perfil e permissões de um aparelho ativo para outro aparelho pendente; o aparelho anterior é desativado.
+- Não transferir o próprio aparelho administrador pela interface; a recuperação/transferência do administrador continua manual no Script Property `LOUVORES_ADMIN_DEVICE_ID`.
+- As operações de edição, desativação e transferência são implementadas no backend Testing e **ainda exigem instalação/publicação no Apps Script Testing**.
+- Testes isolados das operações de backend passaram; a interface ainda requer testes em navegador/celular.
+
 ## Minha área e aprovação de perfil (Testing)
 
 - Ícone de pessoa no cabeçalho abre **Minha área**, sem criar outra aba.
