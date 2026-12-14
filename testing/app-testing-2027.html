@@ -232,7 +232,7 @@ function labRenderUsers(){
   const name=document.createElement('strong');name.textContent=u.name;const count=document.createElement('small');count.textContent=u.permissions.length+' permissões';choose.append(name,count);
   choose.onclick=()=>labSelectUser(u.id);
   const edit=document.createElement('button');edit.type='button';edit.className='lab-icon';edit.textContent='✎';edit.title='Editar '+u.name;edit.setAttribute('aria-label','Editar '+u.name);edit.onclick=()=>labEditUser(u.id);
-  const del=document.createElement('button');del.type='button';del.className='lab-icon lab-trash';del.textContent='♲';del.title='Excluir '+u.name;del.setAttribute('aria-label','Excluir '+u.name);del.onclick=()=>labDeleteUser(u.id);
+  const del=document.createElement('button');del.type='button';del.className='lab-icon lab-trash';del.textContent='🗑';del.title='Excluir '+u.name;del.setAttribute('aria-label','Excluir '+u.name);del.onclick=()=>labDeleteUser(u.id);
   card.append(choose,edit,del);root.append(card);
  }
 }
