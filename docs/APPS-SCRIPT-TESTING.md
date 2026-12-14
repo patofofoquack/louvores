@@ -149,8 +149,10 @@ A pedido do usuário, a interface anterior de exceções/"Seguir perfil" foi sub
 - Modelo puro adicional `testing/permissoes-v4.mjs` e testes automatizados `testing/permissoes-v4.test.mjs`. Nada alterado no site oficial ou nas planilhas de produção.
 
 
-## 14/12/2026 — Simulador de liberação exclusivo do Testing
+## 14/12/2026 — Corrigido: simulador é requisito futuro do aplicativo Testing
 
-O HTML experimental `testing/painel-permissoes.html` (e a cópia canônica no Drive) ganhou o botão flutuante **🧪 Testar liberações**, abrindo uma janela de **prévia visual somente leitura**. O responsável escolhe um dos três perfis ou uma das pessoas fictícias e alterna **Depois da Palavra**. A prévia mostra as ações liberadas/bloqueadas e botões de demonstração; cliques não chamam Apps Script, não persistem dados nem executam alterações reais.
+O protótipo de simulação inserido por engano no **painel de permissões** foi **removido** do HTML Testing no Drive e de `testing/painel-permissoes.html`. Não faz parte do painel administrativo.
 
-A regra simulada aplica às ações de mutação e avisos o bloqueio da opção `acessoAposPalavra` quando marcada a situação pós-Palavra; consultas seguem a sua própria permissão. A prévia é deliberadamente separada da autorização real e não cria bypass: o backend Testing deve fazer sua própria verificação. **Este botão deve ser removido da interface final Stable**. 
+**Requisito adiado pelo responsável:** apenas quando houver **aplicativo Louvores Testing funcional**, adicionar nele (não no painel) um controle temporário para alternar perfis e simular liberações e bloqueios **navegando na interface real do aplicativo**, sem alterar permissões reais. Remover esse controle antes da versão Stable. **Não implementar agora.**
+
+**Estado para implantação:** ainda faltam projeto Apps Script Testing independente, planilha Testing separada e análise do backend atual. Não publicar um frontend que use endpoints/IDs da Stable. É possível trabalhar sozinho em testes offline, documentação e isolamento do frontend; para criar ou configurar o novo projeto Apps Script pode ser necessária ação/autorização do usuário.
