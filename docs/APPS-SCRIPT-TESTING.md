@@ -425,3 +425,18 @@ Problema identificado pelo usuário: o mecanismo de exclusividade do seletor tra
 ## 14/12/2026 — HTML Testing enviado ao Drive
 
 Arquivo privado separado: `app-testing-2027.html`, Drive ID `1YDmRwOne8MXtPBR0cvZ8BeDHC57EqI7P` (https://drive.google.com/file/d/1YDmRwOne8MXtPBR0cvZ8BeDHC57EqI7P/view). O upload foi verificado por leitura do Drive e os dois scripts inline passaram na verificação sintática. A exportação intermediária pelo Google Docs acrescentou quebras de linha em branco sem alterar a sintaxe, de modo que não é uma cópia byte a byte idêntica ao GitHub. O Apps Script Testing **ainda não serve esse HTML**; o `doGet` atual ainda responde JSON. Próxima intervenção: modificar somente o novo Apps Script para servir HTML pelo ID informado (sem alterar consultas `?action=historico`/`catalogo_manual`), reimplantar versão, testar no navegador autenticado. Não modificar Live.
+
+
+## 15/12/2026 — Revisor integrado à implantação Louvores Testing existente
+
+**Decisão do responsável:** não criar um terceiro projeto Apps Script. O Revisor será servido como uma rota adicional do projeto Apps Script **Louvores Testing** que já existe, mantendo Stable/Live separado.
+
+- Nova rota de interface: mesmo `/exec` de Testing, com `?app=revisor`. Sem parâmetro, o `doGet` continua servindo Louvores Testing; as rotas `?action=...` continuam iguais.
+- O HTML canônico permanece no Drive, ID `1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4`.
+- As revisões permanecem no JSON independente `revisoes-coletanea-2027-oficial.json`, na pasta do Revisor (ID `1jnhqtPLiX9Xk3sQ42Ai80hTrLi6lfhOJ`). Não usa a planilha de cultos, nem o JSON de catálogo do Louvores.
+- Adicionadas ao backend Testing as funções `getRevisions()`, `saveRevisions()` e `backupNow()`, expostas à interface pelo `google.script.run`. Usa o mesmo `loTestingGuard_()`, lock do projeto e propriedades de script com nomes próprios para o Revisor.
+- A validação de chave permite `0` para a contracapa CC, além dos números 1–827. Isso é importante porque o JSON agora contém o registro especial CC.
+- Backup GitHub do backend anterior: `testing/backup/Code-TESTING-COMPLETO-antes-do-revisor-2026-12-15.gs`.
+- Código consolidado preparado: `testing/Code-TESTING-COMPLETO-REVISOR.gs`; fonte principal atualizada: `testing/Code-TESTING-COMPLETO.gs`.
+
+**Estado de publicação:** código e testes estáticos preparados no GitHub Testing; **ainda não implantado no Apps Script da conta**. Para ativar, substituir o conteúdo do projeto Apps Script Louvores Testing pelo código consolidado e publicar uma **Nova versão na implantação Web App existente**. A URL base da implantação permanece a mesma; o Revisor usa o sufixo `?app=revisor`. Não criar novo projeto ou nova implantação. Depois testar primeiro abertura/leitura e uma gravação reversível no JSON do Revisor. Live/Stable permanece intocado.
