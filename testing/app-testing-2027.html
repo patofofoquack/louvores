@@ -1662,6 +1662,7 @@ function labApply(){
 }
 let projectionLastChecked=null,projectionSeenSignature=null,projectionNoticeTimer=null;
 let projectionServerUnavailable=false;
+let loHistorySnapshot=''; // Evita recalcular todo o catálogo se a nuvem retornar o mesmo histórico.
 const VIBRATION_ARM_KEY='louvores_lista_acompanhamento_v1';
 const NOTIFICATION_PROMPT_KEY='louvores_notificacao_solicitada_v1';
 function askNotificationOnFirstListOpen(){
@@ -2236,11 +2237,11 @@ function renderSlots(){
 function norm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[.,!?;:]+/g,' ').replace(/\s+/g,' ').trim()}
 function filtered(){const s=norm(state.search);return catalog.filter(m=>(state.cat==='Todos'||m.cat===state.cat)&&(!s||norm(m.id+' '+m.name).includes(s)))}
 let resultsShown=80;
-function updateCount(){const count=filtered().length;$('resultcount').textContent=`${count.toLocaleString('pt-BR')} ${count===1?'resultado':'resultados'}`}
+function updateCount(results){const count=(results||filtered()).length;$('resultcount').textContent=`${count.toLocaleString('pt-BR')} ${count===1?'resultado':'resultados'}`}
 function renderResults(show=true){
- const r=$('results');r.replaceChildren();updateCount();
- if(!show){r.classList.remove('show');return}
- const all=filtered();
+ const r=$('results');r.replaceChildren();
+ if(!show){r.classList.remove('show');updateCount();return}
+ const all=filtered();updateCount(all);
  all.slice(0,resultsShown).forEach(m=>{
   const b=document.createElement('button');b.className='result';b.type='button';
   const title=document.createElement('strong');const shown=songDisplay(m);title.textContent=loSongLabel(m);
@@ -2355,8 +2356,11 @@ async function loadHistory(){
  if(!navigator.onLine)throw new Error('Sem conexão');
  const result=await apiGet('historico');
  if(!result || !result.sucesso || !Array.isArray(result.historico))throw new Error('Histórico indisponível');
- const oldToday=state.page==='projection'?chronologicalDay(state.history,localISO(new Date())).at(-1):null;
- state.history=result.historico;state.historyReady=true;
+ const incomingSnapshot=JSON.stringify(result.historico);
+ const historyChanged=incomingSnapshot!==loHistorySnapshot;
+ const oldToday=historyChanged&&state.page==='projection'?chronologicalDay(state.history,localISO(new Date())).at(-1):null;
+ if(historyChanged){state.history=result.historico;loHistorySnapshot=incomingSnapshot;}
+ state.historyReady=true;
  projectionLastChecked=Date.now();
  projectionServerUnavailable=false;
  if(vibrationBaselinePending){
@@ -2381,9 +2385,13 @@ async function loadHistory(){
   }
   projectionSeenSignature=current;
  }
- try{localStorage.setItem(PROJECTION_CACHE_KEY,JSON.stringify({records:state.history}))}catch{}
- // Não carregar automaticamente um repertório antigo na aba Imagem.
- refreshLastDates();if(state.page==='history')renderHistory();if(state.page==='projection')renderProjection();
+ if(historyChanged){
+  try{localStorage.setItem(PROJECTION_CACHE_KEY,JSON.stringify({records:state.history}))}catch{}
+  // Só recalcular últimas execuções e recriar as listas quando o histórico realmente mudou.
+  refreshLastDates();
+  if(state.page==='history')renderHistory();
+ }
+ if(state.page==='projection')renderProjection();
  $('historynote').textContent='Histórico atualizado pelo Google Sheets.';
  return state.history;
 }
@@ -3191,8 +3199,12 @@ setInterval(()=>{
  loCheckAdminPending().catch(console.warn);
 },8000);
 setInterval(()=>{
- if(state.page!=='projection'||document.hidden)return;
- renderProjection();
+ if(state.page!=='projection'||document.hidden||loAreaIsOpen())return;
+ // O relógio do rodapé pode mudar sem reconstruir todo o repertório a cada 8 segundos.
+ if(!projectionLoading){
+  const status=timeSinceChecked();
+  $('projectionStatus').textContent=isSimulating()&&labMockList?'🧪 Lista fictícia · não registrada no histórico':!navigator.onLine?(status?status+' · Offline':'Offline · último histórico consultado'):(projectionServerUnavailable?'Sem resposta do Google'+(projectionLastChecked?' · '+status:' · tentando novamente'):status);
+ }
  if(navigator.onLine&&projectionToday())refreshProjection().catch(console.warn);
 },8000);
 setInterval(()=>{
