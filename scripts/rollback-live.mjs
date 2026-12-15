@@ -114,6 +114,7 @@ async function restore(c,state){
  const currentVersion=c.active.deploymentConfig.versionNumber;
  const originalDescription=c.active.deploymentConfig.description||'';
  let deploymentChanged=false;
+ let githubRestored=false;
  try{
   if(currentVersion!==state.originalVersion){
    await c.gs('/deployments/'+enc(LIVE_DEPLOYMENT_ID),{method:'PUT',
@@ -138,6 +139,7 @@ async function restore(c,state){
     tree:tree.sha,parents:[c.main.object.sha]
    }});
    await c.gh('/git/refs/heads/main',{method:'PATCH',body:{sha:commit.sha,force:false}});
+   githubRestored=true;
    console.log('PWA RESTAURADO em commit '+commit.sha.slice(0,8)+'.');
   }else console.log('PWA ja estava na versao anterior.');
   const verify=await c.gs('/deployments/'+enc(LIVE_DEPLOYMENT_ID));
@@ -146,7 +148,9 @@ async function restore(c,state){
   console.log('Se o navegador estiver exibindo cache antigo, recarregue a pagina/app apos sincronizar.');
  }catch(error){
   console.error('FALHA PARCIAL OU TOTAL NO ROLLBACK: '+error.message);
-  if(deploymentChanged){
+  // Se a parte GitHub ja foi restaurada, preservar o Apps Script restaurado
+  // para nao criar um estado misto mais perigoso durante uma falha de verificacao.
+  if(deploymentChanged&&!githubRestored){
    try{
     const now=await c.gs('/deployments/'+enc(LIVE_DEPLOYMENT_ID));
     if(now.deploymentConfig?.versionNumber===state.originalVersion){
