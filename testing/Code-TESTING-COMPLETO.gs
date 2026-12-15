@@ -250,6 +250,19 @@ function loRegNameAvailable_(nome,deviceId){
  if(name.length<2)return {sucesso:true,disponivel:false,motivo:'Informe pelo menos dois caracteres.'};
  return {sucesso:true,disponivel:!loRegNameConflict_(name,[id])};
 }
+/**
+ * Aviso opt-in via email ao administrador. Chega ao celular pelo app de e-mail,
+ * inclusive se o Louvores estiver fechado. Não interfere no registro se falhar.
+ * Configurar LOUV_TESTING_ADMIN_NOTIFY_EMAIL nas propriedades do Apps Script Testing.
+ */
+function loRegNotifyAdmin_(kind,nome,role){
+ const email=String(PropertiesService.getScriptProperties().getProperty('LOUV_TESTING_ADMIN_NOTIFY_EMAIL')||'').trim();
+ if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return;
+ const roles={instrument:'Instrumentista',projection:'Projetor',worker:'Obreiro',member:'Membro'};
+ const action=kind==='novo'?'Novo cadastro aguardando liberação':'Pedido de mudança de perfil';
+ const message='Louvores (Testing)\\n\\n'+action+'\\nPessoa: '+String(nome||'').slice(0,70)+'\\nPerfil: '+(roles[role]||role)+'\\n\\nAbra Minha área > Permissões pessoais para analisar o pedido.';
+ try{MailApp.sendEmail(email,'Louvores Testing — '+action,message)}catch(e){console.warn('Aviso por e-mail não enviado:',String(e))}
+}
 function loRegRegister_(b){
  const id=loRegId_(b.deviceId),nome=String(b.nome||'').trim().replace(/\s+/g,' ').slice(0,70),role=loRegRole_(b.perfil);
  if(nome.length<2)throw Error('Informe seu nome.');
@@ -268,6 +281,7 @@ function loRegRegister_(b){
   return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
  }
  loRegSheet_().appendRow([id,nome,role,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date()]);
+ if(!migracaoLegada)loRegNotifyAdmin_('novo',nome,role);
  if(migracaoLegada)return loRegApprove_(id,role);
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
 }
@@ -290,6 +304,7 @@ function loRegUpdateIdentity_(b){
  // o administrador pode ajustar permissões e perfil efetivo depois.
  loRegSheet_().getRange(r.row,2,1,2).setValues([[nome,solicitado]]);
  loRegSheet_().getRange(r.row,8).setValue(new Date());
+ if(r.status==='active'&&solicitado!==r.perfil&&solicitado!==r.solicitado)loRegNotifyAdmin_('perfil',nome,solicitado);
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
 }
 function loRegApprove_(id,role,perms,personalizadas){
