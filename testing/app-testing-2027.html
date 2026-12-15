@@ -528,7 +528,7 @@ try{
 
 // Somente celulares com dados anteriores migram com liberação automática.
 // Novos cadastros precisam de liberação inicial; mudanças de perfil, só admin.
-let loDeviceId='',loRemotePerms=null,loRegistration=null,loRegisterBusy=false,loIsAdmin=false;
+let loDeviceId='',loRemotePerms=null,loRegistration=null,loRegisterBusy=false,loIsAdmin=false,loLegacyMigrationPostAttempted=false;
 function loGetDeviceId(){
  try{
   let id=localStorage.getItem(LO_DEVICE_KEY);
@@ -1233,6 +1233,7 @@ function loMarkFakeAdminPendingRead(){
 }
 let loAdminPendingIds=[],loAdminPolling=false;
 function loPendingRecords(records){return (records||[]).filter(r=>r.status==='pending'||r.status==='active'&&r.solicitado!==r.perfil)}
+function loPendingKey(record){return record.id+'|'+record.status+'|'+record.solicitado+'|'+(record.solicitadoEm||'')}
 function loAdminReadIds(){try{const ids=JSON.parse(localStorage.getItem(LO_ADMIN_READ_IDS)||'[]');return Array.isArray(ids)?ids:[]}catch{return []}}
 function loAdminHasUnread(){return (loIsAdmin&&!isSimulating()&&loAdminPendingIds.some(id=>!loAdminReadIds().includes(id)))||loFakeAdminHasUnread()}
 function loMarkAdminPendingRead(){
@@ -1281,14 +1282,14 @@ function loSystemAdminNotice(records){
  }catch(e){console.warn('Notificação indisponível:',e)}
 }
 function loProcessAdminPending(records){
- const pending=loPendingRecords(records),current=pending.map(r=>r.id+'|'+r.status+'|'+r.solicitado);
+ const pending=loPendingRecords(records),current=pending.map(loPendingKey);
  loAdminPendingIds=current;
  // A leitura só é confirmada quando o usuário realmente abre Permissões pessoais.
  if(loAreaIsOpen()&&loCurrentAreaTab==='people')loMarkAdminPendingRead();
  if(loAdminNoticesEnabled()){
   let already=[];try{already=JSON.parse(localStorage.getItem(LO_ADMIN_NOTIFIED_IDS)||'[]')}catch{}
   if(!Array.isArray(already))already=[];
-  const fresh=pending.filter(r=>!already.includes(r.id+'|'+r.status+'|'+r.solicitado));
+  const fresh=pending.filter(r=>!already.includes(loPendingKey(r)));
   if(fresh.length)loSystemAdminNotice(fresh);
   try{localStorage.setItem(LO_ADMIN_NOTIFIED_IDS,JSON.stringify(current))}catch{}
  }
@@ -1370,9 +1371,11 @@ async function loSyncRegistration(create=false){
  try{
   let response=await apiGet('registro',{deviceId:loDeviceId});
   if(!response.sucesso)throw Error(response.erro||'Consulta do registro indisponível.');
-  if(create&&(!response.registro||(response.registro.status==='pending'&&response.registro.nome!==userName))){
-   // Permite concluir a primeira fase até para cadastros já pendentes.
-   // O servidor decide se o cadastro inicial ainda está aberto.
+  const legacyRetryNeeded=create&&loLegacyEligible&&!loLegacyMigrationPostAttempted&&
+   (!response.registro||response.registro.status==='pending'||response.registro.deviceBound===false);
+  if(create&&(!response.registro||(response.registro.status==='pending'&&response.registro.nome!==userName)||legacyRetryNeeded)){
+   // O backend tenta a migração uma vez nesta sessão; novos aparelhos nunca entram neste caminho.
+   if(loLegacyEligible)loLegacyMigrationPostAttempted=true;
    await loRegistrationPost({
     action:'registrar',deviceId:loDeviceId,nome:userName,
     perfil:response.registro?.solicitado||(loLegacyEligible?(loLegacyRole||userProfile):userProfile),migracaoLegada:loLegacyEligible
