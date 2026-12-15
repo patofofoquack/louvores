@@ -1958,7 +1958,13 @@ function refreshEditMode(){
 
 function ensureBlank(){if(!state.slots.some(x=>x===null))state.slots.push(null)}
 function validSlot(key){const m=byKey(key);return !!(m&&m.name)}
-function nextEmptyAfter(i){ensureBlank();let j=state.slots.findIndex((v,k)=>k>i&&!validSlot(v));if(j<0)j=state.slots.findIndex(v=>!validSlot(v));return j}
+function nextEmptyAfter(i){
+ // Ao escolher um louvor, avançar sempre para baixo: nunca retornar a uma lacuna anterior.
+ // Se não houver espaço livre após o atual, acrescentar um novo no fim.
+ let j=state.slots.findIndex((v,k)=>k>i&&!validSlot(v));
+ if(j<0){state.slots.push(null);j=state.slots.length-1;}
+ return j;
+}
 function toggleAfterWordSlot(i){
  if(!state.editing||!validSlot(state.slots[i]))return;
  const key=state.slots[i],m=byKey(key),shown=songDisplay(m),next=!(key&&typeof key==='object'&&key.aposPalavra);
