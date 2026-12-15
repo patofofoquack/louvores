@@ -520,6 +520,7 @@ function loSetAreaTab(tab){
  $('labAdminPanel').open=true;
  if(tab==='profiles'){loRenderMatrix();if(loIsAdmin&&!isSimulating())loFetchRolePresets().catch(e=>$('realDefaultStatus').textContent=e.message);}
  if(tab==='people'){
+  if(labAdminSimulated())loMarkFakeAdminPendingRead();
   if(loIsAdmin&&!isSimulating())loMarkAdminPendingRead();
   if(labAdminSimulated())labRenderAdminRequests();
   else if(loIsAdmin)loRenderAdminRequests().catch(console.warn);
@@ -565,7 +566,7 @@ function loMobileAddPerson(){
  if(loFakeNameExists(clean)){$('loMobileAddStatus').textContent='Já existe uma pessoa fictícia com esse nome.';return;}
  const id='fake-'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
  labUsers.push({id,name:clean,approvedRole:'member',requestedRole:'member',permissions:[...loPreset('member')]});
- labPersistUsers();labRenderUsers();labRenderAdminRequests();
+ labPersistUsers();labRenderUsers();labRenderAdminRequests();loUpdateAdminPendingUI();
  $('loMobileAddStatus').textContent=clean+' foi adicionado à simulação.';
 }
 function loCopyTestingDeviceId(){
@@ -638,7 +639,7 @@ async function loSaveMyArea(){
   const nome=$('myAreaName').value.trim().replace(/\s+/g,' ').slice(0,70),perfil=$('myAreaProfile').value;
   if(nome.length<2){$('myAreaStatus').textContent='Informe seu nome.';return;}
   if(loFakeNameExists(nome,u.id)){$('myAreaStatus').textContent='Esse nome já pertence a outra pessoa fictícia.';return;}
-  u.name=nome;u.requestedRole=perfil;labPersistUsers();labRenderUsers();loRefreshHeaderRole();
+  u.name=nome;u.requestedRole=perfil;labPersistUsers();labRenderUsers();loRefreshHeaderRole();loUpdateAdminPendingUI();
   $('myAreaStatus').textContent=perfil===u.approvedRole?'Dados atualizados na simulação.':'Mudança solicitada. Aguardando autorização do administrador (simulação).';
   return;
  }
@@ -795,7 +796,7 @@ function labAdminSaveUser(){
  if(!labAdminSimulated()||!u||u.id==='fake-admin')return;
  u.approvedRole=$('labAdminRole').value;u.requestedRole=u.approvedRole;
  u.permissions=[...$('labAdminPermissions').querySelectorAll('input:checked')].map(x=>x.value);
- labPersistUsers();labRenderUsers();labRenderAdminRequests();
+ labPersistUsers();labRenderUsers();labRenderAdminRequests();loUpdateAdminPendingUI();
  $('labAdminEditStatus').textContent='Perfil e permissões fictícias salvos neste navegador.';
 }
 function labRenderAdminRequests(){
@@ -811,7 +812,7 @@ function labRenderAdminRequests(){
   btn.textContent=btn.disabled?'Sem pedido':'Aprovar mudança';
   btn.onclick=()=>{
    u.approvedRole=u.requestedRole;u.permissions=[...loPreset(u.approvedRole)];
-   labPersistUsers();labRenderUsers();labRenderAdminRequests();
+   labPersistUsers();labRenderUsers();labRenderAdminRequests();loUpdateAdminPendingUI();
    $('myAreaStatus').textContent='Mudança de '+u.name+' aprovada na simulação. Nenhum registro real foi alterado.';
   };
   const edit=document.createElement('button');edit.type='button';edit.className='outline';edit.textContent='Permissões';edit.onclick=()=>labAdminEditUser(u.id);
@@ -987,10 +988,19 @@ function loRenderPersonCards(sim){
 const LO_ADMIN_NOTICES_PREF='louvores_testing_admin_notices_v1';
 const LO_ADMIN_NOTIFIED_IDS='louvores_testing_admin_notified_v1';
 const LO_ADMIN_READ_IDS='louvores_testing_admin_read_v1';
+const LO_FAKE_ADMIN_READ_IDS='louvores_testing_fake_admin_read_v1';
+function loFakePendingIds(){return labUsers.filter(u=>u.id!=='fake-admin'&&u.requestedRole!==u.approvedRole).map(u=>u.id+'|'+u.requestedRole)}
+function loFakeAdminReadIds(){try{const v=JSON.parse(localStorage.getItem(LO_FAKE_ADMIN_READ_IDS)||'[]');return Array.isArray(v)?v:[]}catch{return []}}
+function loFakeAdminHasUnread(){return labAdminSimulated()&&loFakePendingIds().some(id=>!loFakeAdminReadIds().includes(id))}
+function loMarkFakeAdminPendingRead(){
+ if(!labAdminSimulated())return;
+ try{localStorage.setItem(LO_FAKE_ADMIN_READ_IDS,JSON.stringify(loFakePendingIds()))}catch{}
+ loUpdateAdminPendingUI();
+}
 let loAdminPendingIds=[],loAdminPolling=false;
 function loPendingRecords(records){return (records||[]).filter(r=>r.status==='pending'||r.status==='active'&&r.solicitado!==r.perfil)}
 function loAdminReadIds(){try{const ids=JSON.parse(localStorage.getItem(LO_ADMIN_READ_IDS)||'[]');return Array.isArray(ids)?ids:[]}catch{return []}}
-function loAdminHasUnread(){return loIsAdmin&&!isSimulating()&&loAdminPendingIds.some(id=>!loAdminReadIds().includes(id))}
+function loAdminHasUnread(){return (loIsAdmin&&!isSimulating()&&loAdminPendingIds.some(id=>!loAdminReadIds().includes(id)))||loFakeAdminHasUnread()}
 function loMarkAdminPendingRead(){
  if(!loIsAdmin||isSimulating())return;
  try{localStorage.setItem(LO_ADMIN_READ_IDS,JSON.stringify(loAdminPendingIds))}catch{}
@@ -998,7 +1008,7 @@ function loMarkAdminPendingRead(){
 }
 function loAdminNoticesEnabled(){try{return localStorage.getItem(LO_ADMIN_NOTICES_PREF)==='1'}catch{return false}}
 function loUpdateAdminPendingUI(){
- const count=loIsAdmin&&!isSimulating()?loAdminPendingIds.length:0,unread=loAdminHasUnread(),badge=$('loAdminPendingBadge');
+ const count=labAdminSimulated()?loFakePendingIds().length:loIsAdmin&&!isSimulating()?loAdminPendingIds.length:0,unread=loAdminHasUnread(),badge=$('loAdminPendingBadge');
  // Azul é exclusivo de solicitações não lidas. Verde é estético, ao lado do status Online.
  badge.classList.toggle('hidden',!unread);
  badge.classList.toggle('lo-presence-unread',unread);
@@ -1208,7 +1218,7 @@ function labSelectUser(id){
  if(u.id!=='fake-admin')u.permissions=loFakeEffective(u);
  labSelectedUserId=id;labEditingUserId=null;
  $('labUserForm').classList.add('hidden');labFormMode=null;
- labSetPermissionBoxes(u.permissions);labApply();
+ labSetPermissionBoxes(u.permissions);labApply();loUpdateAdminPendingUI();
  $('labMockAuthor').value=u.name;
  $('labUserHint').textContent='Conta simulada: '+u.name+'. Altere as caixas abaixo para modificar as permissões desta conta.';
  if(!$('myArea').classList.contains('hidden'))loFillMyArea();
@@ -1226,7 +1236,7 @@ function labDeleteUser(id){
  const u=labUsers.find(x=>x.id===id);if(!u||!confirm('Excluir o perfil fictício '+u.name+'?'))return;
  labUsers=labUsers.filter(x=>x.id!==id);labPersistUsers();
  if(labSelectedUserId===id){labSelectedUserId=null;labEditingUserId=null;labFormMode=null;$('labUserForm').classList.add('hidden');$('labUserHint').textContent='Perfil fictício excluído. Escolha outro ou use os presets.';}
- labRenderUsers();
+ labRenderUsers();loUpdateAdminPendingUI();
 }
 
 function labSaveMock(){
@@ -1302,7 +1312,7 @@ function labApply(){
  $('labAdminArea').classList.toggle('hidden',!labAdminSimulated());
  if(labAdminSimulated()&&!$('myArea').classList.contains('hidden'))labRenderAdminRequests();
  $('save').textContent='Criar lista fictícia';
- loRefreshHeaderRole();
+ loRefreshHeaderRole();loUpdateAdminPendingUI();
  labMarkPreset();labRefresh();
 }
 let projectionLastChecked=null,projectionSeenSignature=null,projectionNoticeTimer=null;
