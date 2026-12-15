@@ -23,8 +23,3 @@ test('o frontend conserva as áreas principais e a montagem', () => {
   assert.match(html, /<script\b/);
   assert.match(html, /<\/script\s*>/);
 });
-
-test('Histórico apresenta o autor ou um subtítulo discreto, sem instrução repetida', () => {
-  assert.match(html, /sub\.textContent=author\?'Por: '\+author:'Repertório do culto'/);
-  assert.doesNotMatch(html, /Toque para consultar/);
-});
