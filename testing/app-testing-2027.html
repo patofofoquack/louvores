@@ -498,6 +498,7 @@ const PROFILE_KEY='louvores_perfil_v1',PROFILE_NAME_KEY='louvores_testing_nome_v
 const LO_DEVICE_KEY='louvores_testing_device_id_v1',LO_REG_CACHE_KEY='louvores_testing_registro_cache_v1';
 const LO_ADMIN_SESSION_KEY='louvores_testing_admin_session_v1';
 let loAdminToken='';try{loAdminToken=sessionStorage.getItem(LO_ADMIN_SESSION_KEY)||''}catch{}
+let loDeviceSecret='';
 // Congela a presença de dados anteriores antes de qualquer novo cadastro.
 const LO_LEGACY_MARKER='louvores_testing_migracao_legada_v1';
 let loLegacyEligible=false,loLegacyRole=null;
@@ -530,6 +531,16 @@ function loGetDeviceId(){
   }
   return id;
  }catch{return ''}
+}
+function loGetDeviceSecret(){
+ // Segredo privado e persistente do aparelho: nunca vai em URLs/JSONP.
+ let value=localStorage.getItem('louvores_testing_device_secret_v1');
+ if(!/^[a-f0-9]{64}$/i.test(value||'')){
+  if(!crypto?.getRandomValues)throw Error('Navegador sem gerador seguro de credenciais.');
+  value=[...crypto.getRandomValues(new Uint8Array(32))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  localStorage.setItem('louvores_testing_device_secret_v1',value);
+ }
+ return value;
 }
 function loApplyRegistration(reg){
  const prev=loRegistration;
@@ -1205,14 +1216,14 @@ async function loCheckAdminPending(){
 function loRenderRegistration(){
  const area=$('registrationBox');
  if(!area)return;
- area.classList.toggle('hidden',!userProfile||isSimulating()||loRegistration?.status==='active');
- if(loRegistration?.status==='active')$('loRegistrationSecret').open=false;
+ area.classList.toggle('hidden',!userProfile||isSimulating()||(loRegistration?.status==='active'&&loRegistration.deviceBound!==false));
+ if(loRegistration?.status==='active'&&loRegistration.deviceBound!==false)$('loRegistrationSecret').open=false;
  $('registrationUnlock').classList.toggle('hidden',loRegistration?.status==='disabled');
- $('registrationTitle').textContent=loRegistration?.status==='disabled'?'Registro desativado':loRegistration?'Cadastro aguardando liberação':'Preparando registro do celular';
- $('registrationDescription').textContent=loRegistration?.status==='disabled'?'Converse com o administrador para reativar o acesso.':loRegistration?'Perfil solicitado: '+({instrument:'Instrumentista',projection:'Projeção',worker:'Obreiro',member:'Membro'}[loRegistration.solicitado]||'Membro')+'. O acesso permanece como Membro até a liberação pessoal ou por senha.':'Conecte-se para cadastrar este aparelho. Enquanto isso, Histórico e Catálogo estão disponíveis.';
+ $('registrationTitle').textContent=loRegistration?.status==='disabled'?'Registro desativado':loRegistration?.status==='active'&&loRegistration.deviceBound===false?'Revalidar este aparelho':loRegistration?'Cadastro aguardando liberação':'Preparando registro do celular';
+ $('registrationDescription').textContent=loRegistration?.status==='disabled'?'Converse com o administrador para reativar o acesso.':loRegistration?.status==='active'&&loRegistration.deviceBound===false?'Este aparelho foi cadastrado antes da proteção individual. Use a senha da igreja uma vez para vincular uma credencial segura.':loRegistration?'Perfil solicitado: '+({instrument:'Instrumentista',projection:'Projeção',worker:'Obreiro',member:'Membro'}[loRegistration.solicitado]||'Membro')+'. O acesso permanece como Membro até a liberação pessoal ou por senha.':'Conecte-se para cadastrar este aparelho. Enquanto isso, Histórico e Catálogo estão disponíveis.';
 }
 async function loRegistrationPost(body){
- const payload=loAdminToken?{...body,adminToken:loAdminToken}:body;
+ const payload={...body,deviceSecret:loDeviceSecret,...(loAdminToken?{adminToken:loAdminToken}:{})};
  await fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({payload:JSON.stringify(payload)})});
 }
 async function loAdminLogin(where){
@@ -1300,8 +1311,8 @@ async function loUnlockRegistration(){
    return;
   }
  }
- if(loRegistration.status==='active'){status.textContent='Este cadastro já está liberado.';return;}
- if(loRegistration.status!=='pending'){status.textContent='Este cadastro não pode ser liberado por senha. Fale com o administrador.';return;}
+ if(loRegistration.status==='active'&&loRegistration.deviceBound!==false){status.textContent='Este cadastro já está liberado.';return;}
+ if(loRegistration.status!=='pending'&&!(loRegistration.status==='active'&&loRegistration.deviceBound===false)){status.textContent='Este cadastro não pode ser liberado por senha. Fale com o administrador.';return;}
  const pass=$('registrationPassword').value;
  if(!pass){status.textContent='Digite a senha de liberação.';return;}
  const attemptId=(typeof crypto.randomUUID==='function'?crypto.randomUUID().replace(/-/g,''):
@@ -1643,7 +1654,7 @@ function afterWordMatches(){
 async function postAfterWord(body,check){
  if(preventSimWrite())throw Error('Simulação visual');
  if(!navigator.onLine)throw Error('Conecte-se para atualizar a lista.');
- const encoded=new URLSearchParams({payload:JSON.stringify({...body,deviceId:loDeviceId})});
+ const encoded=new URLSearchParams({payload:JSON.stringify({...body,deviceId:loDeviceId,deviceSecret:loDeviceSecret})});
  try{await fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:encoded})}catch(e){console.warn('Verificando confirmação no histórico:',e)}
  for(let i=0;i<6;i++){
   try{
@@ -1725,7 +1736,7 @@ async function cancelService(){
  afterWordBusy=true;refreshAfterWordActions();
  try{
   const body={action:'cancelar_culto',cultoId:rec.id,versao:rec.versao};
-  const payload=new URLSearchParams({payload:JSON.stringify({...body,deviceId:loDeviceId})});
+  const payload=new URLSearchParams({payload:JSON.stringify({...body,deviceId:loDeviceId,deviceSecret:loDeviceSecret})});
   try{await fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:payload})}
   catch(e){console.warn('Conferindo cancelamento no Google:',e)}
   let removed=false;
@@ -2249,7 +2260,7 @@ function equalSongList(a,b){return a.length===b.length && a.every((m,i)=>String(
 async function sendWrite(payload){
  if(preventSimWrite())throw Error('Simulação visual');
  // Resposta de POST de outro domínio não é legível. Só confirmamos após uma nova consulta.
- const body=new URLSearchParams({payload:JSON.stringify({...payload,deviceId:loDeviceId})});
+ const body=new URLSearchParams({payload:JSON.stringify({...payload,deviceId:loDeviceId,deviceSecret:loDeviceSecret})});
  try{await fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body});}catch(e){console.warn('Confirmação direta indisponível; verificando o histórico.',e);}
  for(let i=0;i<6;i++){
   const history=await apiGet('historico').then(x=>x.historico||[]).catch(()=>[]);
@@ -2633,7 +2644,7 @@ async function deleteHistoryRecord(){
  const button=$('historyDelete');button.disabled=true;$('historyShareStatus').textContent='Excluindo e conferindo o Histórico...';
  try{
   const payload={action:'excluir_culto',deviceId:loDeviceId,cultoId:rec.id,versao:rec.versao};
-  await fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({payload:JSON.stringify({...payload,deviceId:loDeviceId})})});
+  await fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({payload:JSON.stringify({...payload,deviceId:loDeviceId,deviceSecret:loDeviceSecret})})});
   let confirmed=false;
   for(let attempt=0;attempt<6;attempt++){
    const result=await apiGet('historico');
@@ -2696,7 +2707,7 @@ async function catalogWrite(action,musica){
  if(!hasPerm('editCatalog'))throw Error('Sem permissão de edição do catálogo.');
  if(!navigator.onLine)throw Error('É necessário estar online para alterar o catálogo.');
  // Permissão de edição conferida no servidor por aparelho.
- const body=new URLSearchParams({payload:JSON.stringify({action,deviceId:loDeviceId,musica})});
+ const body=new URLSearchParams({payload:JSON.stringify({action,deviceId:loDeviceId,deviceSecret:loDeviceSecret,musica})});
  await fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body}).catch(()=>{});
  for(let i=0;i<6;i++){
   await new Promise(r=>setTimeout(r,550*(i+1)));
@@ -2975,7 +2986,7 @@ $('historyShare').onclick=()=>share();
 $('historyEdit').onclick=()=>{if(state.historySelection)editHistoryRecord(state.historySelection)};
 $('historyDelete').onclick=deleteHistoryRecord;
 $('historySongBack').onclick=closeHistorySong;$('historySongEdit').onclick=()=>{if(!historySelectedSong)return;const song=historySelectedSong;closeHistorySong();page('manage');openSongForm(song)};$('manageSongBack').onclick=closeManageSong;$('manageSongEdit').onclick=()=>{if(manageSelectedSong)openSongForm(manageSelectedSong)};$('historyBack').onclick=backToHistory;$('back').onclick=()=>{if(state.historySelection){state.historySelection=null;page('history')}else page('editor')};$('editFromPreview').onclick=()=>{if(state.historySelection)editHistoryRecord(state.historySelection)};restoreDraft();ensureBlank();loadCachedHistory();labLoadUsers();labRenderUsers();
-loDeviceId=loGetDeviceId();
+loDeviceId=loGetDeviceId();loDeviceSecret=loGetDeviceSecret();
 try{const cached=JSON.parse(localStorage.getItem(LO_REG_CACHE_KEY)||'null');if(cached?.id===loDeviceId&&cached.registro){loRegistration=cached.registro;loRemotePerms=new Set(cached.registro.status==='active'?cached.registro.permissoes:LAB_PRESETS.member)}}catch{}
 const savedProfile=storedProfile();userName=storedName();
 const effectiveStartProfile=loRegistration?.status==='active'?loRegistration.perfil:
