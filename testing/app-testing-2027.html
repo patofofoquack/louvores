@@ -200,7 +200,14 @@ html:not(.app-ready) .app{visibility:hidden}
 }
 .area-trigger{position:relative}
 .lo-presence-dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:#2cb56c;border:2px solid #fff;box-shadow:0 0 0 1px #228d5345;vertical-align:middle}
-.lo-connectivity-status{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.top h1{flex:none;white-space:nowrap}
+.area-top{min-width:0;flex:1;justify-content:flex-end}
+.lo-profile-identity{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;min-width:0;max-width:100%;line-height:1.25;overflow:hidden}
+.lo-profile-person{display:flex;align-items:center;justify-content:flex-end;gap:5px;min-width:0;max-width:100%}
+.lo-profile-name{display:block;min-width:0;max-width:100%;font-size:12px;font-weight:700;color:#354a61;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.lo-profile-role{display:block;font-size:10px;color:#8a96a4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@media(max-width:370px){.top h1{font-size:21px}.area-top{gap:6px}.lo-profile-name{font-size:11px}}
+
 #loConnectivityDot{width:10px;height:10px;border:1px solid #fff;box-shadow:0 0 0 1px #228d5345}
 #loAdminPendingBadge{position:absolute;right:-5px;top:-5px;width:12px;height:12px;transition:background .2s}
 .lo-presence-unread{background:#2589ef;box-shadow:0 0 0 2px #2589ef24}
@@ -219,7 +226,7 @@ html:not(.app-ready) .app{visibility:hidden}
 .lo-admin-notice-settings button{margin:7px 0;font-size:12px}
 </style>
 </head><body><main class="app">
-<header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="muted lo-connectivity-status" id="connectivity" aria-live="polite"><span id="loConnectivityDot" class="lo-presence-dot hidden" aria-hidden="true"></span><span id="loConnectivityText">Conectando...</span></span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área">♙<span id="loAdminPendingBadge" class="lo-presence-dot hidden" aria-hidden="true"></span></button></div></header>
+<header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="lo-profile-identity" id="connectivity" aria-live="polite"><span class="lo-profile-person"><span id="loConnectivityDot" class="lo-presence-dot hidden" aria-hidden="true"></span><strong id="loProfileName" class="lo-profile-name"></strong></span><span id="loConnectivityText" class="lo-profile-role">Conectando...</span></span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área">♙<span id="loAdminPendingBadge" class="lo-presence-dot hidden" aria-hidden="true"></span></button></div></header>
 <nav class="nav hidden" id="mainNav"><button data-page="projection">Lista</button><button data-page="editor">Montar</button><button data-page="history">Histórico</button><button data-page="manage">Louvores</button></nav>
 <div id="editionGlobal" class="edition-global hidden"><div class="edition-bar" aria-label="Seleção da edição da coletânea">
   <div class="edition-heading"><span class="edition-label">Edição da coletânea</span><span class="edition-testing" title="Ambiente de testes separado do aplicativo oficial">TESTING</span></div>
@@ -424,17 +431,20 @@ function songDisplay(m){
 const $=id=>document.getElementById(id);
 // O texto do cabeçalho identifica o perfil. A bolinha só indica conectividade.
 function loRefreshHeaderRole(){
- const label=$('loConnectivityText'),dot=$('loConnectivityDot');
- if(!label||!dot)return;
+ const label=$('loConnectivityText'),dot=$('loConnectivityDot'),nameEl=$('loProfileName');
+ if(!label||!dot||!nameEl)return;
  const sim=typeof isSimulating==='function'&&isSimulating();
  const person=sim&&typeof labActiveUser==='function'?labActiveUser():null;
  const role=sim?(person?.approvedRole||userProfile):userProfile;
- const labels={instrument:'Instrumentista',projection:'Projeção',worker:'Obreiro',member:'Membro'};
- const title=sim&&person?.id==='fake-admin'?'Administrador':labels[role]||'';
+ const roles={instrument:'Instrumentista',projection:'Projeção',worker:'Obreiro',member:'Membro'};
+ const profile=sim&&person?.id==='fake-admin'?'Administrador':roles[role]||'';
+ const name=(sim?(person?.name||userName||storedName()):(loRegistration?.nome||storedName()||userName||'')).trim();
  const connected=navigator.onLine;
- label.textContent=title?(connected?title:title+' · offline'):(connected?'':'Modo offline');
- dot.classList.toggle('hidden',!connected||!title);
- $('connectivity').title=title?(connected?'Perfil: '+title+' · conectado':'Perfil: '+title+' · modo offline'):'';
+ nameEl.textContent=name||'';
+ nameEl.title=name;
+ label.textContent=profile?(connected?profile:profile+' · offline'):(connected?'': 'Modo offline');
+ dot.classList.toggle('hidden',!connected||!name);
+ $('connectivity').title=(name?name+' · ':'')+(profile||'')+(connected?'':' · modo offline');
 }
 
 // Rascunho local vale somente no dia em que foi montado; edição do histórico não é persistida.
@@ -628,7 +638,7 @@ async function loSaveMyArea(){
   const nome=$('myAreaName').value.trim().replace(/\s+/g,' ').slice(0,70),perfil=$('myAreaProfile').value;
   if(nome.length<2){$('myAreaStatus').textContent='Informe seu nome.';return;}
   if(loFakeNameExists(nome,u.id)){$('myAreaStatus').textContent='Esse nome já pertence a outra pessoa fictícia.';return;}
-  u.name=nome;u.requestedRole=perfil;labPersistUsers();labRenderUsers();
+  u.name=nome;u.requestedRole=perfil;labPersistUsers();labRenderUsers();loRefreshHeaderRole();
   $('myAreaStatus').textContent=perfil===u.approvedRole?'Dados atualizados na simulação.':'Mudança solicitada. Aguardando autorização do administrador (simulação).';
   return;
  }
