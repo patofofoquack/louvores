@@ -62,11 +62,14 @@ function verificarTesting() {
 function abrirMigracaoLegadaTesting() {
   const id = loTestingGuard_();
   verificarTesting();
-  const until = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)
+  const now = new Date();
+  const cutoff = now.toISOString().replace(/\.\d{3}Z$/, 'Z');
+  const until = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000)
     .toISOString().replace(/\.\d{3}Z$/, 'Z');
-  PropertiesService.getScriptProperties()
-    .setProperty('LOUV_TESTING_LEGACY_MIGRATION_UNTIL', until);
-  return {ambiente:'TESTING', migracaoLegadaAtiva:true, ate:until, planilhaId:id};
+  const props = PropertiesService.getScriptProperties();
+  props.setProperty('LOUV_TESTING_LEGACY_MIGRATION_CUTOFF', cutoff);
+  props.setProperty('LOUV_TESTING_LEGACY_MIGRATION_UNTIL', until);
+  return {ambiente:'TESTING', migracaoLegadaAtiva:true, desde:cutoff, ate:until, planilhaId:id};
 }
 
 /** Prova real de escrita isolada: cria e remove uma aba temporária. */
@@ -336,7 +339,7 @@ function loRegRegister_(b){
  const until=props.getProperty('LOUV_TESTING_LEGACY_MIGRATION_UNTIL')||'';
  const untilMs=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(until)?Date.parse(until):NaN;
  const legacyWindow=Number.isFinite(untilMs)&&Date.now()<untilMs;
- const legacyCandidate=b.migracaoLegada===true;
+ const legacyCandidate=b.migracaoLegada===true||loRegLegacyRecord_(old);
  if(old){
   // Registros antigos sem credencial podem ser vinculados uma única vez,
   // somente quando o próprio navegador já foi identificado como legado.
@@ -448,9 +451,15 @@ function loAdminResume_(b){
   return {sucesso:false,estado:'recusado'};
  }
 }
+function loRegLegacyRecord_(record){
+ if(!record)return false;
+ const cutoff=Date.parse(PropertiesService.getScriptProperties().getProperty('LOUV_TESTING_LEGACY_MIGRATION_CUTOFF')||'');
+ const created=record.criadoEm instanceof Date?record.criadoEm.getTime():Date.parse(String(record.criadoEm||''));
+ return Number.isFinite(cutoff)&&Number.isFinite(created)&&created<cutoff;
+}
 function loRegStatus_(id,token){
  const record=loRegFind_(id);
- return {sucesso:true,registro:loRegPublic_(record),admin:loAdminSessionValid_(id,token)};
+ return {sucesso:true,registro:loRegPublic_(record),admin:loAdminSessionValid_(id,token),migracaoLegada:loRegLegacyRecord_(record)};
 }
 function loRegUpdateIdentity_(b){
  const id=loRegId_(b.deviceId),r=loRegDeviceAssert_(id,b.deviceSecret);
