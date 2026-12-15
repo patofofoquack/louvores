@@ -511,7 +511,7 @@ function loApplyRegistration(reg){
 }
 let loCurrentAreaTab='account';
 function loAdminAreaAvailable(){return labAdminSimulated()||(!isSimulating()&&loIsAdmin)}
-function loSetAreaTab(tab){
+function loSetAreaTab(tab,explicitRead=false){
  if(!['account','profiles','people'].includes(tab))return;
  if(tab!=='account'&&!loAdminAreaAvailable())tab='account';
  loCurrentAreaTab=tab;
@@ -527,8 +527,9 @@ function loSetAreaTab(tab){
  $('labAdminPanel').open=true;
  if(tab==='profiles'){loRenderMatrix();if(loIsAdmin&&!isSimulating())loFetchRolePresets().catch(e=>$('realDefaultStatus').textContent=e.message);}
  if(tab==='people'){
-  if(labAdminSimulated())loMarkFakeAdminPendingRead();
-  if(loIsAdmin&&!isSimulating())loMarkAdminPendingRead();
+  // Somente uma abertura intencional da aba marca os avisos como lidos.
+  if(explicitRead&&labAdminSimulated())loMarkFakeAdminPendingRead();
+  if(explicitRead&&loIsAdmin&&!isSimulating())loMarkAdminPendingRead();
   if(labAdminSimulated())labRenderAdminRequests();
   else if(loIsAdmin)loRenderAdminRequests().catch(console.warn);
  }
@@ -646,7 +647,11 @@ async function loSaveMyArea(){
   const nome=$('myAreaName').value.trim().replace(/\s+/g,' ').slice(0,70),perfil=$('myAreaProfile').value;
   if(nome.length<2){$('myAreaStatus').textContent='Informe seu nome.';return;}
   if(loFakeNameExists(nome,u.id)){$('myAreaStatus').textContent='Esse nome já pertence a outra pessoa fictícia.';return;}
-  u.name=nome;u.requestedRole=perfil;labPersistUsers();labRenderUsers();loRefreshHeaderRole();loUpdateAdminPendingUI();
+  u.name=nome;u.requestedRole=perfil;
+  // Cada novo envio é uma solicitação nova, mesmo se o perfil já foi pedido antes.
+  if(perfil!==u.approvedRole)u.requestSerial=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+  else delete u.requestSerial;
+  labPersistUsers();labRenderUsers();loRefreshHeaderRole();loUpdateAdminPendingUI();
   $('myAreaStatus').textContent=perfil===u.approvedRole?'Dados atualizados na simulação.':'Mudança solicitada. Aguardando autorização do administrador (simulação).';
   return;
  }
@@ -801,7 +806,7 @@ function labAdminEditUser(id){
 function labAdminSaveUser(){
  const u=labUsers.find(x=>x.id===labAdminEditingId);
  if(!labAdminSimulated()||!u||u.id==='fake-admin')return;
- u.approvedRole=$('labAdminRole').value;u.requestedRole=u.approvedRole;
+ u.approvedRole=$('labAdminRole').value;u.requestedRole=u.approvedRole;delete u.requestSerial;
  u.permissions=[...$('labAdminPermissions').querySelectorAll('input:checked')].map(x=>x.value);
  labPersistUsers();labRenderUsers();labRenderAdminRequests();loUpdateAdminPendingUI();
  $('labAdminEditStatus').textContent='Perfil e permissões fictícias salvos neste navegador.';
@@ -818,7 +823,7 @@ function labRenderAdminRequests(){
   btn.disabled=u.requestedRole===u.approvedRole;
   btn.textContent=btn.disabled?'Sem pedido':'Aprovar mudança';
   btn.onclick=()=>{
-   u.approvedRole=u.requestedRole;u.permissions=[...loPreset(u.approvedRole)];
+   u.approvedRole=u.requestedRole;u.permissions=[...loPreset(u.approvedRole)];delete u.requestSerial;
    labPersistUsers();labRenderUsers();labRenderAdminRequests();loUpdateAdminPendingUI();
    $('myAreaStatus').textContent='Mudança de '+u.name+' aprovada na simulação. Nenhum registro real foi alterado.';
   };
@@ -954,7 +959,7 @@ function loCreatePerson(person,sim){
     if(sim){
      const latest=labUsers.find(x=>x.id===person.id);
      if(!latest||latest.requestedRole!==requested)throw Error('A solicitação mudou. Confira novamente.');
-     latest.approvedRole=requested;latest.permissions=[...loPreset(requested)];latest.personalizadas=[];
+     latest.approvedRole=requested;latest.permissions=[...loPreset(requested)];latest.personalizadas=[];delete latest.requestSerial;
      labPersistUsers();labRenderUsers();labRenderAdminRequests();
      if(labSelectedUserId===latest.id){labSetPermissionBoxes(latest.permissions);labApply();}
      loUpdateAdminPendingUI();
@@ -1001,7 +1006,7 @@ function loCreatePerson(person,sim){
   save.disabled=true;msg.textContent='Salvando...';
   const nextRole=select.value,nextPerms=LAB_PERMISSION_KEYS.filter(k=>perms.has(k));
   try{
-   if(sim){person.approvedRole=nextRole;person.requestedRole=nextRole;person.permissions=nextPerms;person.personalizadas=[...customized];labPersistUsers();labRenderUsers();if(labSelectedUserId===person.id){labSetPermissionBoxes(nextPerms);labApply()}msg.textContent='Permissões fictícias salvas neste navegador.'}
+   if(sim){person.approvedRole=nextRole;person.requestedRole=nextRole;delete person.requestSerial;person.permissions=nextPerms;person.personalizadas=[...customized];labPersistUsers();labRenderUsers();if(labSelectedUserId===person.id){labSetPermissionBoxes(nextPerms);labApply()}msg.textContent='Permissões fictícias salvas neste navegador.'}
    else{
     if(!loIsAdmin||isSimulating())throw Error('Sem autorização administrativa.');
     await loRegistrationPost({action:'admin_device_approve',actorId:loDeviceId,targetId:person.id,perfil:nextRole,permissoes:nextPerms,personalizadas:[...customized]});
@@ -1043,7 +1048,7 @@ const LO_ADMIN_NOTICES_PREF='louvores_testing_admin_notices_v1';
 const LO_ADMIN_NOTIFIED_IDS='louvores_testing_admin_notified_v1';
 const LO_ADMIN_READ_IDS='louvores_testing_admin_read_v1';
 const LO_FAKE_ADMIN_READ_IDS='louvores_testing_fake_admin_read_v1';
-function loFakePendingIds(){return labUsers.filter(u=>u.id!=='fake-admin'&&u.requestedRole!==u.approvedRole).map(u=>u.id+'|'+u.requestedRole)}
+function loFakePendingIds(){return labUsers.filter(u=>u.id!=='fake-admin'&&u.requestedRole!==u.approvedRole).map(u=>u.id+'|'+u.requestedRole+'|'+(u.requestSerial||'legacy'))}
 function loFakeAdminReadIds(){try{const v=JSON.parse(localStorage.getItem(LO_FAKE_ADMIN_READ_IDS)||'[]');return Array.isArray(v)?v:[]}catch{return []}}
 function loFakeAdminHasUnread(){return labAdminSimulated()&&loFakePendingIds().some(id=>!loFakeAdminReadIds().includes(id))}
 function loMarkFakeAdminPendingRead(){
@@ -1096,7 +1101,7 @@ function loSystemAdminNotice(records){
  const body=n===1?(first.status==='pending'?first.nome+' pediu acesso ao Louvores.':first.nome+' solicitou mudança de perfil.'):(n+' novas solicitações de cadastro/perfil aguardam aprovação.');
  try{
   const notice=new Notification('Louvores — solicitação pendente',{body,tag:'louvores-admin-pending'});
-  notice.onclick=()=>{window.focus();if(!loAreaIsOpen())loAreaShow();loSetAreaTab('people');notice.close()};
+  notice.onclick=()=>{window.focus();if(!loAreaIsOpen())loAreaShow();loSetAreaTab('people',true);notice.close()};
  }catch(e){console.warn('Notificação indisponível:',e)}
 }
 function loProcessAdminPending(records){
@@ -1241,7 +1246,7 @@ let labUsers=[],labSelectedUserId=null,labEditingUserId=null,labFormMode=null;
 function labLoadUsers(){
  try{
   const arr=JSON.parse(localStorage.getItem(LAB_USERS_KEY)||'[]');
-  if(Array.isArray(arr))labUsers=arr.slice(0,40).filter(u=>u&&typeof u.id==='string'&&typeof u.name==='string'&&Array.isArray(u.permissions)).map(u=>({id:u.id.slice(0,90),name:u.name.slice(0,70),permissions:u.permissions.filter(x=>LAB_PERMISSION_KEYS.includes(x)),approvedRole:LAB_PRESETS[u.approvedRole]?u.approvedRole:'member',requestedRole:LAB_PRESETS[u.requestedRole]?u.requestedRole:(LAB_PRESETS[u.approvedRole]?u.approvedRole:'member'),personalizadas:Array.isArray(u.personalizadas)?u.personalizadas.filter(x=>LAB_PERMISSION_KEYS.includes(x)):undefined}));
+  if(Array.isArray(arr))labUsers=arr.slice(0,40).filter(u=>u&&typeof u.id==='string'&&typeof u.name==='string'&&Array.isArray(u.permissions)).map(u=>({id:u.id.slice(0,90),name:u.name.slice(0,70),permissions:u.permissions.filter(x=>LAB_PERMISSION_KEYS.includes(x)),approvedRole:LAB_PRESETS[u.approvedRole]?u.approvedRole:'member',requestedRole:LAB_PRESETS[u.requestedRole]?u.requestedRole:(LAB_PRESETS[u.approvedRole]?u.approvedRole:'member'),requestSerial:typeof u.requestSerial==='string'?u.requestSerial.slice(0,80):'',personalizadas:Array.isArray(u.personalizadas)?u.personalizadas.filter(x=>LAB_PERMISSION_KEYS.includes(x)):undefined}));
  }catch{labUsers=[]}
  if(!labUsers.some(u=>u.id==='fake-admin'))labUsers.unshift({id:'fake-admin',name:'Administrador (simulação)',permissions:[...LAB_PRESETS.instrument],approvedRole:'instrument',requestedRole:'instrument'});
  // Os quatro perfis automáticos da versão anterior são retirados.
@@ -2682,10 +2687,10 @@ $('loMobileAdminStart').onclick=loEnterMobileAdminPreview;
 $('loMobileAdminExit').onclick=loExitMobileAdminPreview;
 $('loMobileAddPerson').onclick=loMobileAddPerson;
 $('loCopyDeviceId').onclick=loCopyTestingDeviceId;
-$('loAdminGoPending').onclick=()=>loSetAreaTab('people');
+$('loAdminGoPending').onclick=()=>loSetAreaTab('people',true);
 $('loAdminEnableNotices').onclick=loEnableAdminNotices;
 $('realAdminRefresh').onclick=()=>loRenderAdminRequests().catch(console.warn);
-document.querySelectorAll('[data-lo-area-tab]').forEach(button=>button.onclick=()=>loSetAreaTab(button.dataset.loAreaTab));
+document.querySelectorAll('[data-lo-area-tab]').forEach(button=>button.onclick=()=>loSetAreaTab(button.dataset.loAreaTab,true));
 for(const prefix of ['real','fake']){
  $(prefix+'PrevRole').onclick=()=>loShiftMatrixRole(-1);
  $(prefix+'NextRole').onclick=()=>loShiftMatrixRole(1);
