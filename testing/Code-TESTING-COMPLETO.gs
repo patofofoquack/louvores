@@ -141,6 +141,7 @@ function doGet(e) {
   try {
     loTestingGuard_();
     if (p.action === 'registro') return loJson(loRegStatus_(p.deviceId),p.callback);
+    if (p.action === 'nome_disponivel') return loJson(loRegNameAvailable_(p.nome,p.deviceId),p.callback);
     if (p.action === 'admin_device_list') return loJson(loRegAdminDeviceList_(p.deviceId),p.callback);
     if (p.action === 'registros_admin') return loJson(loRegAdminList_(p.token),p.callback);
     if (p.action === 'historico') return loJson({sucesso:true,historico:consultarHistorico()},p.callback);
@@ -191,10 +192,29 @@ function loRegPerms_(r){
  return Array.isArray(arr)?[...new Set(arr.filter(x=>LO_REG_PERMS.includes(x)))]:[];
 }
 function loRegPublic_(r){return r?{id:r.id,nome:r.nome,solicitado:r.solicitado,perfil:r.status==='active'?r.perfil:'member',status:r.status,autorizado:r.status==='active',permissoes:loRegPerms_(r)}:null}
+/** Mesma identidade nominal independentemente de caixa, acentos e espaços. */
+function loRegNameKey_(value){
+ return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toLowerCase();
+}
+function loRegNameConflict_(nome,exceptIds){
+ const key=loRegNameKey_(nome);
+ const skipped=new Set(Array.isArray(exceptIds)?exceptIds:[exceptIds]);
+ return loRegAll_().some(r=>r.status!=='disabled'&&!skipped.has(r.id)&&loRegNameKey_(r.nome)===key);
+}
+function loRegAssertNameFree_(nome,exceptIds){
+ if(loRegNameConflict_(nome,exceptIds))throw Error('Esse nome já está em uso. Escolha um nome diferente.');
+}
+function loRegNameAvailable_(nome,deviceId){
+ const name=String(nome||'').trim().replace(/\s+/g,' ').slice(0,70);
+ const id=String(deviceId||'');
+ if(name.length<2)return {sucesso:true,disponivel:false,motivo:'Informe pelo menos dois caracteres.'};
+ return {sucesso:true,disponivel:!loRegNameConflict_(name,[id])};
+}
 function loRegRegister_(b){
  const id=loRegId_(b.deviceId),nome=String(b.nome||'').trim().replace(/\s+/g,' ').slice(0,70),role=loRegRole_(b.perfil);
  if(nome.length<2)throw Error('Informe seu nome.');
  const old=loRegFind_(id);
+ if(!old||old.status==='pending')loRegAssertNameFree_(nome,[id]);
  // Migração única: só aparelhos com dados anteriores à versão de cadastro
  // podem ser liberados sem aprovação. Novas entradas ficam pendentes.
  // A elegibilidade é congelada no navegador antes de gravar novos dados.
@@ -225,6 +245,7 @@ function loRegUpdateIdentity_(b){
  const nome=String(b.nome||'').trim().replace(/\s+/g,' ').slice(0,70);
  if(nome.length<2)throw Error('Informe um nome com pelo menos dois caracteres.');
  const solicitado=loRegRole_(b.perfil);
+ loRegAssertNameFree_(nome,[id]);
  // A escolha pessoal não aumenta nem remove privilégios concedidos;
  // o administrador pode ajustar permissões e perfil efetivo depois.
  loRegSheet_().getRange(r.row,2,1,2).setValues([[nome,solicitado]]);
@@ -281,6 +302,7 @@ function loRegAdminDeviceTransfer_(b){
  if(source.id===target.id)throw Error('Escolha aparelhos diferentes.');
  if(source.id===loRegId_(b.actorId)||target.id===loRegId_(b.actorId))throw Error('Transfira a administração manualmente pelo código.');
  if(target.status==='disabled')throw Error('O destino está desativado.');
+ loRegAssertNameFree_(source.nome,[source.id,target.id]);
  const result=loRegApprove_(target.id,source.perfil,loRegPerms_(source));
  loRegSheet_().getRange(target.row,2).setValue(source.nome);
  loRegSheet_().getRange(target.row,3).setValue(source.perfil);
