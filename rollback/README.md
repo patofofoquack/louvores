@@ -12,7 +12,7 @@
 | Backend Live implantado | Versão imutável pode ser reativada pelo Apps Script; **número ainda precisa ser capturado antes da migração** |
 | Estado local do rollback | Ainda não criado; depende da autenticação Google/GitHub e execução de `prepare` |
 
-A planilha Live original é `18-m8tmq9eFeDKZU6RMzvncwmywgN4qiihGCANOMPHec`. O script Live conhecido é `1gcfNPV2CkCYijeoxYZ1y4JE56142blZNYaQqEPF0OCiBIh0CFomvd390`. O endpoint Live atual conferido em `main/index.html` é `AKfycbz3zHDc2w_2ty5_KxnR4sLt7CyiIoRYl8_dfChsSJNcesUepkiJ8IGI88sJDv3ilU92`. **Esses identificadores precisam bater com a implantação real** antes de armar a reversão.
+**Conferência independente da cópia:** comparação da aba `Cultos` no original Live e no backup: **26 registros preenchidos em cada**, mesmo primeiro ID (`PRINT-2026-11-16-A`) e mesmo último ID (`r1d9ec5ed-5787-4d95-9444-89d620016ee7`). Isso valida os limites e a contagem, não uma comparação célula por célula das três abas.\n\nA planilha Live original é `18-m8tmq9eFeDKZU6RMzvncwmywgN4qiihGCANOMPHec`. O script Live conhecido é `1gcfNPV2CkCYijeoxYZ1y4JE56142blZNYaQqEPF0OCiBIh0CFomvd390`. O endpoint Live atual conferido em `main/index.html` é `AKfycbz3zHDc2w_2ty5_KxnR4sLt7CyiIoRYl8_dfChsSJNcesUepkiJ8IGI88sJDv3ilU92`. **Esses identificadores precisam bater com a implantação real** antes de armar a reversão.
 
 ## O que o processo faz
 
