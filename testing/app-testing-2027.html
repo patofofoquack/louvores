@@ -1371,8 +1371,8 @@ async function loSyncRegistration(create=false){
  try{
   let response=await apiGet('registro',{deviceId:loDeviceId});
   if(!response.sucesso)throw Error(response.erro||'Consulta do registro indisponível.');
-  const legacyRetryNeeded=create&&loLegacyEligible&&!loLegacyMigrationPostAttempted&&
-   (!response.registro||response.registro.status==='pending'||response.registro.deviceBound===false);
+  const legacyRetryNeeded=create&&response.migracaoLegada===true&&!loLegacyMigrationPostAttempted&&
+   !!response.registro&&(response.registro.status==='pending'||response.registro.deviceBound===false);
   if(create&&(!response.registro||(response.registro.status==='pending'&&response.registro.nome!==userName)||legacyRetryNeeded)){
    // O backend tenta a migração uma vez nesta sessão; novos aparelhos nunca entram neste caminho.
    if(loLegacyEligible)loLegacyMigrationPostAttempted=true;
