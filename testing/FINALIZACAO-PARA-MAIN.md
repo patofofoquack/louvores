@@ -2,6 +2,24 @@
 
 Atualizado em 14/12/2026. Ambiente de trabalho: **branch testing**, Apps Script **Testing**, planilha **Testing**. Nunca copiar o Code-TESTING-COMPLETO.gs diretamente para o projeto Live: o próprio código contém proteções e identificadores exclusivos do Testing.
 
+## Atualização de validação — 15/12/2026
+
+O histórico de 14–15/12 e o plano atualizado confirmam **testes reais já aprovados**, que não precisam ser repetidos por rotina: administrador em celular e computador, retomada automática da sessão no computador, cadastro pendente como Membro, aviso azul, aprovação para Obreiro, concessão de permissão individual, ocultação de aba ao revogar acesso, dependências de permissão e persistência após recarregar, além de interruptores que não revertem sozinhos. A exclusão definitiva também foi relatada como testada pelo usuário.
+
+**Última otimização de interface:** evitar recálculos do Histórico sem mudanças, reconstruções periódicas desnecessárias da Lista e filtragem duplicada da pesquisa. Ainda falta percepção prática de desempenho; isso não equivale a um benchmark concluído.
+
+**Proteção adicionada nesta rodada:** `testing/integridade-html.test.mjs`, incluído no workflow `testing-checks.yml`, examina o HTML real versionado e impede que um arquivo de Apps Script o substitua inadvertidamente. É verificação estática, não valida a cópia publicada no Drive e não testa a interface em execução.
+
+**Pendências para o próximo ciclo de testes**, sem tocar no Live:
+1. Confirmar responsividade após otimização no celular (ação local versus confirmação de rede).
+2. Testar conflito de alterações do mesmo culto em dois aparelhos e tratamento de versão divergente, sem sobrescrita silenciosa.
+3. Testar offline, reconexão e recuperação de envio recusado/indefinido sem reenvio duplicado; caso antigo da Alice não foi validado como recuperado.
+4. Conferir catálogo 2018/2027, excluídos, contracapa CC e preservação da fotografia dos históricos.
+5. Inspecionar a prévia da limpeza anual e backup antes de ativar; validar notificações nativas sem prometer push com app fechado.
+6. Retirar definitivamente componentes fictícios do artefato final, comparar Testing com Live, preparar backup e PR.
+
+**Regra de publicação:** nada na `main` ou no Live sem autorização explícita. Atualizações no GitHub Testing não significam implantação no Apps Script/Drive.
+
 ## Estado desta rodada
 
 - [x] Cabeçalho apresenta perfil autorizado, não solicitado; solicitação mantém o perfil anterior.
