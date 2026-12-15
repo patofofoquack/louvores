@@ -26,6 +26,21 @@ Foi criada a branch **`release-live-2027`**, baseada diretamente no último comm
 
 Criado também o **[PR #1 em modo rascunho](https://github.com/patofofoquack/louvores/pull/1)** com exatamente esse commit e esses três arquivos, para revisão sem atualização do site.\n\n**A branch `main` não foi alterada.** Depois de confirmar a implantação do backend Live e os requisitos de cadastro administrativo, a promoção deste commit pode ser feita por atualização `fast-forward` do ref `main`, desde que o `main` continue no commit-base esperado. Não confundir branch pronta com site público atualizado.
 
+## Código Live recebido — implantação versão 13
+
+Em 15/12/2026, o responsável informou que a **implantação Live atual é a versão 13** e forneceu a cópia de seu `Code.gs` (323 linhas; recebido como anexo na conversa). **Ainda não foi comprovado pelo endpoint/API que v13 é a versão associada à implantação Live existente**; confirmar no painel antes de publicar. Preservar a versão 13 como alvo inicial de rollback.
+
+A leitura do código enviado revela diferenças funcionais importantes em relação ao backend Live preparado:
+- V13 usa `SpreadsheetApp.getActiveSpreadsheet()` nas rotas de planilha. A versão preparada usa `SpreadsheetApp.openById(...)` com guarda estrita do ID e do script Live; o script Live pode ser vinculado à planilha, portanto confirmar o contexto da implantação.
+- V13 não tem sistema de cadastros individuais, aprovação de aparelhos e permissões por perfil. A versão preparada introduz `Registros`, propriedades administrativas e novo protocolo de chamadas; **precisa de provisionamento de propriedades e teste com contas reais**.
+- O cabeçalho da aba `Cultos` na v13 abrange nove colunas; a versão preparada utiliza também `catalogo_edicao` e `montado_por`. A função de garantia de cabeçalhos só preenche colunas vazias; dados existentes não devem ser sobrescritos.
+- V13 permite limpeza anual por `instalarLimpezaAnual()`; a versão preparada bloqueia sua execução. **Checar gatilhos preexistentes do projeto Live** antes de migrar: gatilhos configurados anteriormente não são removidos pela troca do arquivo.
+- A v13 usa `LOUVORES_PIN` para ações específicas, enquanto a nova versão exige cadastro e autorização pessoal conforme o perfil. Verificar continuidade de salvos antigos e autorização de novos dispositivos.
+- O código v13 responde `historico` e `catalogo_manual` no GET; as duas rotas foram mantidas na versão preparada.
+- A versão 13 tem 323 linhas e integra o repertório/edição do catálogo, o após a Palavra, encerramento/cancelamento e checagem de versão do culto.
+
+**Status da análise:** anexo fornecido e diferenças principais identificadas; ainda não foi aplicado ao Live. Antes de atualizar o script, registrar o número **13** no painel de implantações e confirmar que o ID mostrado é o endpoint Live. A cópia recebida deve ser guardada como backup antes de qualquer substituição.
+
 ## Pré-publicação obrigatória (curta)
 
 1. **Backup já criado:** [planilha Live de 15/12/2026](https://docs.google.com/spreadsheets/d/1KHmhttDrfrIV-hiylPqEf_h3D7VRpTQ7ukIm32e4tm8/edit). Contagem/primeiro e último ID da aba Cultos conferidos (26 registros). A versão original do site está no commit `5853f506539be4bfe49fcd973faab4b4d7c4f932` da main.
