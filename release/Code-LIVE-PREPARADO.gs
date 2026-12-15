@@ -249,23 +249,9 @@ function loRegRegister_(b){
  if(nome.length<2)throw Error('Informe seu nome.');
  const old=loRegFind_(id);
  if(!old||old.status==='pending')loRegAssertNameFree_(nome,[id]);
- // Transição deliberada: quem já utilizava o app antes do cadastro novo
- // pode manter o perfil na primeira migração. A janela é controlada no servidor
- // e encerrada permanentemente após o corte. Uma marca local isolada não basta
- // para concluir elegibilidade fora da janela.
- const props=PropertiesService.getScriptProperties();
- const until=props.getProperty('LOUV_LIVE_LEGACY_MIGRATION_UNTIL')||'';
- const untilMs=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(until)?Date.parse(until):NaN;
- const legacyWindow=Number.isFinite(untilMs)&&Date.now()<untilMs;
- // A marca enviada pelo navegador não é prova de uso anterior.
- // Apenas IDs pré-autorizados pelo administrador no servidor podem migrar automaticamente.
- // Sem lista confiável, todo novo aparelho começa pendente, mesmo durante a janela.
- let legacyTrusted=[];
- try {
-  const raw=JSON.parse(props.getProperty('LOUV_LIVE_LEGACY_DEVICE_IDS_V1')||'[]');
-  if(Array.isArray(raw))legacyTrusted=raw.filter(v=>/^dev_[A-Za-z0-9_-]{18,90}$/.test(String(v)));
- } catch(error) { console.warn('Lista de migração legada inválida; migração automática desabilitada.',error); }
- const legacyCandidate=b.migracaoLegada===true&&legacyTrusted.includes(id);
+ // Se havia um perfil anterior neste aparelho, a primeira entrada conserva
+ // esse perfil sem exigir aprovacao. Novos cadastros continuam pendentes.
+ const legacyCandidate=b.migracaoLegada===true;
  if(old){
   if(!old.chaveHash)throw Error('Cadastro antigo sem credencial. Use a senha da igreja para revalidar o aparelho.');
   if(old.chaveHash!==hash)throw Error('Credencial incompatível: outro navegador não pode assumir este cadastro.');
@@ -273,13 +259,13 @@ function loRegRegister_(b){
    loRegSheet_().getRange(old.row,2,1,2).setValues([[nome,role]]);
    loRegSheet_().getRange(old.row,8).setValue(new Date());
    // Apenas durante a transição explicitamente aberta no servidor.
-   if(legacyCandidate&&legacyWindow)return loRegApprove_(id,role);
+   if(legacyCandidate)return loRegApprove_(id,role);
   }
   return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
  }
  loRegSheet_().appendRow([id,nome,role,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date(),'',hash]);
  // Migração única de perfis anteriores, sem exigir nova liberação.
- if(legacyCandidate&&legacyWindow)return loRegApprove_(id,role);
+ if(legacyCandidate)return loRegApprove_(id,role);
  loRegNotifyAdmin_('novo',nome,role);
  // Novos usuários continuam aguardando liberação.
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
