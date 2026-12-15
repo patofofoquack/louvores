@@ -140,11 +140,12 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   try {
     loTestingGuard_();
-    if (p.action === 'registro') return loJson(loRegStatus_(p.deviceId),p.callback);
+    if (p.action === 'registro') return loJson(loRegStatus_(p.deviceId,p.adminToken),p.callback);
+    if (p.action === 'admin_login_result') return loJson(loAdminLoginResult_(p.deviceId,p.attemptId),p.callback);
     if (p.action === 'resultado_senha') return loJson(loRegUnlockResult_(p.deviceId,p.attemptId),p.callback);
     if (p.action === 'padroes_perfis') return loJson(loRegDefaultsPublic_(),p.callback);
     if (p.action === 'nome_disponivel') return loJson(loRegNameAvailable_(p.nome,p.deviceId),p.callback);
-    if (p.action === 'admin_device_list') return loJson(loRegAdminDeviceList_(p.deviceId),p.callback);
+    if (p.action === 'admin_device_list') return loJson(loRegAdminDeviceList_(p.deviceId,p.adminToken),p.callback);
     if (p.action === 'historico') return loJson({sucesso:true,historico:consultarHistorico()},p.callback);
     if (p.action === 'catalogo_manual') return loJson({sucesso:true,mudancas:loCatalogRows()},p.callback);
     // Somente a rota sem ?action exibe a interface Testing; as APIs continuam JSON/JSONP.
@@ -183,7 +184,7 @@ function loRegDefaults_(){
 }
 function loRegDefaultsPublic_(){return {sucesso:true,padroes:loRegDefaults_()};}
 function loRegUpdateDefaults_(b){
- loRegAssertAdmin_(b.actorId);
+ loRegAssertAdmin_(b.actorId,b.adminToken);
  const next=b.padroes,old=loRegDefaults_();
  if(!next||typeof next!=='object'||Array.isArray(next))throw Error('Padrões inválidos.');
  for(const role of Object.keys(LO_REG_ROLES)){
@@ -240,6 +241,8 @@ function loRegNameKey_(value){
 function loRegNameConflict_(nome,exceptIds){
  const key=loRegNameKey_(nome);
  const skipped=new Set(Array.isArray(exceptIds)?exceptIds:[exceptIds]);
+ // Os aparelhos administrativos usam a mesma identidade nominal.
+ if([...skipped].some(id=>loRegAdminDevice_(id)))loAdminDevices_().forEach(id=>skipped.add(id));
  return loRegAll_().some(r=>r.status!=='disabled'&&!skipped.has(r.id)&&loRegNameKey_(r.nome)===key);
 }
 function loRegAssertNameFree_(nome,exceptIds){
@@ -272,28 +275,85 @@ function loRegRegister_(b){
  // Migração única: só aparelhos com dados anteriores à versão de cadastro
  // podem ser liberados sem aprovação. Novas entradas ficam pendentes.
  // A elegibilidade é congelada no navegador antes de gravar novos dados.
- const migracaoLegada=b.migracaoLegada===true;
+ // Flag de migração enviada pelo cliente nunca é prova de autorização.
+ const migracaoLegada=false;
  if(old){
   if(old.status==='pending'){
    loRegSheet_().getRange(old.row,2,1,2).setValues([[nome,role]]);
    loRegSheet_().getRange(old.row,8).setValue(new Date());
-   if(migracaoLegada)return loRegApprove_(id,role);
+   // A elegibilidade informada pelo navegador não concede permissões.
   }
   return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
  }
  loRegSheet_().appendRow([id,nome,role,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date()]);
  if(!migracaoLegada)loRegNotifyAdmin_('novo',nome,role);
- if(migracaoLegada)return loRegApprove_(id,role);
+ // Apenas administração autenticada ou senha válida libera o cadastro.
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
 }
-function loRegAdminDevice_(id){
- const configured=PropertiesService.getScriptProperties().getProperty('LOUVORES_ADMIN_DEVICE_ID');
- return !!configured&&id===configured;
+// Conta administrativa única com até dois aparelhos autorizados.
+// Uma senha forte configura os aparelhos; as ações exigem uma sessão curta,
+// jamais bastando conhecer o ID público de um aparelho.
+const LO_ADMIN_DEVICES_PROP='LOUV_TESTING_ADMIN_DEVICES_V1';
+const LO_ADMIN_SECRET_PROP='LOUV_TESTING_ADMIN_SECRET';
+function loAdminDevices_(){
+ let v=[];try{v=JSON.parse(PropertiesService.getScriptProperties().getProperty(LO_ADMIN_DEVICES_PROP)||'[]')}catch{}
+ return Array.isArray(v)?v.filter(x=>/^dev_[A-Za-z0-9_-]{18,90}$/.test(x)).slice(0,2):[];
 }
-function loRegAssertAdmin_(id){
- if(!loRegAdminDevice_(loRegId_(id)))throw Error('Apenas o aparelho administrador pode alterar permissões.');
+function loRegAdminDevice_(id){return loAdminDevices_().includes(String(id||''))}
+function loAdminCacheKey_(prefix,id,value){
+ const digest=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,prefix+'|'+id+'|'+value);
+ return 'lo_adm_'+Utilities.base64EncodeWebSafe(digest).replace(/=+$/,'');
 }
-function loRegStatus_(id){return {sucesso:true,registro:loRegPublic_(loRegFind_(id)),admin:loRegAdminDevice_(id)}}
+function loAdminSessionValid_(id,token){
+ if(!loRegAdminDevice_(id)||!(/^[a-f0-9-]{65,160}$/i).test(String(token||'')))return false;
+ return CacheService.getScriptCache().get(loAdminCacheKey_('session',id,token))==='authorized';
+}
+function loRegAssertAdmin_(id,token){
+ id=loRegId_(id);
+ if(!loAdminSessionValid_(id,token))throw Error('Sessão administrativa inválida ou expirada. Entre novamente na Minha área.');
+}
+function loAdminLoginResult_(deviceId,attemptId){
+ const id=loRegId_(deviceId),key=loRegUnlockKey_(id,attemptId),saved=CacheService.getScriptCache().get('admin_'+key);
+ return saved?JSON.parse(saved):{sucesso:true,estado:'processando'};
+}
+function loAdminLogin_(b){
+ const id=loRegId_(b.deviceId),attemptId=String(b.attemptId||'');
+ const key='admin_'+loRegUnlockKey_(id,attemptId);
+ try{
+  const props=PropertiesService.getScriptProperties();
+  const secret=props.getProperty(LO_ADMIN_SECRET_PROP);
+  if(!secret||secret.length<20)throw Error('Senha administrativa ainda não configurada no Apps Script Testing (mínimo 20 caracteres).');
+  if(String(b.senha||'')!==secret)throw Error('Senha administrativa incorreta.');
+  const devices=loAdminDevices_();
+  if(!devices.includes(id)){
+   if(devices.length>=2)throw Error('Já existem dois aparelhos administrativos. Revogue um no Apps Script Testing antes de adicionar outro.');
+   devices.push(id);
+   props.setProperty(LO_ADMIN_DEVICES_PROP,JSON.stringify(devices));
+  }
+  const first=loRegFind_(devices[0]);
+  const name=String(props.getProperty('LOUV_TESTING_ADMIN_NAME')||first?.nome||'Administrador').trim().replace(/\\s+/g,' ').slice(0,70);
+  let r=loRegFind_(id);
+  if(!r){
+   loRegSheet_().appendRow([id,name,'instrument','member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date()]);
+  }else{
+   loRegSheet_().getRange(r.row,2,1,2).setValues([[name,'instrument']]);
+   if(r.status==='disabled')loRegSheet_().getRange(r.row,6).setValue('pending');
+  }
+  loRegApprove_(id,'instrument');
+  const token=Utilities.getUuid()+'-'+Utilities.getUuid();
+  CacheService.getScriptCache().put(loAdminCacheKey_('session',id,token),'authorized',21600);
+  const answer={sucesso:true,estado:'aprovado',adminToken:token,nome:name,aparelhos:devices.length};
+  CacheService.getScriptCache().put(key,JSON.stringify(answer),180);
+  return {sucesso:true,estado:'aprovado'};
+ }catch(error){
+  CacheService.getScriptCache().put(key,JSON.stringify({sucesso:false,estado:'recusado',erro:String(error.message||error)}),180);
+  return {sucesso:false,estado:'recusado'};
+ }
+}
+function loRegStatus_(id,token){
+ const record=loRegFind_(id);
+ return {sucesso:true,registro:loRegPublic_(record),admin:loAdminSessionValid_(id,token)};
+}
 function loRegUpdateIdentity_(b){
  const id=loRegId_(b.deviceId),r=loRegFind_(id);
  if(!r||r.status==='disabled')throw Error('Cadastro não disponível para edição.');
@@ -365,18 +425,20 @@ function loRegRequire_(id,permission){
  if(!r||r.status!=='active'||!loRegPerms_(r).includes(permission))throw Error('Aparelho sem permissão para esta ação.');
  return r;
 }
-function loRegAdminDeviceList_(id){
- loRegAssertAdmin_(id);
- return {sucesso:true,registros:loRegAll_().map(loRegPublic_)};
+function loRegAdminDeviceList_(id,token){
+ loRegAssertAdmin_(id,token);
+ const devices=loAdminDevices_();
+ // Ambos são uma só pessoa; o painel lista a conta administrativa uma vez.
+ return {sucesso:true,registros:loRegAll_().filter(r=>!devices.slice(1).includes(r.id)).map(loRegPublic_)};
 }
 function loRegAdminDeviceUpdate_(b){
- loRegAssertAdmin_(b.actorId);
+ loRegAssertAdmin_(b.actorId,b.adminToken);
  const r=loRegFind_(b.targetId);if(!r)throw Error('Pessoa não cadastrada.');
  // Só o administrador concede um perfil. O pedido vem da Minha área.
  return loRegApprove_(r.id,b.perfil||r.solicitado,b.permissoes,b.personalizadas);
 }
 function loRegAdminDeviceDisable_(b){
- loRegAssertAdmin_(b.actorId);
+ loRegAssertAdmin_(b.actorId,b.adminToken);
  const r=loRegFind_(b.targetId);
  if(!r)throw Error('Cadastro não encontrado.');
  if(r.id===loRegId_(b.actorId))throw Error('Não é possível desativar o próprio aparelho administrador.');
@@ -386,7 +448,7 @@ function loRegAdminDeviceDisable_(b){
  return {sucesso:true};
 }
 function loRegAdminDeviceTransfer_(b){
- loRegAssertAdmin_(b.actorId);
+ loRegAssertAdmin_(b.actorId,b.adminToken);
  const source=loRegFind_(b.sourceId),target=loRegFind_(b.targetId);
  if(!source||source.status!=='active'||!target)throw Error('Cadastro de origem ou destino inválido.');
  if(source.id===target.id)throw Error('Escolha aparelhos diferentes.');
@@ -649,9 +711,10 @@ function doPost(e) {
     loTestingGuard_();
     const body=JSON.parse((e && e.parameter && e.parameter.payload) || (e && e.postData && e.postData.contents) || '{}');
     const act=String(body.action||'');
-    const actions=['registrar','atualizar_identidade','admin_device_defaults','admin_device_approve','admin_device_disable','admin_device_transfer','liberar_senha','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
+    const actions=['admin_login','registrar','atualizar_identidade','admin_device_defaults','admin_device_approve','admin_device_disable','admin_device_transfer','liberar_senha','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
     if(!actions.includes(act))throw Error('Ação desconhecida.');
     lock=LockService.getScriptLock();lock.waitLock(20000);
+    if(act==='admin_login')return loJson(loAdminLogin_(body));
     if(act==='registrar')return loJson(loRegRegister_(body));
     if(act==='atualizar_identidade')return loJson(loRegUpdateIdentity_(body));
     if(act==='admin_device_defaults')return loJson(loRegUpdateDefaults_(body));
