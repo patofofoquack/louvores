@@ -1,6 +1,21 @@
 # Louvores — cadastro por celular e permissões online (Testing)
 
-**Status:** código salvo no GitHub Testing e HTMLs de Testing atualizados no Drive. **O Apps Script não foi implantado/atualizado nesta etapa.** Logo, o fluxo real de cadastro e permissões ainda não estará funcional até instalar o backend novo. **Live não foi alterado.**
+**Status:** Testing em uso; os testes práticos e as ressalvas da última rodada estão abaixo. **Live não foi alterado.**
+
+## Estado atual — rodada da D. Mobile, 14–15/12/2026
+
+O **Testing já está publicado e foi usado**. Os blocos antigos abaixo são históricos; suas menções a uma primeira implantação, administração por um só ID sem credencial inicial e seção de avisos não descrevem o estado atual.
+
+- **Administração:** até dois aparelhos autorizados no Testing. A entrada inicial é discreta e exige a credencial administrativa configurada no Apps Script. Depois, cada aparelho reconhecido renova a própria sessão sem pedir a senha novamente; entrar no celular não deve derrubar o computador. A senha inicial de cadastro da igreja é separada da credencial administrativa. Nenhuma senha de rotina para repertórios, catálogo, histórico ou aprovação.
+- **Cadastros:** confirmação de novo usuário e troca de perfil pela Administração. Excluir cadastro definitivamente é diferente de desativar: remove o registro do aparelho, com confirmação, sem apagar repertórios nem o nome de quem os salvou. Não permite excluir aparelhos administradores pela interface. Salvar uma alteração de nome não deve fechar Minha área.
+- **Avisos:** manter o aviso pela bolinha azul em Minha área/Permissões pessoais. O pedido do Diego foi retirar a seção **Avisos de novos cadastros**; sem prometer push no celular. Ele aprovou acompanhar o ritmo da Lista (30 s sem culto ativo, 8 s com culto ativo). A notificação nativa no celular não foi validada.
+- **Dependências:** Editar Histórico exige Ver Histórico; Editar Catálogo exige Ver Catálogo; Ver após a Palavra exige Ver Lista; Alterar após a Palavra exige Ver após a Palavra; Encerrar/cancelar culto exige Ver Lista. A regra vale para padrões e permissões individuais, na interface e no backend. Ligar uma permissão habilita seus pré-requisitos; desligar um pré-requisito desliga suas dependentes. Isso não apaga a regra de herança individual: a restauração geral é que volta ao padrão. **Montar listas** não faz parte dessa cadeia.
+- **Revogação e envios:** abas seguem as permissões efetivas após sincronização e, quando a aba ativa deixa de ser permitida, o app muda para uma aba disponível. Se um envio for recusado, preservar o repertório no aparelho e oferecer recuperação como rascunho; se faltar confirmação, consultar o Histórico sem reenviar sozinho. A recuperação do caso real não foi confirmada.
+- **Implantação:** o backend consolidado está em [Code-TESTING-COMPLETO.gs](Code-TESTING-COMPLETO.gs). Uma alteração de backend só entra na versão servida ao atualizar a implantação existente de **Testing** com **Nova versão**, depois de comparar o código instalado. Não é preciso fazer isso para o ajuste final de desempenho, só de HTML. Antes de publicar um HTML no Drive, conferir que é mesmo HTML e releia o arquivo publicado: nessa rodada um `.gs` caiu no lugar do HTML e a validação de isolamento bloqueou a abertura até restaurar o arquivo certo. Não gravar segredos no GitHub nem tocar no Live.
+
+Os testes práticos e a próxima checagem de desempenho estão no [Plano Testing](../docs/PLANO-TESTING.md).
+
+## Histórico das decisões anteriores
 
 ## Bolinhas de perfil e notificações — simplificado em 14/12/2026
 
