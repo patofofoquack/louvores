@@ -20,6 +20,18 @@ O histórico de 14–15/12 e o plano atualizado confirmam **testes reais já apr
 
 **Regra de publicação:** nada na `main` ou no Live sem autorização explícita. Atualizações no GitHub Testing não significam implantação no Apps Script/Drive.
 
+## Pré-fechamento verificado — 15/12/2026
+
+O estado atual foi conferido diretamente no GitHub e na planilha Testing. Consulte [relatório de pré-main](RELATORIO-PRE-MAIN-2026-12-15.md) antes de seguir quaisquer listas históricas abaixo.
+
+- Criados backups independentes da **planilha Testing** e do **HTML Testing**, sem tocar no Live.
+- Limpeza anual: **25 cultos em Testing**, 1 especial, nenhum ID repetido e **zero** elegíveis antes de 15/12/2025; nenhum gatilho foi ligado.
+- O GitHub tem backend de migração endurecido: nova propriedade `LOUV_TESTING_LEGACY_DEVICE_IDS_V1` de aparelhos confiáveis. A marca de migração do navegador, sozinha, **não autoriza mais** liberação automática após a implantação desse backend.
+- O código do backend **ainda requer implantação no Apps Script Testing** para essa proteção entrar em vigor. O HTML Testing publicado no Drive permanece a interface aprovada.
+- Testes estáticos de isolamento Testing/Live, migração e catálogo estão adicionados ao CI.
+- Não transplantar o código Testing à main de forma automática: guardas e endereços são exclusivos do ambiente de testes. Simuladores ocultos ainda requerem remoção cuidadosa e prova de regressão; não foram apagados às cegas.
+- As pendências de conflitos raros abaixo **não são prioridade de bloqueio prático** conforme orientação do usuário; preservar a proteção já existente, sem exigir teste manual de duas edições simultâneas.
+
 ## Estado desta rodada
 
 - [x] Cabeçalho apresenta perfil autorizado, não solicitado; solicitação mantém o perfil anterior.
