@@ -19,5 +19,7 @@ jobs:
           node-version: '22'
       - name: Verificar sintaxe do mecanismo de rollback Live
         run: node --check scripts/rollback-live.mjs
+      - name: Validar artefatos preparados para Live
+        run: node --test release/release-preflight.test.mjs
       - name: Verificar regras do catálogo unificado
         run: node --test testing/catalogo-unificado.test.mjs testing/projecao-catalogos.test.mjs testing/perfis-visualizacao.test.mjs testing/adaptador-leitura.test.mjs testing/permissoes-configuraveis.test.mjs testing/atribuicao-perfis.test.mjs testing/permissoes-pessoais.test.mjs testing/permissoes-v3.test.mjs testing/permissoes-v4.test.mjs testing/preflight-frontend.test.mjs testing/integridade-html.test.mjs testing/integridade-catalogo.test.mjs testing/seguranca-migracao.test.mjs testing/isolamento-testing.test.mjs
