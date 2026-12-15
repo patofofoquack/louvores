@@ -1,5 +1,19 @@
 # Lista de Louvores — bancada Testing
 
+## Decisão consolidada — 14/12/2026 (prioridade máxima)
+
+**UMA ÚNICA SENHA: a senha compartilhada que confirma o vínculo da pessoa com a igreja e libera o primeiro cadastro.** Esta senha não é solicitada novamente para usar funcionalidades concedidas.
+
+- **NÃO pedir senha para montar, salvar, compartilhar, editar, apagar ou encerrar repertórios**, inclusive listas antigas e futuras. A verificação é por **permissões do aparelho no servidor**; o administrador pode conceder ou retirar essas permissões. Continua valendo a confirmação da ação destrutiva (não é senha).
+- **NÃO implementar PIN de administrador nem senha para editar catálogo ou histórico.** A autorização administrativa é exclusivamente pelo aparelho cadastrado em `LOUVORES_ADMIN_DEVICE_ID`.
+- A senha de liberação inicial (`LOUVORES_PIN`) permanece **exclusivamente** na rota `liberar_senha` de cadastro pendente. Mudança de perfil depois da liberação requer aprovação do administrador, nunca a senha.
+- Esta decisão **substitui textos anteriores** que sugeriam PIN para datas futuras ou edições de histórico. Não retomar essa proposta sem nova solicitação explícita.
+- Backend Testing de 14/12/2026: herança real por perfil adicionada com `LOUV_TESTING_ROLE_DEFAULTS_V1` no Script Properties, coluna `permissoes_excecoes` na aba `Registros`, rotas `padroes_perfis` e `admin_device_defaults`, e lista `personalizadas` por aparelho. A permissão tocada permanece independente mesmo que volte ao valor padrão; restaurar todas remove as exceções.
+- Frontend Testing: salva os padrões compartilhados no servidor em vez de apenas localStorage; usa o mesmo algoritmo de herança no simulador; oferece restauração individual do padrão. Requer **implantar o backend Testing atualizado**, antes de testes reais entre dois celulares.
+- Conjunto de testes locais com Apps Script/planilha simulados: herança, personalização no mesmo valor, restauração, bloqueio a não administradores, nomes únicos e senha única de liberação inicial **passaram**. Isso não substitui testar duas instalações físicas e a implantação do Apps Script.
+- A limpeza anual existe com prévia, backup e exclusão segura; **gatilho ainda não ativado**, aguarda conferência da prévia na planilha Testing. O Revisor de Letras é arquivo HTML independente no Drive, e sua continuidade exige revisão textual cuidadosa (não gerar letras por aproximação).
+
+
 **Estado:** preparação técnica; nenhum código da versão oficial foi alterado.
 
 ## Estado da última rodada — 14/12/2026
@@ -11,7 +25,7 @@ Este resumo prevalece sobre o plano inicial abaixo quando houver divergência. *
 - Nome obrigatório no primeiro cadastro; alteração de nome livre. Só aparelhos com dados locais da versão antiga têm direito à migração automática. Abrir o app novamente não libera um cadastro novo.
 - Cadastro novo começa pendente e tem acesso básico de Membro. A liberação inicial pode ser feita pelo administrador ou pela senha compartilhada. Depois disso, solicitar outro perfil não muda as permissões vigentes até aprovação do administrador; a senha compartilhada não aprova essa troca.
 - **Minha área** abre pelo ícone de pessoa no cabeçalho, sem criar uma aba. No aparelho administrador, mostra cadastros e solicitações, permite aprovar, editar permissões, desativar os demais cadastros e transferir um cadastro para outro aparelho. A administração pelo app não tem senha exclusiva: o aparelho é configurado no Apps Script por `LOUVORES_ADMIN_DEVICE_ID`. A troca do próprio aparelho administrador é manual.
-- Fora do cadastro inicial, a regra combinada pede senha nas operações protegidas (criar lista futura ou editar uma lista encerrada/no histórico), não na edição comum do repertório ativo de hoje. Conferir essa diferença no backend e em dois aparelhos antes de dar o fluxo por concluído.
+- **Regra atual:** depois da liberação inicial não há qualquer pedido de senha, inclusive para listas futuras ou antigas; conferir as permissões concedidas no servidor.
 - **Regra de herança para perfis reais:** o preset é o ponto de partida. Uma permissão intocada acompanha mudanças no padrão do perfil. Tocar no switch torna só aquela permissão independente, mesmo se voltar ao mesmo valor do padrão. Só a restauração geral limpa as personalizações. A interface é binária, sem marcador visível. Esse comportamento foi experimentado no protótipo separado; confirmar a persistência e a herança no fluxo real.
 
 ### Simulação e crédito do repertório
