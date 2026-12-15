@@ -702,6 +702,7 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
   if(!g)return;
   active=null;
   if(g.timer)clearTimeout(g.timer);
+  if(g.watchdog)clearTimeout(g.watchdog);
   if(g.animation)g.animation.cancel();
   if(g.stage)g.stage.remove();
  }
@@ -735,8 +736,16 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
   stage.append(track);
   document.querySelector('.app').append(stage);
   const width=Math.max(1,rect.width);
-  const g={stage,track,width,startOffset:-ids.indexOf(from)*width,from,to,timer:null,animation:null};
+  const g={stage,track,width,startOffset:-ids.indexOf(from)*width,from,to,timer:null,animation:null,watchdog:null};
   active=g;
+  // Se o Android/WebView perder touchend ou touchcancel, o painel
+  // temporario nao pode ficar cobrindo a tela indefinidamente.
+  g.watchdog=setTimeout(()=>{
+   if(active!==g)return;
+   clear();
+   gesture=null;
+   loSetAreaTab(loCurrentAreaTab,false);
+  },2400);
   paint(g,0);
   return g;
  }
@@ -782,6 +791,8 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
    Math.min(380,175+Math.abs(order.indexOf(tab)-order.indexOf(from))*70));
  };
  document.addEventListener('touchstart',e=>{
+  // Um novo toque encerra um arraste anterior que perdeu touchend.
+  if(gesture?.dragging&&active){clear();}
   gesture=null;
   if(!enabled()||active||e.touches.length!==1||!validTarget(e.target))return;
   const t=e.touches[0];
@@ -819,6 +830,12 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
   const g=gesture;gesture=null;
   if(g?.dragging&&g.g)move(g.g,null,{from:0,to:0},150);
  },{passive:true});
+ // Troca de aplicativo, bloqueio de tela ou fechamento do painel: limpar.
+ const recover=()=>{gesture=null;clear();};
+ window.addEventListener('blur',recover);
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)recover();
+ });
 })();
 
 function loRefreshMobileAdminControls(){
@@ -2585,10 +2602,20 @@ let loGoToTab=target=>page(target);
   });
   stage.append(track);document.querySelector('.app').append(stage);
   g.stage=stage;g.track=track;
+  g.watchdog=setTimeout(()=>{
+   if(g.stage){
+    restore(g);
+    gesture=null;
+    sliding=false;
+    interruptTransition=null;
+    page(state.page);
+   }
+  },2400);
   paint(g,0);
   return true;
  }
  function finishSwitch(g,target){
+  if(g.watchdog)clearTimeout(g.watchdog);
   restore(g);
   if(target){
    loCloseTabDetails(target);
@@ -2661,6 +2688,11 @@ let loGoToTab=target=>page(target);
   settle(g,target,(from-to)*g.width,Math.min(430,190+steps*75));
  };
  document.addEventListener('touchstart',e=>{
+  if(gesture?.stage){
+   if(gesture.watchdog)clearTimeout(gesture.watchdog);
+   restore(gesture);
+   sliding=false;
+  }
   gesture=null;
   if(e.touches.length!==1||sliding||!userProfile||loAreaIsOpen()||
      $('mainNav').classList.contains('hidden')||!order.includes(state.page)||
@@ -2697,6 +2729,16 @@ let loGoToTab=target=>page(target);
   const g=gesture;gesture=null;
   if(g?.stage)settle(g,null,0,150);
  },{passive:true});
+ const recover=()=>{
+  if(interruptTransition)interruptTransition();
+  if(gesture?.stage){
+   if(gesture.watchdog)clearTimeout(gesture.watchdog);
+   restore(gesture);
+  }
+  gesture=null;sliding=false;
+ };
+ window.addEventListener('blur',recover);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)recover()});
 })();
 function selected(){return state.slots.filter(validSlot)}
 const API_URL='https://script.google.com/macros/s/AKfycbz3zHDc2w_2ty5_KxnR4sLt7CyiIoRYl8_dfChsSJNcesUepkiJ8IGI88sJDv3ilU92/exec';
