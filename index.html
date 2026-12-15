@@ -710,11 +710,14 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
  function start(from,to){
   const ids=order.slice(Math.min(order.indexOf(from),order.indexOf(to)),Math.max(order.indexOf(from),order.indexOf(to))+1);
   if(ids.length<2)return null;
-  window.scrollTo({top:0,behavior:'instant'});
+  // Nao deslocar a pagina no primeiro pixel do gesto: isso parecia um zoom.
+  // O retorno ao topo acontece apenas depois da troca confirmada.
   const stage=document.createElement('div'),track=document.createElement('div');
   stage.className='lo-tab-swipe-stage lo-admin-swipe-stage';
   track.className='lo-tab-swipe-track';
-  stage.style.top=Math.max(0,nav().getBoundingClientRect().bottom)+'px';
+  // O painel real comeca depois do espacamento inferior da barra.
+  const navBottom=nav().getBoundingClientRect().bottom;
+  stage.style.top=Math.max(0,navBottom+15)+'px';
   track.style.width=ids.length*100+'%';
   // Medir apenas depois de inserir o palco no DOM (antes disso a largura e zero).
   ids.forEach(id=>{
@@ -734,15 +737,18 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
  function move(g,to,dx,duration){
   if(!g||active!==g)return;
   if(to)loSetAreaTab(to,true);
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){clear();return}
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+   clear();if(to)window.scrollTo({top:0,behavior:'instant'});return
+  }
   const from='translate3d('+(g.startOffset+dx.from)+'px,0,0)';
   const end='translate3d('+(g.startOffset+dx.to)+'px,0,0)';
   if(typeof g.track.animate==='function'){
    g.animation=g.track.animate([{transform:from},{transform:end}],{
     duration,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'
    });
-   g.animation.finished.then(()=>{if(active===g)clear()},()=>{});
-   g.timer=setTimeout(()=>{if(active===g)clear()},duration+120);
+   const done=()=>{if(active!==g)return;clear();if(to)window.scrollTo({top:0,behavior:'instant'});};
+   g.animation.finished.then(done,()=>{});
+   g.timer=setTimeout(done,duration+120);
   }else{
    paint(g,dx.from);
    g.track.getBoundingClientRect();
@@ -751,7 +757,7 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
     g.track.style.transition='transform '+duration+'ms ease-out';
     paint(g,dx.to);
    }));
-   g.timer=setTimeout(()=>{if(active===g)clear()},duration+120);
+   g.timer=setTimeout(()=>{if(active===g){clear();if(to)window.scrollTo({top:0,behavior:'instant'});}},duration+120);
   }
  }
  loGoToAdminTab=tab=>{
