@@ -1200,9 +1200,31 @@ async function loSyncRegistration(create=false){
 }
 async function loUnlockRegistration(){
  const status=$('registrationMessage'),button=$('registrationUnlockButton');
- if(loRegisterBusy){status.textContent='Cadastro ainda sendo sincronizado. Confira novamente.';return;}
- if(!loRegistration){status.textContent='O cadastro ainda não foi encontrado. Confira a conexão.';return;}
  if(!navigator.onLine){status.textContent='Conecte-se à internet para verificar a senha.';return;}
+ if(loRegisterBusy||!loRegistration){
+  button.disabled=true;status.textContent='Consultando cadastro deste aparelho...';
+  try{
+   // Se o usuário abriu a senha antes do cadastro inicial terminar, resolva a
+   // pendência no mesmo toque sem exigir que ele descubra o que é sincronização.
+   for(let i=0;i<12&&loRegisterBusy;i++)await new Promise(done=>setTimeout(done,400));
+   if(!loRegistration&&!loRegisterBusy){
+    const name=userName||storedName();
+    if(name&&userProfile)await loSyncRegistration(true);
+   }
+   if(!loRegistration){
+    const server=await apiGet('registro',{deviceId:loDeviceId});
+    if(server?.registro)loApplyRegistration(server.registro);
+    else if(server?.sucesso===false)throw Error(server.erro||'Servidor de cadastros indisponível.');
+   }
+  }catch(error){
+   status.textContent='Não foi possível confirmar o cadastro: '+(error.message||error)+'. Confira se o Apps Script Testing foi implantado.';
+   return;
+  }finally{button.disabled=false}
+  if(!loRegistration){
+   status.textContent='Este aparelho ainda não tem cadastro confirmado no servidor. Confira a implantação do Apps Script Testing. A senha não foi testada.';
+   return;
+  }
+ }
  if(loRegistration.status==='active'){status.textContent='Este cadastro já está liberado.';return;}
  if(loRegistration.status!=='pending'){status.textContent='Este cadastro não pode ser liberado por senha. Fale com o administrador.';return;}
  const pass=$('registrationPassword').value;
