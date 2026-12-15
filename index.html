@@ -152,9 +152,9 @@ html:not(.app-ready) .app{visibility:hidden}
 .lo-account-tabs button.on{color:#214c80;background:white;box-shadow:0 2px 7px #1d36501d}
 .lo-account-tabs button:focus-visible{outline:2px solid #315b93;outline-offset:2px}
 #myArea[data-lo-tab="account"] #realAdminArea,#myArea[data-lo-tab="account"] #labAdminArea{display:none!important}
-#myArea[data-lo-tab="profiles"] #loAccountTab,#myArea[data-lo-tab="people"] #loAccountTab{display:none!important}
-#myArea[data-lo-tab="profiles"] .lo-admin-section:nth-of-type(2){display:none}
-#myArea[data-lo-tab="people"] .lo-admin-section:nth-of-type(1){display:none}
+
+
+
 #myArea[data-lo-tab="profiles"] #realAdminRefresh{display:none}
 #myArea .admin-fold>summary{display:none}
 #myArea .admin-fold-body{padding:0}
@@ -294,23 +294,13 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 }
 .app #projectionEmptyState.hidden{display:none!important}
 
-/* Carrossel administrativo, independente do carrossel principal. */
-/* Espelhar exatamente as dimensoes do conteudo real; nada de caixa extra. */
-.lo-admin-swipe-stage{max-width:none!important;margin:0!important;background:#fff}
-.lo-admin-swipe-stage .lo-tab-swipe-panel{
- background:white!important;border:0!important;border-radius:0!important;
- box-shadow:none!important;padding:0!important;margin:0!important;
- overflow:hidden!important;
-}
-.lo-admin-swipe-stage .lo-tab-swipe-panel .admin-fold>summary{display:none}
-.lo-admin-swipe-stage .lo-tab-swipe-panel .admin-fold-body{padding:0}
-.lo-admin-swipe-stage .lo-tab-swipe-panel .lo-matrix-scroll{overflow:visible}
-/* Todas as tres abas iniciam na mesma coordenada vertical.
-   A margem superior da primeira secao administrativa era 4px, diferente
-   do formulario Minha area, causando o saltinho account -> profiles. */
-#myArea > #realAdminArea .lo-admin-section:first-child,
-#myArea > #labAdminArea .lo-admin-section:first-child,
-.lo-admin-swipe-stage .lo-admin-section:first-child{margin-top:0!important}
+/* Carrossel administrativo reconstruido com os proprios elementos da interface. */
+#loAdminCarouselViewport{width:100%;min-width:0;overflow:hidden;position:relative}
+#loAdminCarouselTrack{display:flex;align-items:flex-start;width:300%;min-width:0;will-change:transform}
+.lo-admin-carousel-pane{box-sizing:border-box;flex:0 0 33.333333%;width:33.333333%;min-width:0;padding:0}
+.lo-admin-carousel-mode{width:100%;min-width:0}
+.lo-admin-carousel-mode[hidden],.lo-admin-carousel-pane[hidden]{display:none!important}
+.lo-admin-carousel-mode .lo-admin-section:first-child{margin-top:4px}
 
 /* Carrossel real: as duas abas acompanham o dedo, sempre a partir do topo. */
 .lo-tab-swipe-stage{
@@ -649,19 +639,19 @@ function loApplyRegistration(reg){
 }
 let loCurrentAreaTab='account';
 function loAdminAreaAvailable(){return labAdminSimulated()||(!isSimulating()&&loIsAdmin)}
-function loSetAreaTab(tab,explicitRead=false){
+function loSetAreaTab(tab,explicitRead=false,skipCarouselPosition=false){
  if(!['account','profiles','people'].includes(tab))return;
  if(loCurrentAreaTab==='people'&&tab!=='people')loClosePersonCards();
  if(tab!=='account'&&!loAdminAreaAvailable())tab='account';
  loCurrentAreaTab=tab;
  $('myArea').dataset.loTab=tab;
- $('loAccountTab').classList.toggle('hidden',tab!=='account');
  $('loAreaTabs').classList.toggle('hidden',!loAdminAreaAvailable());
  document.querySelectorAll('[data-lo-area-tab]').forEach(button=>{
   const active=button.dataset.loAreaTab===tab;
   button.classList.toggle('on',active);
   button.setAttribute('aria-selected',String(active));
  });
+ if(loAdminCarouselReady&&!skipCarouselPosition)loAdminCarouselSetPosition(tab);
  $('realAdminPanel').open=true;
  $('labAdminPanel').open=true;
  if(tab==='profiles'){loRenderMatrix();if(loIsAdmin&&!isSimulating())loFetchRolePresets().catch(e=>$('realDefaultStatus').textContent=e.message);}
@@ -674,195 +664,188 @@ function loSetAreaTab(tab,explicitRead=false){
  }
 }
 
-// Navegacao animada entre Minha area, Permissoes por perfil e Permissoes pessoais.
-let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
+// Carrossel administrativo com os elementos DOM originais: sem clone e sem caixas sobrepostas.
+let loAdminCarouselReady=false;
+let loAdminCarouselAnimation=null;
+let loAdminCarouselTimer=null;
+let loAdminCarouselGesture=null;
+function loInitAdminCarousel(){
+ if(loAdminCarouselReady)return;
+ const root=$('myArea'),nav=$('loAreaTabs');
+ if(!root||!nav)return;
+ const viewport=document.createElement('div');
+ viewport.id='loAdminCarouselViewport';
+ const track=document.createElement('div');
+ track.id='loAdminCarouselTrack';
+ const panes={};
+ for(const tab of ['account','profiles','people']){
+  const pane=document.createElement('div');
+  pane.className='lo-admin-carousel-pane';
+  pane.dataset.adminTab=tab;
+  panes[tab]=pane;
+  track.append(pane);
+ }
+ viewport.append(track);
+ nav.after(viewport);
+ panes.account.append($('loAccountTab'));
+ for(const mode of ['real','lab']){
+  const area=$(mode==='real'?'realAdminArea':'labAdminArea');
+  const body=area.querySelector('.admin-fold-body');
+  if(!body)throw Error('Painel administrativo sem corpo: '+mode);
+  const children=Array.from(body.children);
+  const sections=children.filter(el=>el.classList.contains('lo-admin-section'));
+  if(sections.length<2)throw Error('Abas administrativas incompletas: '+mode);
+  const modeName=mode==='real'?'Real':'Lab';
+  const profileMode=document.createElement('div');
+  profileMode.className='lo-admin-carousel-mode';
+  profileMode.dataset.adminMode=mode;
+  profileMode.id='loAdmin'+modeName+'Profiles';
+  profileMode.append(sections[0]);
+  panes.profiles.append(profileMode);
+  const peopleMode=document.createElement('div');
+  peopleMode.className='lo-admin-carousel-mode';
+  peopleMode.dataset.adminMode=mode;
+  peopleMode.id='loAdmin'+modeName+'People';
+  for(const child of children){if(child!==sections[0])peopleMode.append(child)}
+  panes.people.append(peopleMode);
+ }
+ root.insertBefore(viewport,root.children[2]||null);
+ loAdminCarouselReady=true;
+ loSyncAdminCarouselModes();
+ loAdminCarouselSetPosition(loCurrentAreaTab||'account');
+}
+function loSyncAdminCarouselModes(){
+ if(!loAdminCarouselReady)return;
+ const realVisible=!isSimulating()&&loIsAdmin;
+ const labVisible=labAdminSimulated();
+ $('loAdminRealProfiles').hidden=!realVisible;
+ $('loAdminRealPeople').hidden=!realVisible;
+ $('loAdminLabProfiles').hidden=!labVisible;
+ $('loAdminLabPeople').hidden=!labVisible;
+}
+function loAdminCarouselSetPosition(tab){
+ if(!loAdminCarouselReady)return;
+ const viewport=$('loAdminCarouselViewport'),track=$('loAdminCarouselTrack');
+ const index=['account','profiles','people'].indexOf(tab);
+ const width=viewport.clientWidth||1;
+ track.style.transition='none';
+ track.style.transform='translate3d('+(-Math.max(0,index)*width)+'px,0,0)';
+}
+function loAdminCarouselCurrentX(){
+ const track=$('loAdminCarouselTrack');
+ if(!track)return 0;
+ const value=getComputedStyle(track).transform;
+ if(!value||value==='none')return 0;
+ try{return new DOMMatrixReadOnly(value).m41}catch(e){
+  const match=value.match(/^matrix\(([^)]+)\)$/);
+  return match?Number(match[1].split(',')[4])||0:0;
+ }
+}
+function loAdminCarouselCancelAtCurrent(){
+ const track=$('loAdminCarouselTrack');
+ if(!track)return 0;
+ const x=loAdminCarouselCurrentX();
+ if(loAdminCarouselTimer){clearTimeout(loAdminCarouselTimer);loAdminCarouselTimer=null}
+ if(loAdminCarouselAnimation){loAdminCarouselAnimation.cancel();loAdminCarouselAnimation=null}
+ track.style.transition='none';
+ track.style.transform='translate3d('+x+'px,0,0)';
+ return x;
+}
+function loAdminCarouselAnimateTo(tab,fromX){
+ const viewport=$('loAdminCarouselViewport'),track=$('loAdminCarouselTrack');
+ const index=['account','profiles','people'].indexOf(tab);
+ if(index<0||!viewport||!track)return;
+ const width=viewport.clientWidth||1,toX=-index*width;
+ if(loAdminCarouselTimer){clearTimeout(loAdminCarouselTimer);loAdminCarouselTimer=null}
+ if(loAdminCarouselAnimation){loAdminCarouselAnimation.cancel();loAdminCarouselAnimation=null}
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||Math.abs(toX-fromX)<1){
+  track.style.transition='none';track.style.transform='translate3d('+toX+'px,0,0)';return;
+ }
+ if(typeof track.animate==='function'){
+  const distance=Math.abs(toX-fromX);
+  const animation=track.animate(
+   [{transform:'translate3d('+fromX+'px,0,0)'},{transform:'translate3d('+toX+'px,0,0)'}],
+   {duration:Math.min(420,180+distance/width*65),easing:'cubic-bezier(.2,.8,.2,1)'}
+  );
+  loAdminCarouselAnimation=animation;
+  const finish=()=>{
+   if(loAdminCarouselAnimation!==animation)return;
+   track.style.transition='none';
+   track.style.transform='translate3d('+toX+'px,0,0)';
+   loAdminCarouselAnimation=null;loAdminCarouselTimer=null;
+   animation.cancel();
+  };
+  animation.finished.then(finish,()=>{});
+  loAdminCarouselTimer=setTimeout(finish,650);
+ }else{
+  track.style.transition='none';track.style.transform='translate3d('+fromX+'px,0,0)';
+  track.getBoundingClientRect();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   track.style.transition='transform 220ms cubic-bezier(.2,.8,.2,1)';
+   track.style.transform='translate3d('+toX+'px,0,0)';
+  }));
+ }
+}
+function loGoToAdminTab(tab){
+ if(!loAreaIsOpen()||!loAdminAreaAvailable()||!['account','profiles','people'].includes(tab))return;
+ loInitAdminCarousel();loSyncAdminCarouselModes();
+ const fromX=loAdminCarouselCancelAtCurrent();
+ loSetAreaTab(tab,true,true);
+ loAdminCarouselAnimateTo(tab,fromX);
+}
 (function installAdminTabCarousel(){
- const order=['account','profiles','people'];
- let gesture=null,active=null;
- const nav=()=> $('loAreaTabs');
- const enabled=()=>loAreaIsOpen()&&loAdminAreaAvailable()&&!nav().classList.contains('hidden');
- // Vale tambem no fundo fora do cartao branco: somente controles de
- // digitacao e a barra de navegacao ficam fora do gesto.
+ const tabs=['account','profiles','people'];
+ const enabled=()=>loAreaIsOpen()&&loAdminAreaAvailable()&&!$('loAreaTabs').classList.contains('hidden');
  const validTarget=el=>el instanceof Element&&
   !el.closest('#loAreaTabs,.top,input,textarea,select,[contenteditable],[role="slider"],[role="textbox"]');
- function snapshot(tab){
-  // Copias apenas visuais: os formularios e permissoes reais nunca sao movidos.
-  const node=document.createElement('section');
-  node.id='myArea';
-  node.dataset.loTab=tab;
-  node.className='lo-tab-swipe-panel';
-  let source=tab==='account'?$('loAccountTab'):(labAdminSimulated()?$('labAdminArea'):$('realAdminArea'));
-  let copy=source.cloneNode(true);
-  copy.classList.remove('hidden');
-  if(tab!=='account'){
-   const fold=copy.querySelector('details.admin-fold');
-   if(fold)fold.open=true;
-  }
-  node.append(copy);
-  node.inert=true;
-  node.setAttribute('aria-hidden','true');
-  return node;
- }
- function clear(){
-  const g=active;
-  if(!g)return;
-  active=null;
-  if(g.timer)clearTimeout(g.timer);
-  if(g.watchdog)clearTimeout(g.watchdog);
-  if(g.animation)g.animation.cancel();
-  if(g.stage)g.stage.remove();
- }
- function paint(g,dx){
-  g.track.style.transform='translate3d('+(g.startOffset+dx)+'px,0,0)';
- }
- function start(from,to){
-  const ids=order.slice(Math.min(order.indexOf(from),order.indexOf(to)),Math.max(order.indexOf(from),order.indexOf(to))+1);
-  if(ids.length<2)return null;
-  // Nao deslocar a pagina no primeiro pixel do gesto: isso parecia um zoom.
-  // O retorno ao topo acontece apenas depois da troca confirmada.
-  const stage=document.createElement('div'),track=document.createElement('div');
-  stage.className='lo-tab-swipe-stage lo-admin-swipe-stage';
-  track.className='lo-tab-swipe-track';
-  // Posicionar sobre o conteudo REAL, evitando o salto vertical e a
-  // mudanca de largura que pareciam zoom ao iniciar o arraste.
-  const source=from==='account'?$('loAccountTab'):(labAdminSimulated()?$('labAdminArea'):$('realAdminArea'));
-  const rect=source.getBoundingClientRect();
-  stage.style.top=Math.max(0,rect.top)+'px';
-  stage.style.left=rect.left+'px';
-  stage.style.right='auto';
-  stage.style.width=rect.width+'px';
-  track.style.width=ids.length*100+'%';
-  // Medir apenas depois de inserir o palco no DOM (antes disso a largura e zero).
-  ids.forEach(id=>{
-   const child=snapshot(id);
-   child.style.flex='0 0 '+100/ids.length+'%';
-   child.style.width=100/ids.length+'%';
-   track.append(child);
-  });
-  stage.append(track);
-  document.querySelector('.app').append(stage);
-  const width=Math.max(1,rect.width);
-  const g={stage,track,ids,width,startOffset:-ids.indexOf(from)*width,from,to,timer:null,animation:null,watchdog:null};
-  active=g;
-  // Se o Android/WebView perder touchend ou touchcancel, o painel
-  // temporario nao pode ficar cobrindo a tela indefinidamente.
-  g.watchdog=setTimeout(()=>{
-   if(active!==g)return;
-   clear();
-   gesture=null;
-   loSetAreaTab(loCurrentAreaTab,false);
-  },2400);
-  paint(g,0);
-  alignCopy(g,from);
-  return g;
- }
- function alignCopy(g,tab){
-  // Cada aba tem margens internas diferentes. Alinhar todas pelo
-  // deslocamento da aba de origem cria um salto na chegada, sobretudo
-  // de Permissoes por perfil para Minha area.
-  const idx=g.ids.indexOf(tab);
-  if(idx<0)return;
-  const source=tab==='account'?$('loAccountTab'):(labAdminSimulated()?$('labAdminArea'):$('realAdminArea'));
-  const copy=g.track.children[idx]?.firstElementChild;
-  if(!copy)return;
-  const selector=tab==='account'?'label.formlabel':'.lo-admin-section h3';
-  const liveAnchor=source.querySelector(selector)||source;
-  const copyAnchor=copy.querySelector(selector)||copy;
-  const offset=liveAnchor.getBoundingClientRect().top-copyAnchor.getBoundingClientRect().top;
-  if(Number.isFinite(offset))copy.style.transform='translateY('+offset+'px)';
- }
- function move(g,to,dx,duration){
-  if(!g||active!==g)return;
-  if(to){
-   loSetAreaTab(to,true);
-   alignCopy(g,to);
-  }
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-   clear();return
-  }
-  const from='translate3d('+(g.startOffset+dx.from)+'px,0,0)';
-  const end='translate3d('+(g.startOffset+dx.to)+'px,0,0)';
-  if(typeof g.track.animate==='function'){
-   g.animation=g.track.animate([{transform:from},{transform:end}],{
-    duration,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'
-   });
-   const done=()=>{if(active!==g)return;clear();};
-   g.animation.finished.then(done,()=>{});
-   g.timer=setTimeout(done,duration+120);
-  }else{
-   paint(g,dx.from);
-   g.track.getBoundingClientRect();
-   requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    if(active!==g)return;
-    g.track.style.transition='transform '+duration+'ms ease-out';
-    paint(g,dx.to);
-   }));
-   g.timer=setTimeout(()=>{if(active===g)clear();},duration+120);
-  }
- }
- loGoToAdminTab=tab=>{
-  if(!enabled()||!order.includes(tab))return;
-  // Toques sucessivos interrompem o movimento anterior: nao existe fila.
-  clear();gesture=null;
-  const from=loCurrentAreaTab;
-  if(from===tab){loSetAreaTab(tab,true);return}
-  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-   loSetAreaTab(tab,true);window.scrollTo({top:0,behavior:'instant'});return;
-  }
-  const g=start(from,tab);
-  if(!g){loSetAreaTab(tab,true);return}
-  // O destaque superior muda imediatamente; apenas o conteudo desliza.
-  move(g,tab,{from:0,to:(order.indexOf(from)-order.indexOf(tab))*g.width},
-   Math.min(380,175+Math.abs(order.indexOf(tab)-order.indexOf(from))*70));
- };
- document.addEventListener('touchstart',e=>{
-  // Um novo toque encerra um arraste anterior que perdeu touchend.
-  if(gesture?.dragging&&active){clear();}
-  gesture=null;
-  if(!enabled()||active||e.touches.length!==1||!validTarget(e.target))return;
-  const t=e.touches[0];
-  gesture={x:t.clientX,y:t.clientY,from:loCurrentAreaTab,locked:false,dragging:false,dir:0,g:null};
+ document.addEventListener('touchstart',event=>{
+  loAdminCarouselGesture=null;
+  if(!enabled()||event.touches.length!==1||!validTarget(event.target))return;
+  loInitAdminCarousel();
+  const touch=event.touches[0],width=$('loAdminCarouselViewport').clientWidth||1;
+  const x=loAdminCarouselCancelAtCurrent();
+  const nearest=Math.max(0,Math.min(2,Math.round(-x/width)));
+  loAdminCarouselGesture={x:touch.clientX,y:touch.clientY,fromX:x,fromIndex:nearest,active:false,blocked:false};
  },{passive:true});
- document.addEventListener('touchmove',e=>{
-  const g=gesture;
-  if(!g||g.locked||e.touches.length!==1||!enabled()||loCurrentAreaTab!==g.from)return;
-  const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
-  if(!g.dragging){
-   if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*1.15){g.locked=true;return}
-   if(Math.abs(dx)<9||Math.abs(dx)<Math.abs(dy))return;
-   g.dir=dx<0?-1:1;
-   const toIndex=order.indexOf(g.from)+(g.dir<0?1:-1);
-   if(toIndex<0||toIndex>=order.length){g.locked=true;return}
-   g.to=order[toIndex];
-   g.g=start(g.from,g.to);
-   if(!g.g){g.locked=true;return}
-   g.dragging=true;
+ document.addEventListener('touchmove',event=>{
+  const g=loAdminCarouselGesture;
+  if(!g||g.blocked||event.touches.length!==1||!enabled())return;
+  const touch=event.touches[0],dx=touch.clientX-g.x,dy=touch.clientY-g.y;
+  if(!g.active){
+   if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*1.15){g.blocked=true;return}
+   if(Math.abs(dx)<8||Math.abs(dx)<Math.abs(dy))return;
+   const next=g.fromIndex+(dx<0?1:-1);
+   if(next<0||next>2){g.blocked=true;return}
+   g.active=true;
   }
-  if(e.cancelable)e.preventDefault();
-  paint(g.g,Math.max(-g.g.width,Math.min(g.g.width,dx)));
+  if(event.cancelable)event.preventDefault();
+  const width=$('loAdminCarouselViewport').clientWidth||1;
+  const x=Math.max(-2*width,Math.min(0,g.fromX+dx));
+  $('loAdminCarouselTrack').style.transition='none';
+  $('loAdminCarouselTrack').style.transform='translate3d('+x+'px,0,0)';
  },{passive:false});
- document.addEventListener('touchend',e=>{
-  const g=gesture;gesture=null;
-  if(!g?.dragging||!g.g||e.changedTouches.length!==1)return;
-  const dx=e.changedTouches[0].clientX-g.x;
-  // Um gesto horizontal deliberado conclui a troca: o limite anterior
-  // fazia deslizes curtos parecerem uma tela que sai e volta sozinha.
-  const complete=dx*g.dir>0&&Math.abs(dx)>Math.min(25,g.g.width*.08);
-  const current=Math.max(-g.g.width,Math.min(g.g.width,dx));
-  move(g.g,complete?g.to:null,{from:current,to:complete?g.dir*g.g.width:0},165);
+ document.addEventListener('touchend',event=>{
+  const g=loAdminCarouselGesture;loAdminCarouselGesture=null;
+  if(!g?.active||event.changedTouches.length!==1)return;
+  const dx=event.changedTouches[0].clientX-g.x,width=$('loAdminCarouselViewport').clientWidth||1;
+  const complete=Math.abs(dx)>Math.min(25,width*.08);
+  const targetIndex=Math.max(0,Math.min(2,g.fromIndex+(dx<0?1:-1)));
+  const target=complete?tabs[targetIndex]:tabs[g.fromIndex];
+  const x=loAdminCarouselCurrentX();
+  if(complete)loSetAreaTab(target,true,true);
+  loAdminCarouselAnimateTo(target,x);
  },{passive:true});
  document.addEventListener('touchcancel',()=>{
-  const g=gesture;gesture=null;
-  if(g?.dragging&&g.g)move(g.g,null,{from:0,to:0},150);
+  const g=loAdminCarouselGesture;loAdminCarouselGesture=null;
+  if(g?.active){
+   const target=tabs[Math.max(0,Math.min(2,g.fromIndex))];
+   loAdminCarouselAnimateTo(target,loAdminCarouselCurrentX());
+  }
  },{passive:true});
- // Troca de aplicativo, bloqueio de tela ou fechamento do painel: limpar.
- const recover=()=>{gesture=null;clear();};
- window.addEventListener('blur',recover);
- document.addEventListener('visibilitychange',()=>{
-  if(document.hidden)recover();
+ window.addEventListener('resize',()=>{
+  if(loAdminCarouselReady&&!loAdminCarouselAnimation)loAdminCarouselSetPosition(loCurrentAreaTab);
  });
 })();
-
 function loRefreshMobileAdminControls(){
  const simulation=labAdminSimulated();
  $('loMobileAdminBanner').classList.toggle('hidden',!simulation);
@@ -934,13 +917,16 @@ function loFakePasswordApprove(){
  $('myAreaStatus').textContent='Senha aceita na simulação: cadastro fictício liberado como '+(loRoleLabels[u.approvedRole]||u.approvedRole)+'. Nenhuma senha real foi verificada.';
 }
 function loFillMyArea(){
+ loInitAdminCarousel();
  $('loAdminLoginArea').classList.toggle('hidden',loIsAdmin||isSimulating());
  $('myAreaName').value=isSimulating()?(labAdminSimulated()?(storedName()||userName||'Administrador'):(labActiveUser()?.name||'Perfil fictício')):(loRegistration?.nome||storedName()||userName||'');
  $('myAreaProfile').value=isSimulating()?(labActiveUser()?.requestedRole||'member'):(loRegistration?.solicitado||storedProfile()||'member');
  $('myAreaSave').disabled=labAdminSimulated();loRenderFakeRegistration();
  $('myAreaStatus').textContent=isSimulating()?'Simulação: nenhuma alteração é enviada ao Google.':'';
  $('labAdminArea').classList.toggle('hidden',!labAdminSimulated());
+ loSyncAdminCarouselModes();
  $('realAdminArea').classList.toggle('hidden',isSimulating()||!loIsAdmin);
+ loSyncAdminCarouselModes();
  if(labAdminSimulated())labRenderAdminRequests();
  // Cadastros são consultados ao abrir a aba pessoal, sem reconstruções em cada atualização de perfil.
  if(!isSimulating()&&loIsAdmin&&loCurrentAreaTab==='people')loRenderAdminRequests().catch(console.warn);
