@@ -514,6 +514,7 @@ function loMobileAddPerson(){
  if(name===null)return;
  const clean=name.trim().replace(/\s+/g,' ').slice(0,70);
  if(clean.length<2){$('loMobileAddStatus').textContent='Digite um nome com pelo menos dois caracteres.';return;}
+ if(loFakeNameExists(clean)){$('loMobileAddStatus').textContent='Já existe uma pessoa fictícia com esse nome.';return;}
  const id='fake-'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
  labUsers.push({id,name:clean,approvedRole:'member',requestedRole:'member',permissions:[...loPreset('member')]});
  labPersistUsers();labRenderUsers();labRenderAdminRequests();
@@ -587,6 +588,7 @@ async function loSaveMyArea(){
   const u=labActiveUser();if(!u||u.id==='fake-admin')return;
   const nome=$('myAreaName').value.trim().replace(/\s+/g,' ').slice(0,70),perfil=$('myAreaProfile').value;
   if(nome.length<2){$('myAreaStatus').textContent='Informe seu nome.';return;}
+  if(loFakeNameExists(nome,u.id)){$('myAreaStatus').textContent='Esse nome já pertence a outra pessoa fictícia.';return;}
   u.name=nome;u.requestedRole=perfil;labPersistUsers();labRenderUsers();
   $('myAreaStatus').textContent=perfil===u.approvedRole?'Dados atualizados na simulação.':'Mudança solicitada. Aguardando autorização do administrador (simulação).';
   return;
@@ -598,6 +600,7 @@ async function loSaveMyArea(){
  if(!loRegistration){$('myAreaStatus').textContent='O cadastro ainda não foi confirmado. Tente novamente.';return;}
  const btn=$('myAreaSave');btn.disabled=true;$('myAreaStatus').textContent='Salvando...';
  try{
+  await loConfirmNameFree(nome,loDeviceId);
   await loRegistrationPost({action:'atualizar_identidade',deviceId:loDeviceId,nome,perfil});
   let checked=false;
   for(let i=0;i<6;i++){
@@ -938,6 +941,14 @@ async function loUnlockRegistration(){
 
 let userName='';
 function storedName(){try{return String(localStorage.getItem(PROFILE_NAME_KEY)||'').trim().slice(0,70)}catch{return ''}}
+function loIdentityKey(name){return String(name||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toLowerCase()}
+function loFakeNameExists(name,exceptId=null){const key=loIdentityKey(name);return labUsers.some(u=>u.id!==exceptId&&loIdentityKey(u.name)===key)}
+async function loConfirmNameFree(name,deviceId){
+ if(!navigator.onLine)throw Error('Conecte-se à internet para conferir o nome.');
+ const result=await apiGet('nome_disponivel',{nome:name,deviceId:deviceId||loDeviceId});
+ if(!result?.sucesso||typeof result.disponivel!=='boolean')throw Error('Não foi possível verificar o nome. Atualize o backend Testing.');
+ if(!result.disponivel)throw Error(result.motivo||'Esse nome já está em uso. Escolha outro.');
+}
 function selectedProfileName(){return $('profileName').value.trim().replace(/\s+/g,' ').slice(0,70)}
 let loPendingInitialRole=null;
 const LO_INITIAL_ROLES={instrument:'♫ Instrumentista',projection:'▣ Projeção',worker:'◉ Obreiro',member:'♡ Membro'};
@@ -958,14 +969,17 @@ function loChangeInitialRole(){
  loPendingInitialRole=null;
  loUpdateProfileChoice();
 }
-function loConfirmInitialProfile(){
+async function loConfirmInitialProfile(){
  if(!loPendingInitialRole)return;
  const name=selectedProfileName();
  if(name.length<2){
   $('profileNameError').textContent='Digite seu nome (pelo menos 2 caracteres) antes de confirmar.';
   $('profileName').focus();return;
  }
- const role=loPendingInitialRole;
+ const role=loPendingInitialRole,button=$('profileConfirm');
+ if(loFakeNameExists(name)){$('profileNameError').textContent='Já existe uma pessoa de teste com esse nome.';$('profileName').focus();return;}
+ button.disabled=true;$('profileNameError').textContent='Conferindo disponibilidade...';
+ try{await loConfirmNameFree(name,loDeviceId)}catch(e){$('profileNameError').textContent=e.message||'Não foi possível conferir o nome.';$('profileName').focus();button.disabled=false;return;}
  $('profileNameError').textContent='';
  userName=name;
  try{localStorage.setItem(PROFILE_NAME_KEY,name)}catch{}
@@ -979,6 +993,7 @@ function loConfirmInitialProfile(){
  if(role==='projection'||role==='worker')askNotificationOnFirstListOpen();
  startProfile(role);
  loSyncRegistration(true).catch(console.warn);
+ button.disabled=false;
 }
 let userProfile=null,projectionLoading=false,profileStarting=false;
 let testPerms=null;
@@ -1188,9 +1203,9 @@ function refreshAfterWordActions(){
  $('afterWordActions').classList.toggle('hidden',!canView);
  if(!canView){afterWordExpanded=false;afterWordEditingId=null;return;}
  $('afterWordAdd').classList.toggle('hidden',closed||(isSimulating()&&!hasPerm('afterWord')));
- $('afterWordAdd').disabled=afterWordBusy||!navigator.onLine;
+ $('afterWordAdd').disabled=afterWordBusy||(!isSimulating()&&!navigator.onLine);
  $('endService').classList.toggle('hidden',closed||(isSimulating()&&!hasPerm('closeService')));
- $('endService').disabled=afterWordBusy||!navigator.onLine;
+ $('endService').disabled=afterWordBusy||(!isSimulating()&&!navigator.onLine);
  $('cancelService').classList.toggle('hidden',isSimulating()&&!hasPerm('closeService'));$('cancelService').disabled=afterWordBusy||!navigator.onLine;
  $('afterWordPicker').classList.toggle('hidden',closed||!afterWordExpanded);
  $('afterWordPicker').querySelector('.sectiontitle').textContent=afterWordEditingId?'Trocar louvor após a Palavra':'Após a Palavra';
@@ -1323,7 +1338,12 @@ async function cancelService(){
  finally{afterWordBusy=false;renderProjection()}
 }
 async function endService(){
- if(preventSimWrite())return;
+ if(isSimulating()){
+  if(!labMockList||labMockList.encerrado||!hasPerm('closeService'))return;
+  labMockList.encerrado=true;afterWordExpanded=false;afterWordEditingId=null;afterWordOptimistic=null;
+  $('labMockStatus').textContent='✓ Culto fictício encerrado. Nenhuma gravação no Google.';
+  renderProjection();return;
+ }
  const rec=projectionToday();if(!rec||rec.encerrado||afterWordBusy)return;
  afterWordBusy=true;refreshAfterWordActions();
  try{
@@ -1356,7 +1376,7 @@ function cultoExpired(record){
  return Number.isFinite(started)&&Date.now()>=started+CULTO_DURATION_MS;
 }
 function projectionToday(){
- if(isSimulating()&&labMockList)return labMockList;
+ if(isSimulating())return labMockList&&!labMockList.encerrado?labMockList:null;
  const date=localISO(new Date()),records=state.history.filter(r=>r.data===date);
  if(!records.length)return null;
  const latest=chronologicalDay(records,date).at(-1)||records[0];
@@ -1649,7 +1669,7 @@ function renderSlots(){
  $('remove').disabled=!state.slots[state.active];
 }
 
-function norm(s){return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()}
+function norm(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[.,!?;:]+/g,' ').replace(/\s+/g,' ').trim()}
 function filtered(){const s=norm(state.search);return catalog.filter(m=>(state.cat==='Todos'||m.cat===state.cat)&&(!s||norm(m.id+' '+m.name).includes(s)))}
 let resultsShown=80;
 function updateCount(){const count=filtered().length;$('resultcount').textContent=`${count.toLocaleString('pt-BR')} ${count===1?'resultado':'resultados'}`}
@@ -1936,7 +1956,7 @@ function renderProjection(){
   else if(!rec.songs.some(x=>x.operacaoId===pending.operacaoId))display={...rec,songs:[...rec.songs,pending.song]};
  }
  if(isWorkerOnly()&&display)display={...display,songs:display.songs.filter(x=>!x?.aposPalavra)};
- const latest=chronologicalDay(state.history,localISO(new Date())).at(-1);
+ const latest=isSimulating()?labMockList:chronologicalDay(state.history,localISO(new Date())).at(-1);
  const stateBox=$('projectionEmptyState');
  stateBox.classList.toggle('hidden',!!rec);
  $('projectionCard').classList.toggle('hidden',!rec);
@@ -1944,12 +1964,17 @@ function renderProjection(){
   const done=!!latest&&(latest.encerrado||cultoExpired(latest));
   const title=document.createElement('div');title.className='empty-state-icon';title.textContent=done?'✓':'♫';
   const heading=document.createElement('strong');heading.textContent=done?'Culto encerrado':'Aguardando repertório';
-  const detail=document.createElement('p');detail.textContent=done?'O repertório deste culto continua disponível no Histórico.':'Nenhuma lista disponível para hoje. Quando um repertório for salvo, ele aparecerá aqui.';
+  const detail=document.createElement('p');detail.textContent=done?(isSimulating()?'Simulação encerrada. Nada foi salvo no Histórico.':'O repertório deste culto continua disponível no Histórico.'):'Nenhuma lista disponível para hoje. Quando um repertório for salvo, ele aparecerá aqui.';
   stateBox.replaceChildren(title,heading,detail);
+  if(isSimulating()&&done){
+   const restart=document.createElement('button');restart.type='button';restart.className='outline full';restart.style.marginTop='15px';restart.textContent='↻ Simular novo dia';
+   restart.onclick=()=>{labMockList=null;afterWordExpanded=false;afterWordEditingId=null;afterWordOptimistic=null;$('labMockStatus').textContent='Nenhuma lista fictícia criada.';resetDraft(false);renderProjection();};
+   stateBox.append(restart);
+  }
  }
  if(rec)renderRepertoireCard($('projectionCard'),display,'Nenhum repertório registrado para hoje.');
  $('projectionShareActions').classList.toggle('hidden',!rec||!hasPerm('share'));
- if(isSimulating()){for(const id of ['afterWordAdd','endService','cancelService'])$(id).classList.toggle('hidden',!hasPerm(id==='afterWordAdd'?'afterWord':'closeService'));}
+
  refreshNotificationOption();
  refreshAfterWordActions();
  const status=projectionLoading?'Atualizando repertório...':timeSinceChecked();
@@ -2459,6 +2484,7 @@ $('labUserCancel').onclick=()=>{labFormMode=null;labEditingUserId=null;$('labUse
 $('labUserForm').onsubmit=e=>{
  e.preventDefault();const name=$('labUserName').value.trim().slice(0,70);
  if(!name){$('labUserName').focus();return}
+ if(loFakeNameExists(name,labFormMode==='edit'?labEditingUserId:null)){alert('Esse nome já pertence a outra pessoa fictícia.');$('labUserName').focus();return;}
  if(labFormMode==='edit'){
   const u=labUsers.find(x=>x.id===labEditingUserId);if(u){u.name=name;if(u.id===labSelectedUserId)$('labMockAuthor').value=name}
  }else if(labFormMode==='new'){
@@ -2473,7 +2499,7 @@ document.querySelectorAll('[data-lab-preset]').forEach(btn=>btn.onclick=()=>{
  document.querySelectorAll('[data-lab-perm]').forEach(box=>box.checked=selected.has(box.dataset.labPerm));
  labApply();
 });
-$('labClearMock').onclick=()=>{labMockList=null;$('labMockStatus').textContent='Nenhuma lista fictícia criada.';if(state.page==='projection')renderProjection();};
+$('labClearMock').onclick=()=>{labMockList=null;afterWordOptimistic=null;$('labMockStatus').textContent='Nenhuma lista fictícia criada.';if(state.page==='projection')renderProjection();};
 $('labExit').onclick=()=>{labSelectedUserId=null;labEditingUserId=null;labFormMode=null;$('labUserForm').classList.add('hidden');labRenderUsers();testPerms=null;labMockList=null;$('labMockStatus').textContent='Nenhuma lista fictícia criada.';document.querySelectorAll('[data-lab-perm]').forEach(e=>e.checked=false);labMarkPreset();$('labStatus').textContent='Perfil real restaurado.';const p=storedProfile();if(p)activateProfile(p);else showProfileChoice();refreshEditMode();};
 $('resetProfile').onclick=()=>{
  if(isSimulating())return;
