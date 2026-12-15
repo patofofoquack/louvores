@@ -371,6 +371,7 @@ function loFillMyArea(){
  $('realAdminArea').classList.toggle('hidden',isSimulating()||!loIsAdmin);
  if(labAdminSimulated())labRenderAdminRequests();
  if(!isSimulating()&&loIsAdmin)loRenderAdminRequests().catch(console.warn);
+ loRenderMatrix();
  const requested=loRegistration?.solicitado,active=loRegistration?.perfil;
  const roles={instrument:'Instrumentista',projection:'Projeção',worker:'Obreiro',member:'Membro'};
  $('myAreaPermissionsNote').textContent=loRegistration?.status==='active'&&requested!==active
@@ -527,6 +528,7 @@ async function loRenderAdminRequests(){
   const result=await apiGet('admin_device_list',{deviceId:loDeviceId});
   if(!result?.sucesso)throw Error(result?.erro||'Consulta indisponível.');
   loAdminRecords=result.registros||[];
+  loRenderPersonCards(false);
   root.replaceChildren();
   const pending=loAdminRecords.filter(r=>r.status==='pending'||r.status==='active'&&r.solicitado!==r.perfil);
   const summary=document.createElement('p');summary.className='hint';summary.textContent=pending.length+' solicitação(ões) pendente(s) · '+loAdminRecords.length+' cadastro(s) no total';
@@ -576,6 +578,7 @@ function labAdminSaveUser(){
  $('labAdminEditStatus').textContent='Perfil e permissões fictícias salvos neste navegador.';
 }
 function labRenderAdminRequests(){
+ loRenderPersonCards(true);
  const root=$('labAdminRequests');root.replaceChildren();
  const users=labUsers.filter(x=>x.id!=='fake-admin');
  if(!users.length){root.textContent='Nenhuma pessoa fictícia para administrar.';return;}
@@ -586,7 +589,7 @@ function labRenderAdminRequests(){
   btn.disabled=u.requestedRole===u.approvedRole;
   btn.textContent=btn.disabled?'Sem pedido':'Aprovar mudança';
   btn.onclick=()=>{
-   u.approvedRole=u.requestedRole;u.permissions=[...LAB_PRESETS[u.approvedRole]];
+   u.approvedRole=u.requestedRole;u.permissions=[...loPreset(u.approvedRole)];
    labPersistUsers();labRenderUsers();labRenderAdminRequests();
    $('myAreaStatus').textContent='Mudança de '+u.name+' aprovada na simulação. Nenhum registro real foi alterado.';
   };
@@ -594,6 +597,88 @@ function labRenderAdminRequests(){
   item.append(label,btn,edit);root.append(item);
  }
 }
+
+const LO_UI_LABELS={
+ viewCatalog:['Consultar catálogo','Pesquisar e consultar os louvores.'],viewHistory:['Consultar histórico','Consultar os cultos anteriores.'],
+ buildList:['Montar listas','Montar os repertórios.'],viewList:['Ver Lista','Consultar o repertório do culto.'],
+ editCatalog:['Editar catálogo','Corrigir cadastro dos louvores.'],editHistory:['Editar histórico','Alterar registros de cultos anteriores.'],
+ notifications:['Receber notificações','Receber avisos do aplicativo.'],showAfterWord:['Ver após a Palavra','Consultar louvores após a Palavra.'],
+ afterWord:['Alterar após a Palavra','Adicionar ou trocar louvores.'],closeService:['Encerrar/cancelar culto','Controlar o encerramento.'],
+ share:['Compartilhar imagem','Compartilhar o repertório.']
+};
+const LO_UI_KEYS=Object.keys(LO_UI_LABELS),LO_UI_ROLES=[['instrument','Instrumentista'],['projection','Projetor'],['worker','Obreiro'],['member','Membro']];
+const LO_PRESETS_STORAGE='louvores_testing_padroes_locais_v2';let loCustomPresets={};
+function loPreset(role){return loCustomPresets[role]||LAB_PRESETS[role]||[]}
+function loLoadCustomPresets(){try{const x=JSON.parse(localStorage.getItem(LO_PRESETS_STORAGE)||'{}');for(const [role]of LO_UI_ROLES)if(Array.isArray(x[role]))loCustomPresets[role]=x[role].filter(k=>LAB_PERMISSION_KEYS.includes(k))}catch{}}
+function loRenderMatrix(){
+ for(const id of ['realMatrix','fakeMatrix']){
+  const target=$(id),table=document.createElement('table');table.className='lo-matrix';target.replaceChildren();
+  const tr=document.createElement('tr');for(const h of ['Funcionalidade',...LO_UI_ROLES.map(x=>x[1])]){const th=document.createElement('th');th.textContent=h;tr.append(th)}
+  const head=document.createElement('thead');head.append(tr);table.append(head);
+  const body=document.createElement('tbody');
+  for(const key of LO_UI_KEYS){
+   const row=document.createElement('tr'),cell=document.createElement('td'),title=document.createElement('strong'),help=document.createElement('small');
+   title.textContent=LO_UI_LABELS[key][0];help.textContent=LO_UI_LABELS[key][1];cell.append(title,help);row.append(cell);
+   for(const [role,label]of LO_UI_ROLES){
+    const td=document.createElement('td'),check=document.createElement('input');check.type='checkbox';check.checked=loPreset(role).includes(key);
+    check.setAttribute('aria-label',LO_UI_LABELS[key][0]+' — '+label);
+    check.onchange=()=>{const set=new Set(loPreset(role));check.checked?set.add(key):set.delete(key);loCustomPresets[role]=LAB_PERMISSION_KEYS.filter(k=>set.has(k));loRenderMatrix()};
+    td.append(check);row.append(td);
+   }body.append(row);
+  }table.append(body);target.append(table);
+ }
+}
+function loSaveDefaults(){try{localStorage.setItem(LO_PRESETS_STORAGE,JSON.stringify(loCustomPresets));$('realDefaultStatus').textContent=$('fakeDefaultStatus').textContent='Padrões guardados neste navegador do Testing.'}catch{$('realDefaultStatus').textContent=$('fakeDefaultStatus').textContent='Não foi possível salvar.'}}
+function loResetDefaults(){loCustomPresets={};loSaveDefaults();loRenderMatrix()}
+function loCreatePerson(person,sim){
+ const role=sim?person.approvedRole:(person.status==='active'?person.perfil:person.solicitado),perms=new Set(sim?person.permissions:person.status==='active'&&Array.isArray(person.permissoes)?person.permissoes:loPreset(role));
+ const card=document.createElement('details');card.className='lo-person';card.dataset.personId=person.id;
+ const summary=document.createElement('summary'),title=document.createElement('strong'),subtitle=document.createElement('small');
+ title.textContent=sim?person.name:person.nome;
+ subtitle.textContent=(person.status==='pending'?'Aguardando liberação · ':person.status==='disabled'?'Desativado · ':'')+(loRoleLabels[role]||role)+(person.solicitado&&person.perfil!==person.solicitado?' · Mudança solicitada':'');
+ summary.append(title,subtitle);card.append(summary);
+ const content=document.createElement('div');content.className='lo-person-content';
+ const roleLine=document.createElement('div');roleLine.className='lo-person-role';const roleName=document.createElement('span');roleName.textContent='Perfil principal';
+ const select=document.createElement('select');select.className='simpleinput';for(const [val,label] of LO_UI_ROLES){const option=document.createElement('option');option.value=val;option.textContent=label;select.append(option)}select.value=role;roleLine.append(roleName,select);content.append(roleLine);
+ const heading=document.createElement('div');heading.className='lo-person-subtitle';heading.textContent='Permissões desta pessoa';content.append(heading);
+ const rows=document.createElement('div');
+ function draw(){rows.replaceChildren();for(const key of LO_UI_KEYS){
+  const row=document.createElement('div');row.className='lo-person-permission';const name=document.createElement('span');name.textContent=LO_UI_LABELS[key][0];const small=document.createElement('small');small.textContent=LO_UI_LABELS[key][1];name.append(small);
+  const label=document.createElement('label');label.className='lo-toggle';const input=document.createElement('input');input.type='checkbox';input.checked=perms.has(key);input.setAttribute('aria-label',LO_UI_LABELS[key][0]);
+  input.onchange=()=>input.checked?perms.add(key):perms.delete(key);
+  const track=document.createElement('span');track.className='lo-track';label.append(input,track);row.append(name,label);rows.append(row);
+ }}
+ draw();select.onchange=()=>{perms.clear();loPreset(select.value).forEach(k=>perms.add(k));draw()};content.append(rows);
+ const save=document.createElement('button');save.type='button';save.className='primary full lo-person-save';save.textContent='Salvar perfil e permissões';
+ const msg=document.createElement('p');msg.className='lo-person-feedback';msg.setAttribute('role','status');
+ save.onclick=async()=>{
+  save.disabled=true;msg.textContent='Salvando...';
+  const nextRole=select.value,nextPerms=LAB_PERMISSION_KEYS.filter(k=>perms.has(k));
+  try{
+   if(sim){person.approvedRole=nextRole;person.requestedRole=nextRole;person.permissions=nextPerms;labPersistUsers();labRenderUsers();if(labSelectedUserId===person.id){labSetPermissionBoxes(nextPerms);labApply()}msg.textContent='Permissões fictícias salvas neste navegador.'}
+   else{
+    if(!loIsAdmin||isSimulating())throw Error('Sem autorização administrativa.');
+    await loRegistrationPost({action:'admin_device_approve',actorId:loDeviceId,targetId:person.id,perfil:nextRole,permissoes:nextPerms});
+    let ok=false;
+    for(let i=0;i<6;i++){await new Promise(done=>setTimeout(done,650*(i+1)));const result=await apiGet('admin_device_list',{deviceId:loDeviceId});const rec=result?.registros?.find(x=>x.id===person.id);if(rec?.status==='active'&&rec.perfil===nextRole&&rec.permissoes?.length===nextPerms.length&&nextPerms.every(k=>rec.permissoes.includes(k))){loAdminRecords=result.registros;ok=true;break}}
+    msg.textContent=ok?'Alteração confirmada no servidor Testing.':'Enviado, sem confirmação ainda. Atualize os cadastros antes de repetir.';
+   }
+  }catch(e){msg.textContent=e.message||'Falha ao salvar.'}finally{save.disabled=false}
+ };content.append(save,msg);
+ if(!sim&&person.id!==loDeviceId){
+  const disable=document.createElement('button');disable.type='button';disable.className='outline full';disable.style.marginTop='8px';disable.textContent='Desativar cadastro';disable.disabled=person.status==='disabled';
+  disable.onclick=async()=>{if(!confirm('Desativar o cadastro de '+person.nome+'?'))return;await loRegistrationPost({action:'admin_device_disable',actorId:loDeviceId,targetId:person.id});msg.textContent='Solicitação enviada. Atualize os cadastros para confirmar.'};content.append(disable);
+ }
+ card.append(content);return card;
+}
+function loRenderPersonCards(sim){
+ const host=$(sim?'fakePersons':'realPersons'),people=sim?labUsers.filter(x=>x.id!=='fake-admin'):loAdminRecords,opened=new Set([...host.querySelectorAll('details[open]')].map(x=>x.dataset.personId));host.replaceChildren();
+ $(sim?'fakeCount':'realCount').textContent=people.length+' pessoa(s)';
+ for(const person of people){const card=loCreatePerson(person,sim);card.open=opened.has(person.id);host.append(card)}
+ if(!people.length){const p=document.createElement('p');p.className='lo-admin-desc';p.textContent=sim?'Crie uma pessoa fictícia no botão +, ao lado.':'Nenhum cadastro encontrado. Atualize os cadastros.';host.append(p)}
+}
+loLoadCustomPresets();
+
 function loRenderRegistration(){
  const area=$('registrationBox');
  if(!area)return;
@@ -2097,6 +2182,12 @@ $('myAreaOpen').onclick=loOpenMyArea;
 $('myAreaClose').onclick=loCloseMyArea;
 $('myAreaSave').onclick=loSaveMyArea;
 $('realAdminRefresh').onclick=()=>loRenderAdminRequests().catch(console.warn);
+for(const prefix of ['real','fake']){
+ $(prefix+'SaveDefaults').onclick=loSaveDefaults;
+ $(prefix+'ResetDefaults').onclick=loResetDefaults;
+ $(prefix+'ExpandAll').onclick=()=>$(prefix+'Persons').querySelectorAll('details').forEach(x=>x.open=true);
+ $(prefix+'CollapseAll').onclick=()=>$(prefix+'Persons').querySelectorAll('details').forEach(x=>x.open=false);
+}
 $('realAdminSave').onclick=loAdminSave;
 $('realAdminDisable').onclick=loAdminDisable;
 $('realAdminTransferButton').onclick=loAdminTransfer;
@@ -2125,7 +2216,7 @@ $('labUserForm').onsubmit=e=>{
   const u=labUsers.find(x=>x.id===labEditingUserId);if(u){u.name=name;if(u.id===labSelectedUserId)$('labMockAuthor').value=name}
  }else if(labFormMode==='new'){
   const id='fake-'+(typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
-  labUsers.push({id,name,permissions:[...LAB_PRESETS.member],approvedRole:'member',requestedRole:'member'});labPersistUsers();labSelectUser(id);
+  labUsers.push({id,name,permissions:[...loPreset('member')],approvedRole:'member',requestedRole:'member'});labPersistUsers();labSelectUser(id);
  }
  labPersistUsers();labRenderUsers();labFormMode=null;labEditingUserId=null;$('labUserForm').classList.add('hidden');
 };
