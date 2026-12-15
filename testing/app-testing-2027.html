@@ -199,9 +199,16 @@ html:not(.app-ready) .app{visibility:hidden}
  #myArea .lo-matrix td:first-child{padding-left:12px}
 }
 .area-trigger{position:relative}
-.lo-admin-pending-badge{position:absolute;right:-7px;top:-7px;min-width:18px;height:18px;display:grid;place-items:center;background:#cb4a46;color:#fff;border:2px solid #fff;border-radius:99px;font-size:10px;font-weight:800;padding:0 3px;box-shadow:0 0 0 2px #cb4a462a;animation:lo-admin-pulse 1.8s ease-in-out infinite}
-@keyframes lo-admin-pulse{50%{box-shadow:0 0 0 7px #cb4a4600}}
-@media(prefers-reduced-motion:reduce){.lo-admin-pending-badge{animation:none}}
+.lo-presence-dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:#2cb56c;border:2px solid #fff;box-shadow:0 0 0 1px #228d5345;vertical-align:middle}
+#loAdminPendingBadge{position:absolute;right:-5px;top:-5px;width:12px;height:12px;transition:background .2s}
+.lo-presence-unread{background:#2589ef;box-shadow:0 0 0 2px #2589ef24}
+#loAdminPendingBadge.lo-presence-unread{animation:lo-admin-pulse 1.8s ease-in-out infinite}
+.lo-account-tabs button{display:flex;align-items:center;justify-content:center;gap:4px}
+#loPeopleUnreadDot{width:9px;height:9px}
+.lo-person>summary.lo-person-has-online{padding-left:33px}
+.lo-person-online{position:absolute;left:15px;top:20px;width:11px;height:11px}
+@keyframes lo-admin-pulse{50%{box-shadow:0 0 0 7px #2589ef00}}
+@media(prefers-reduced-motion:reduce){#loAdminPendingBadge{animation:none}}
 #registrationBox{margin:17px 0 4px;background:#f9fbff;border-color:#e2e9f3}
 #loRegistrationSecret{border:1px solid #dae4f0;border-radius:9px;background:#fff;padding:0 11px;margin-top:11px}
 #loRegistrationSecret summary{cursor:pointer;color:#315b93;font-size:12px;font-weight:650;padding:12px 0}
@@ -212,7 +219,7 @@ html:not(.app-ready) .app{visibility:hidden}
 .lo-admin-notice-settings button{margin:7px 0;font-size:12px}
 </style>
 </head><body><main class="app">
-<header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="muted" id="connectivity" aria-live="polite">Conectando...</span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área">♙<span id="loAdminPendingBadge" class="lo-admin-pending-badge hidden" aria-hidden="true"></span></button></div></header>
+<header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="muted" id="connectivity" aria-live="polite">Conectando...</span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área">♙<span id="loAdminPendingBadge" class="lo-presence-dot hidden" aria-hidden="true"></span></button></div></header>
 <nav class="nav hidden" id="mainNav"><button data-page="projection">Lista</button><button data-page="editor">Montar</button><button data-page="history">Histórico</button><button data-page="manage">Louvores</button></nav>
 <div id="editionGlobal" class="edition-global hidden"><div class="edition-bar" aria-label="Seleção da edição da coletânea">
   <div class="edition-heading"><span class="edition-label">Edição da coletânea</span><span class="edition-testing" title="Ambiente de testes separado do aplicativo oficial">TESTING</span></div>
@@ -226,7 +233,7 @@ html:not(.app-ready) .app{visibility:hidden}
 <nav id="loAreaTabs" class="lo-account-tabs hidden" aria-label="Administração da conta">
 <button type="button" data-lo-area-tab="account" aria-selected="true" class="on">Minha área</button>
 <button type="button" data-lo-area-tab="profiles" aria-selected="false">Permissões por perfil</button>
-<button type="button" data-lo-area-tab="people" aria-selected="false">Permissões pessoais</button>
+<button type="button" data-lo-area-tab="people" aria-selected="false"><span id="loPeopleUnreadDot" class="lo-presence-dot lo-presence-unread hidden" aria-hidden="true"></span>Permissões pessoais</button>
 </nav>
 <div id="loMobileAdminBanner" class="lo-mobile-admin-banner hidden"><span>🧪 Administrador fictício · Sem acesso ao servidor</span><button type="button" id="loMobileAdminExit">Sair da simulação</button></div>
 <div id="loAccountTab"><div id="loMobileAdminStartWrap" class="lo-mobile-admin-box hidden">
@@ -460,6 +467,7 @@ function loApplyRegistration(reg){
  loRemotePerms=new Set(reg?.status==='active'&&Array.isArray(reg.permissoes)?reg.permissoes:LAB_PRESETS.member);
  try{localStorage.setItem(LO_REG_CACHE_KEY,JSON.stringify({id:loDeviceId,registro:reg}))}catch{}
  loRenderRegistration();
+ loUpdateAdminPendingUI();
  if(!$('myArea').classList.contains('hidden')&&document.activeElement!==$('myAreaName')&&document.activeElement!==$('myAreaProfile'))loFillMyArea();
  if(changed&&userProfile&&!isSimulating()){
   const current=state.page;
@@ -486,6 +494,7 @@ function loSetAreaTab(tab){
  $('labAdminPanel').open=true;
  if(tab==='profiles'){loRenderMatrix();if(loIsAdmin&&!isSimulating())loFetchRolePresets().catch(e=>$('realDefaultStatus').textContent=e.message);}
  if(tab==='people'){
+  if(loIsAdmin&&!isSimulating())loMarkAdminPendingRead();
   if(labAdminSimulated())labRenderAdminRequests();
   else if(loIsAdmin)loRenderAdminRequests().catch(console.warn);
  }
@@ -890,6 +899,10 @@ function loCreatePerson(person,sim){
  const summary=document.createElement('summary'),title=document.createElement('strong'),subtitle=document.createElement('small');
  title.textContent=sim?person.name:person.nome;
  subtitle.textContent=(person.status==='pending'?'Aguardando liberação · ':person.status==='disabled'?'Desativado · ':'')+(loRoleLabels[role]||role)+(person.solicitado&&person.perfil!==person.solicitado?' · Mudança solicitada':'');
+ if(!sim&&person.online){
+  const dot=document.createElement('span');dot.className='lo-presence-dot lo-person-online';dot.setAttribute('aria-label','Online');dot.title='Online agora';
+  summary.insertBefore(dot,title);summary.classList.add('lo-person-has-online');
+ }
  summary.append(title,subtitle);card.append(summary);
  const content=document.createElement('div');content.className='lo-person-content';
  const roleLine=document.createElement('div');roleLine.className='lo-person-role';const roleName=document.createElement('span');roleName.textContent='Perfil principal';
@@ -951,13 +964,33 @@ function loRenderPersonCards(sim){
 }
 const LO_ADMIN_NOTICES_PREF='louvores_testing_admin_notices_v1';
 const LO_ADMIN_NOTIFIED_IDS='louvores_testing_admin_notified_v1';
-let loAdminPendingIds=[],loAdminPolling=false;
+const LO_ADMIN_READ_IDS='louvores_testing_admin_read_v1';
+let loAdminPendingIds=[],loAdminPolling=false,loLastPresenceAt=0;
 function loPendingRecords(records){return (records||[]).filter(r=>r.status==='pending'||r.status==='active'&&r.solicitado!==r.perfil)}
+function loAdminReadIds(){try{const ids=JSON.parse(localStorage.getItem(LO_ADMIN_READ_IDS)||'[]');return Array.isArray(ids)?ids:[]}catch{return []}}
+function loAdminHasUnread(){return loIsAdmin&&!isSimulating()&&loAdminPendingIds.some(id=>!loAdminReadIds().includes(id))}
+function loMarkAdminPendingRead(){
+ if(!loIsAdmin||isSimulating())return;
+ try{localStorage.setItem(LO_ADMIN_READ_IDS,JSON.stringify(loAdminPendingIds))}catch{}
+ loUpdateAdminPendingUI();
+}
+async function loSendPresence(){
+ if(!loDeviceId||!userProfile||isSimulating()||!navigator.onLine||document.hidden)return;
+ if(Date.now()-loLastPresenceAt<45000)return;
+ loLastPresenceAt=Date.now();
+ try{await loRegistrationPost({action:'presenca',deviceId:loDeviceId})}
+ catch(e){loLastPresenceAt=0;console.warn('Presença não atualizada:',e)}
+}
 function loAdminNoticesEnabled(){try{return localStorage.getItem(LO_ADMIN_NOTICES_PREF)==='1'}catch{return false}}
 function loUpdateAdminPendingUI(){
- const count=loIsAdmin&&!isSimulating()?loAdminPendingIds.length:0,badge=$('loAdminPendingBadge');
- badge.classList.toggle('hidden',!count);badge.textContent=count>9?'9+':String(count);
- $('myAreaOpen').setAttribute('aria-label',count?'Minha área: '+count+' solicitações pendentes':'Abrir Minha área');
+ const count=loIsAdmin&&!isSimulating()?loAdminPendingIds.length:0,unread=loAdminHasUnread(),badge=$('loAdminPendingBadge');
+ // Verde = aparelho online; azul = solicitação ainda não consultada na aba Permissões pessoais.
+ const online=!!userProfile&&!isSimulating()&&navigator.onLine&&!document.hidden&&loRegistration?.status==='active';
+ badge.classList.toggle('hidden',!online&&!unread);
+ badge.classList.toggle('lo-presence-unread',unread);
+ badge.title=unread?'Há novas solicitações para analisar':online?'Online':'';
+ $('loPeopleUnreadDot').classList.toggle('hidden',!unread);
+ $('myAreaOpen').setAttribute('aria-label',unread?'Minha área: novas solicitações aguardando leitura':'Abrir Minha área');
  $('loAdminNoticeSettings').classList.toggle('hidden',!loIsAdmin||isSimulating());
  $('loAdminPendingSummary').textContent=count?count+' solicitação(ões) aguardando aprovação.':'Nenhuma solicitação aguardando aprovação.';
  const supported='Notification' in window&&window.isSecureContext&&!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),enabled=loAdminNoticesEnabled();
@@ -991,6 +1024,8 @@ function loSystemAdminNotice(records){
 function loProcessAdminPending(records){
  const pending=loPendingRecords(records),current=pending.map(r=>r.id+'|'+r.status+'|'+r.solicitado);
  loAdminPendingIds=current;
+ // A leitura só é confirmada quando o usuário realmente abre Permissões pessoais.
+ if(loAreaIsOpen()&&loCurrentAreaTab==='people')loMarkAdminPendingRead();
  if(loAdminNoticesEnabled()){
   let already=[];try{already=JSON.parse(localStorage.getItem(LO_ADMIN_NOTIFIED_IDS)||'[]')}catch{}
   if(!Array.isArray(already))already=[];
@@ -1037,7 +1072,7 @@ async function loSyncRegistration(create=false){
     if(response?.registro)break;
    }
   }
-  if(response?.registro){loIsAdmin=!!response.admin;loApplyRegistration(response.registro);if(loIsAdmin)loCheckAdminPending().catch(console.warn);else loClearAdminPending();}
+  if(response?.registro){loIsAdmin=!!response.admin;loApplyRegistration(response.registro);loSendPresence().catch(console.warn);if(loIsAdmin)loCheckAdminPending().catch(console.warn);else loClearAdminPending();}
   else if(create)throw Error('Cadastro enviado, mas ainda não confirmado. Tente novamente.');
  }catch(e){$('registrationMessage').textContent=e.message;loRenderRegistration()}
  finally{loRegisterBusy=false}
@@ -2653,10 +2688,10 @@ try{const cached=JSON.parse(localStorage.getItem(LO_REG_CACHE_KEY)||'null');if(c
 const savedProfile=storedProfile();userName=storedName();
 if(savedProfile&&userName){startProfile(savedProfile);loSyncRegistration(true).catch(console.warn)}else showProfileChoice();
 renderSlots();renderPreview();updateCount();refreshPending();loadCatalog();
-if(navigator.onLine&&!isReadOnlyProfile())syncPending().catch(console.warn);window.addEventListener('online',()=>{loSyncRegistration(true).catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn)});document.addEventListener('visibilitychange',()=>{if(!document.hidden){loSyncRegistration(false).catch(console.warn);if(loIsAdmin)loCheckAdminPending().catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn);if(state.page==='projection')refreshProjection().catch(console.warn)}});
+if(navigator.onLine&&!isReadOnlyProfile())syncPending().catch(console.warn);window.addEventListener('online',()=>{loSyncRegistration(true).catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn)});document.addEventListener('visibilitychange',()=>{loUpdateAdminPendingUI();if(!document.hidden){loSyncRegistration(false).catch(console.warn);loSendPresence().catch(console.warn);if(loIsAdmin)loCheckAdminPending().catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn);if(state.page==='projection')refreshProjection().catch(console.warn)}});
 // Durante o culto: atualizações rápidas. Antes do primeiro repertório do dia:
  // consulta leve a cada 30s; depois do encerramento (manual ou automático), para.
-setInterval(()=>{if(userProfile&&!document.hidden&&navigator.onLine)loSyncRegistration(false).catch(console.warn)},60000);
+setInterval(()=>{if(userProfile&&!document.hidden&&navigator.onLine){loSyncRegistration(false).catch(console.warn);loSendPresence().catch(console.warn)}},60000);
 setInterval(()=>{if(userProfile&&loIsAdmin&&!isSimulating()&&navigator.onLine)loCheckAdminPending().catch(console.warn)},60000);
 setInterval(()=>{
  if(state.page!=='projection'||document.hidden)return;
