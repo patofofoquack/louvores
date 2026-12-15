@@ -226,7 +226,7 @@ html:not(.app-ready) .app{visibility:hidden}
 <button id="myAreaSave" class="primary full" type="button">Salvar alterações</button><p class="status" id="myAreaStatus" role="status"></p>
 <details class="lo-device-section"><summary>Identificação deste aparelho (Testing)</summary><p>Para autorizar este celular como administrador real, copie o ID e configure <code>LOUVORES_ADMIN_DEVICE_ID</code> nas propriedades do Apps Script Testing.</p>
 <div class="lo-device-field"><input id="loMyDeviceId" class="simpleinput" type="text" readonly aria-label="Identificador deste aparelho"><button type="button" id="loCopyDeviceId" class="outline">Copiar ID</button></div><small id="loDeviceIdFeedback" role="status"></small></details></div>
-<div id="realAdminArea" class="hidden"><details id="realAdminPanel" class="admin-fold"><summary>⚙ Administração <span class="admin-fold-subtitle">Perfis e permissões individuais</span></summary><div class="admin-fold-body"><section class="lo-admin-section"><h3>Permissões por perfil</h3><p class="lo-admin-desc">Personalize os padrões de cada perfil. No Testing, essas preferências ficam neste navegador; cada cadastro real deve ser autorizado abaixo.</p><div class="lo-role-picker" aria-label="Escolher perfil para visualizar">
+<div id="realAdminArea" class="hidden"><details id="realAdminPanel" class="admin-fold"><summary>⚙ Administração <span class="admin-fold-subtitle">Perfis e permissões individuais</span></summary><div class="admin-fold-body"><section class="lo-admin-section"><h3>Permissões por perfil</h3><p class="lo-admin-desc">Padrões compartilhados entre aparelhos. As permissões personalizadas de uma pessoa permanecem independentes.</p><div class="lo-role-picker" aria-label="Escolher perfil para visualizar">
 <button id="realPrevRole" type="button" aria-label="Perfil anterior">‹</button>
 <div class="lo-role-current" aria-live="polite"><small>Perfil selecionado</small><strong id="realRoleName">Instrumentista</strong><span id="realRoleIndex">1 de 4</span></div>
 <button id="realNextRole" type="button" aria-label="Próximo perfil">›</button>
@@ -1055,7 +1055,7 @@ let labUsers=[],labSelectedUserId=null,labEditingUserId=null,labFormMode=null;
 function labLoadUsers(){
  try{
   const arr=JSON.parse(localStorage.getItem(LAB_USERS_KEY)||'[]');
-  if(Array.isArray(arr))labUsers=arr.slice(0,40).filter(u=>u&&typeof u.id==='string'&&typeof u.name==='string'&&Array.isArray(u.permissions)).map(u=>({id:u.id.slice(0,90),name:u.name.slice(0,70),permissions:u.permissions.filter(x=>LAB_PERMISSION_KEYS.includes(x)),approvedRole:LAB_PRESETS[u.approvedRole]?u.approvedRole:'member',requestedRole:LAB_PRESETS[u.requestedRole]?u.requestedRole:(LAB_PRESETS[u.approvedRole]?u.approvedRole:'member')}));
+  if(Array.isArray(arr))labUsers=arr.slice(0,40).filter(u=>u&&typeof u.id==='string'&&typeof u.name==='string'&&Array.isArray(u.permissions)).map(u=>({id:u.id.slice(0,90),name:u.name.slice(0,70),permissions:u.permissions.filter(x=>LAB_PERMISSION_KEYS.includes(x)),approvedRole:LAB_PRESETS[u.approvedRole]?u.approvedRole:'member',requestedRole:LAB_PRESETS[u.requestedRole]?u.requestedRole:(LAB_PRESETS[u.approvedRole]?u.approvedRole:'member'),personalizadas:Array.isArray(u.personalizadas)?u.personalizadas.filter(x=>LAB_PERMISSION_KEYS.includes(x)):undefined}));
  }catch{labUsers=[]}
  if(!labUsers.some(u=>u.id==='fake-admin'))labUsers.unshift({id:'fake-admin',name:'Administrador (simulação)',permissions:[...LAB_PRESETS.instrument],approvedRole:'instrument',requestedRole:'instrument'});
  // Os quatro perfis automáticos da versão anterior são retirados.
@@ -1083,6 +1083,7 @@ function labRenderUsers(){
 }
 function labSelectUser(id){
  const u=labUsers.find(x=>x.id===id);if(!u)return;
+ if(u.id!=='fake-admin')u.permissions=loFakeEffective(u);
  labSelectedUserId=id;labEditingUserId=null;
  $('labUserForm').classList.add('hidden');labFormMode=null;
  labSetPermissionBoxes(u.permissions);labApply();
@@ -1892,13 +1893,6 @@ async function sendWrite(payload){
  }
  const err=new Error('O envio pode ter sido concluído, mas a confirmação ainda não chegou.');err.confirmationPending=true;throw err;
 }
-function getEditPin(){
- let pin='';try{pin=localStorage.getItem('louvores_edit_pin_v1')||''}catch{}
- if(!pin){pin=prompt('Senha para editar o Louvores (será lembrada neste aparelho):')||'';
-  if(pin)try{localStorage.setItem('louvores_edit_pin_v1',pin)}catch{}
- }
- return pin;
-}
 async function save(){
  if(isSimulating()){labSaveMock();return;}
  const songs=selected();if(!songs.length){$('status').textContent='Escolha pelo menos um louvor.';return}
@@ -1908,7 +1902,7 @@ async function save(){
  const past=state.date<localISO(new Date());
  if(future&&!navigator.onLine){$('status').textContent='Para registrar um culto futuro, conecte-se.';return}
  // Edição não exige senha após a liberação; o servidor valida as permissões.
- const pin=''; // Edição permitida pelo servidor, sem digitar senha.
+ // Edição permitida pelo servidor, sem digitar senha.
  const musicas=apiSongs();
  // A seção Após a Palavra deve ficar depois dos louvores iniciais, mesmo se a edição mudar a ordem.
  if(state.editing)musicas.sort((a,b)=>Number(!!a.aposPalavra)-Number(!!b.aposPalavra));
@@ -1921,7 +1915,7 @@ async function save(){
  const recordId=state.editing||(retry?retry.id:'r'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)));
  state.pending={id:recordId,signature};
  const existingEdition=state.editing?state.history.find(r=>r.id===state.editing)?.catalogoEdicao:null;
- const payload={action:state.editing?'editar':'salvar',deviceId:loDeviceId,pin,culto:{id:recordId,data:state.date,ebd:state.ebd,especial:state.especial,titulo:state.especial?state.titulo:'',versao:state.editingVersion,catalogoEdicao:existingEdition||loEdition,musicas}};
+ const payload={action:state.editing?'editar':'salvar',deviceId:loDeviceId,culto:{id:recordId,data:state.date,ebd:state.ebd,especial:state.especial,titulo:state.especial?state.titulo:'',versao:state.editingVersion,catalogoEdicao:existingEdition||loEdition,musicas}};
  if(!navigator.onLine){
   try{
    addPending(payload);
