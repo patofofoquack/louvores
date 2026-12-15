@@ -360,7 +360,7 @@ html:not(.app-ready) .app{visibility:hidden}
 <label class="formlabel">Tom</label><input id="songTone" class="simpleinput" maxlength="24" placeholder="Ex.: C, F#m, Bb, D7">
 <div class="actions" style="margin-top:14px"><button id="songSave" class="primary full">Salvar louvor</button><button id="songDelete" class="outline full hidden">Excluir louvor</button><button id="songCancel" class="outline full">Cancelar</button></div><p id="manageStatus" class="status"></p></div></section>
 <div class="foot">Louvores • histórico via Google Sheets • geração de imagem offline <button type="button" id="resetProfile" class="profile-reset hidden" title="Trocar perfil">Trocar perfil</button></div>
-</main><aside id="testingRoleLab"><h2>🧪 Permissões da conta</h2><p class="lab-hint">Selecione um cartão de perfil ao lado para testar permissões. Nenhuma gravação no servidor.</p><section class="lab-presets" aria-label="Presets de permissões"><div class="lab-presets-title">⚡ Presets rápidos</div><div class="lab-preset-grid"><button type="button" class="lab-preset" data-lab-preset="instrument" aria-pressed="false">♫ Instrumentista</button><button type="button" class="lab-preset" data-lab-preset="projection" aria-pressed="false">▣ Projeção</button><button type="button" class="lab-preset" data-lab-preset="worker" aria-pressed="false">◉ Obreiro</button><button type="button" class="lab-preset" data-lab-preset="member" aria-pressed="false">♡ Membro</button></div></section><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="viewList"> Ver Lista</label><label class="lab-role"><input type="checkbox" data-lab-perm="buildList"> Montar lista</label><label class="lab-role"><input type="checkbox" data-lab-perm="viewHistory"> Ver Histórico</label><label class="lab-role"><input type="checkbox" data-lab-perm="viewCatalog"> Ver Catálogo</label><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="editHistory"> Editar Histórico</label><label class="lab-role"><input type="checkbox" data-lab-perm="editCatalog"> Editar Catálogo</label><label class="lab-role"><input type="checkbox" data-lab-perm="afterWord"> Adicionar/trocar Após a Palavra</label><label class="lab-role"><input type="checkbox" data-lab-perm="closeService"> Encerrar/cancelar culto</label><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="showAfterWord"> Ver louvores Após a Palavra</label><label class="lab-role"><input type="checkbox" data-lab-perm="notifications"> Receber avisos</label><label class="lab-role"><input type="checkbox" data-lab-perm="share"> Compartilhar imagem</label><div class="lab-divider"></div><section class="lab-presets"><div class="lab-presets-title">♫ Lista de demonstração</div><p class="lab-hint">Crie uma lista na aba Montar e compare a visualização em outros presets, sem gravar no Google.</p><label class="lab-hint" for="labMockAuthor">Nome fictício de quem montou a lista</label><input id="labMockAuthor" maxlength="70" value="Pessoa de teste" placeholder="Nome para testar o rodapé"><p class="lab-hint" id="labMockStatus">Nenhuma lista fictícia criada.</p><button class="lab-preset" id="labClearMock" type="button">Limpar lista fictícia</button></section><div id="labStatus" role="status" aria-live="polite">Selecione uma combinação.</div><button class="outline full" id="labExit">Sair da simulação</button></aside><section id="labPeopleDock" aria-label="Perfis fictícios do Testing"><div class="lab-users-head"><div class="lab-presets-title" style="margin:0">👤 Contas de teste</div><button type="button" id="labNewUser" class="lab-icon" title="Criar perfil fictício" aria-label="Criar perfil fictício">＋</button></div><div id="labUsers" class="lab-users"></div><form id="labUserForm" class="lab-user-form hidden"><label for="labUserName">Nome do perfil fictício</label><input id="labUserName" maxlength="70" autocomplete="off" required placeholder="Ex.: João"><div class="lab-user-form-actions"><button type="submit" class="primary" id="labUserSave">Salvar</button><button type="button" class="outline" id="labUserCancel">Cancelar</button></div></form><p class="lab-user-note" id="labUserHint">Seu perfil principal fica separado das contas fictícias. Selecione uma conta para testar permissões.</p></section>
+</main><aside id="testingRoleLab"><h2>🧪 Permissões da conta</h2><p class="lab-hint">Selecione um cartão de perfil ao lado para testar permissões. Nenhuma gravação no servidor.</p><section class="lab-presets" aria-label="Presets de permissões"><div class="lab-presets-title">⚡ Presets rápidos</div><div class="lab-preset-grid"><button type="button" class="lab-preset" data-lab-preset="instrument" aria-pressed="false">♫ Instrumentista</button><button type="button" class="lab-preset" data-lab-preset="projection" aria-pressed="false">▣ Projeção</button><button type="button" class="lab-preset" data-lab-preset="worker" aria-pressed="false">◉ Obreiro</button><button type="button" class="lab-preset" data-lab-preset="member" aria-pressed="false">♡ Membro</button></div></section><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="viewList"> Ver Lista</label><label class="lab-role"><input type="checkbox" data-lab-perm="buildList"> Montar lista</label><label class="lab-role"><input type="checkbox" data-lab-perm="viewHistory"> Ver Histórico</label><label class="lab-role"><input type="checkbox" data-lab-perm="viewCatalog"> Ver Catálogo</label><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="editHistory"> Editar Histórico</label><label class="lab-role"><input type="checkbox" data-lab-perm="editCatalog"> Editar Catálogo</label><label class="lab-role"><input type="checkbox" data-lab-perm="afterWord"> Adicionar/trocar Após a Palavra</label><label class="lab-role"><input type="checkbox" data-lab-perm="closeService"> Encerrar/cancelar culto</label><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="showAfterWord"> Ver louvores Após a Palavra</label><label class="lab-role"><input type="checkbox" data-lab-perm="notifications"> Receber avisos</label><label class="lab-role"><input type="checkbox" data-lab-perm="share"> Compartilhar imagem</label><div class="lab-divider"></div><section class="lab-presets"><div class="lab-presets-title">♫ Lista de demonstração</div><p class="lab-hint">Crie uma lista na aba Montar e compare a visualização em outros presets, sem gravar no Google.</p><label class="lab-hint" for="labMockAuthor">Nome fictício de quem montou a lista</label><input id="labMockAuthor" maxlength="70" value="Pessoa de teste" placeholder="Nome para testar o rodapé"><p class="lab-hint" id="labMockStatus">Nenhuma lista fictícia criada.</p><button class="lab-preset" id="labClearMock" type="button">Limpar lista fictícia</button></section><div id="labStatus" role="status" aria-live="polite">Selecione uma combinação.</div><button class="outline full" id="labExit">Sair da simulação</button></aside><section id="labPeopleDock" aria-label="Perfis fictícios do Testing"><div class="lab-users-head"><div class="lab-presets-title" style="margin:0">👤 Contas de teste</div><button type="button" id="labNewUser" class="lab-icon" title="Criar perfil fictício" aria-label="Criar perfil fictício">＋</button></div><div id="labUsers" class="lab-users"></div><form id="labUserForm" class="lab-user-form hidden"><label for="labUserName">Nome da pessoa fictícia</label><input id="labUserName" maxlength="70" autocomplete="off" required placeholder="Ex.: João"><div id="labRequestedRoleWrap"><label for="labRequestedRole">Perfil solicitado no cadastro</label><select id="labRequestedRole" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select><p class="lab-hint" style="margin:3px 0 10px">O cadastro começará pendente, com acesso de Membro, até ser liberado.</p></div><div class="lab-user-form-actions"><button type="submit" class="primary" id="labUserSave">Salvar</button><button type="button" class="outline" id="labUserCancel">Cancelar</button></div></form><p class="lab-user-note" id="labUserHint">Seu perfil principal fica separado das contas fictícias. Selecione uma conta para testar permissões.</p></section>
 <script>
 (()=>{'use strict';
 // Amostra demonstrativa: conferir categoria e numeração antes de usar como catálogo oficial.
@@ -568,6 +568,10 @@ function loExitMobileAdminPreview(){
   loSetAreaTab('account');
  }
 }
+function loNewFakeRegistration(id,name,requestedRole){
+ const role=LAB_PRESETS[requestedRole]?requestedRole:'member';
+ return {id,name,approvedRole:'member',requestedRole:role,permissions:[...loPreset('member')],registrationPending:true,requestSerial:Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)};
+}
 function loMobileAddPerson(){
  if(!labAdminSimulated())return;
  if(labUsers.length>=40){$('loMobileAddStatus').textContent='Limite de 40 perfis fictícios atingido.';return;}
@@ -576,10 +580,14 @@ function loMobileAddPerson(){
  const clean=name.trim().replace(/\s+/g,' ').slice(0,70);
  if(clean.length<2){$('loMobileAddStatus').textContent='Digite um nome com pelo menos dois caracteres.';return;}
  if(loFakeNameExists(clean)){$('loMobileAddStatus').textContent='Já existe uma pessoa fictícia com esse nome.';return;}
+ const role=prompt('Perfil solicitado (1 Instrumentista, 2 Projeção, 3 Obreiro, 4 Membro):','1');
+ if(role===null)return;
+ const desired={'1':'instrument','2':'projection','3':'worker','4':'member'}[role.trim()];
+ if(!desired){$('loMobileAddStatus').textContent='Escolha um perfil de 1 a 4.';return;}
  const id='fake-'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));
- labUsers.push({id,name:clean,approvedRole:'member',requestedRole:'member',permissions:[...loPreset('member')]});
+ labUsers.push(loNewFakeRegistration(id,clean,desired));
  labPersistUsers();labRenderUsers();labRenderAdminRequests();loUpdateAdminPendingUI();
- $('loMobileAddStatus').textContent=clean+' foi adicionado à simulação.';
+ $('loMobileAddStatus').textContent='Cadastro fictício de '+clean+' enviado para aprovação como '+(loRoleLabels[desired]||desired)+'.';
 }
 function loCopyTestingDeviceId(){
  const value=loDeviceId||loGetDeviceId();
@@ -653,10 +661,10 @@ async function loSaveMyArea(){
   if(loFakeNameExists(nome,u.id)){$('myAreaStatus').textContent='Esse nome já pertence a outra pessoa fictícia.';return;}
   u.name=nome;u.requestedRole=perfil;
   // Cada novo envio é uma solicitação nova, mesmo se o perfil já foi pedido antes.
-  if(perfil!==u.approvedRole)u.requestSerial=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+  if(u.registrationPending||perfil!==u.approvedRole)u.requestSerial=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
   else delete u.requestSerial;
   labPersistUsers();labRenderUsers();loRefreshHeaderRole();loUpdateAdminPendingUI();
-  $('myAreaStatus').textContent=perfil===u.approvedRole?'Dados atualizados na simulação.':'Mudança solicitada. Aguardando autorização do administrador (simulação).';
+  $('myAreaStatus').textContent=u.registrationPending?'Cadastro fictício aguardando liberação.':perfil===u.approvedRole?'Dados atualizados na simulação.':'Mudança solicitada. Aguardando autorização do administrador (simulação).';
   return;
  }
  const nome=$('myAreaName').value.trim().replace(/\s+/g,' ').slice(0,70);
@@ -810,7 +818,7 @@ function labAdminEditUser(id){
 function labAdminSaveUser(){
  const u=labUsers.find(x=>x.id===labAdminEditingId);
  if(!labAdminSimulated()||!u||u.id==='fake-admin')return;
- u.approvedRole=$('labAdminRole').value;u.requestedRole=u.approvedRole;delete u.requestSerial;
+ u.approvedRole=$('labAdminRole').value;u.requestedRole=u.approvedRole;u.registrationPending=false;delete u.requestSerial;
  u.permissions=[...$('labAdminPermissions').querySelectorAll('input:checked')].map(x=>x.value);
  labPersistUsers();labRenderUsers();labRenderAdminRequests();loUpdateAdminPendingUI();
  $('labAdminEditStatus').textContent='Perfil e permissões fictícias salvos neste navegador.';
@@ -824,10 +832,10 @@ function labRenderAdminRequests(){
   const item=document.createElement('div');item.className='row';item.style.cssText='padding:9px 0;border-bottom:1px solid #edf0f4';
   const label=document.createElement('span');label.textContent=u.name;
   const btn=document.createElement('button');btn.type='button';btn.className='outline';btn.textContent='Aprovar perfil';
-  btn.disabled=u.requestedRole===u.approvedRole;
+  btn.disabled=!u.registrationPending&&u.requestedRole===u.approvedRole;
   btn.textContent=btn.disabled?'Sem pedido':'Aprovar mudança';
   btn.onclick=()=>{
-   u.approvedRole=u.requestedRole;u.permissions=[...loPreset(u.approvedRole)];delete u.requestSerial;
+   u.approvedRole=u.requestedRole;u.registrationPending=false;u.permissions=[...loPreset(u.approvedRole)];delete u.requestSerial;
    labPersistUsers();labRenderUsers();labRenderAdminRequests();loUpdateAdminPendingUI();
    $('myAreaStatus').textContent='Mudança de '+u.name+' aprovada na simulação. Nenhum registro real foi alterado.';
   };
@@ -942,8 +950,8 @@ function loCreatePerson(person,sim){
  const summary=document.createElement('summary'),title=document.createElement('strong'),subtitle=document.createElement('small');
  title.textContent=sim?person.name:person.nome;
  const requested=sim?person.requestedRole:person.solicitado;
- const pendingRequest=sim?requested!==role:person.status==='pending'||person.status==='active'&&requested!==role;
- subtitle.textContent=pendingRequest?(person.status==='pending'&&!sim?'Cadastro pendente':'Mudança de perfil solicitada')+' · '+(loRoleLabels[requested]||requested):
+ const pendingRequest=sim?person.registrationPending===true||requested!==role:person.status==='pending'||person.status==='active'&&requested!==role;
+ subtitle.textContent=pendingRequest?((sim?person.registrationPending:person.status==='pending')?'Cadastro pendente':'Mudança de perfil solicitada')+' · '+(loRoleLabels[requested]||requested):
   (person.status==='disabled'?'Desativado · ':'')+(loRoleLabels[role]||role);
  if(pendingRequest)card.classList.add('lo-person-request-pending');
  summary.append(title,subtitle);card.append(summary);
@@ -951,7 +959,7 @@ function loCreatePerson(person,sim){
  if(pendingRequest){
   const request=document.createElement('div');request.className='lo-request-card';
   const headline=document.createElement('strong');
-  headline.textContent=person.status==='pending'&&!sim?'Novo cadastro aguardando liberação':'Solicitação de mudança de perfil';
+  headline.textContent=(sim?person.registrationPending:person.status==='pending')?'Novo cadastro aguardando liberação':'Solicitação de mudança de perfil';
   const description=document.createElement('p');
   description.textContent=(sim?person.name:person.nome)+' solicitou o perfil '+(loRoleLabels[requested]||requested)+'.';
   const approve=document.createElement('button');approve.type='button';approve.className='primary full';
@@ -963,7 +971,7 @@ function loCreatePerson(person,sim){
     if(sim){
      const latest=labUsers.find(x=>x.id===person.id);
      if(!latest||latest.requestedRole!==requested)throw Error('A solicitação mudou. Confira novamente.');
-     latest.approvedRole=requested;latest.permissions=[...loPreset(requested)];latest.personalizadas=[];delete latest.requestSerial;
+     latest.approvedRole=requested;latest.permissions=[...loPreset(requested)];latest.personalizadas=[];latest.registrationPending=false;delete latest.requestSerial;
      labPersistUsers();labRenderUsers();labRenderAdminRequests();
      if(labSelectedUserId===latest.id){labSetPermissionBoxes(latest.permissions);labApply();}
      loUpdateAdminPendingUI();
@@ -1010,7 +1018,7 @@ function loCreatePerson(person,sim){
   save.disabled=true;msg.textContent='Salvando...';
   const nextRole=select.value,nextPerms=LAB_PERMISSION_KEYS.filter(k=>perms.has(k));
   try{
-   if(sim){person.approvedRole=nextRole;person.requestedRole=nextRole;delete person.requestSerial;person.permissions=nextPerms;person.personalizadas=[...customized];labPersistUsers();labRenderUsers();if(labSelectedUserId===person.id){labSetPermissionBoxes(nextPerms);labApply()}msg.textContent='Permissões fictícias salvas neste navegador.'}
+   if(sim){person.approvedRole=nextRole;person.requestedRole=nextRole;person.registrationPending=false;delete person.requestSerial;person.permissions=nextPerms;person.personalizadas=[...customized];labPersistUsers();labRenderUsers();if(labSelectedUserId===person.id){labSetPermissionBoxes(nextPerms);labApply()}msg.textContent='Permissões fictícias salvas neste navegador.'}
    else{
     if(!loIsAdmin||isSimulating())throw Error('Sem autorização administrativa.');
     await loRegistrationPost({action:'admin_device_approve',actorId:loDeviceId,targetId:person.id,perfil:nextRole,permissoes:nextPerms,personalizadas:[...customized]});
@@ -1041,7 +1049,7 @@ function loCreatePerson(person,sim){
  }
  card.append(content);return card;
 }
-function loPersonHasPending(p,sim){return sim?p.requestedRole!==p.approvedRole:p.status==='pending'||p.status==='active'&&p.solicitado!==p.perfil}
+function loPersonHasPending(p,sim){return sim?p.registrationPending===true||p.requestedRole!==p.approvedRole:p.status==='pending'||p.status==='active'&&p.solicitado!==p.perfil}
 function loRenderPersonCards(sim){
  const host=$(sim?'fakePersons':'realPersons'),people=(sim?labUsers.filter(x=>x.id!=='fake-admin'):loAdminRecords).slice().sort((a,b)=>Number(loPersonHasPending(b,sim))-Number(loPersonHasPending(a,sim))||(sim?a.name:a.nome).localeCompare(sim?b.name:b.nome,'pt-BR')),opened=new Set([...host.querySelectorAll('details[open]')].map(x=>x.dataset.personId));host.replaceChildren();
  $(sim?'fakeCount':'realCount').textContent=people.length+' pessoa(s)';
@@ -1052,7 +1060,7 @@ const LO_ADMIN_NOTICES_PREF='louvores_testing_admin_notices_v1';
 const LO_ADMIN_NOTIFIED_IDS='louvores_testing_admin_notified_v1';
 const LO_ADMIN_READ_IDS='louvores_testing_admin_read_v1';
 const LO_FAKE_ADMIN_READ_IDS='louvores_testing_fake_admin_read_v1';
-function loFakePendingIds(){return labUsers.filter(u=>u.id!=='fake-admin'&&u.requestedRole!==u.approvedRole).map(u=>u.id+'|'+u.requestedRole+'|'+(u.requestSerial||'legacy'))}
+function loFakePendingIds(){return labUsers.filter(u=>u.id!=='fake-admin'&&(u.registrationPending||u.requestedRole!==u.approvedRole)).map(u=>u.id+'|'+u.requestedRole+'|'+(u.requestSerial||'legacy'))}
 function loFakeAdminReadIds(){try{const v=JSON.parse(localStorage.getItem(LO_FAKE_ADMIN_READ_IDS)||'[]');return Array.isArray(v)?v:[]}catch{return []}}
 function loFakeAdminHasUnread(){return labAdminSimulated()&&loFakePendingIds().some(id=>!loFakeAdminReadIds().includes(id))}
 function loMarkFakeAdminPendingRead(){
@@ -1245,7 +1253,7 @@ let labUsers=[],labSelectedUserId=null,labEditingUserId=null,labFormMode=null;
 function labLoadUsers(){
  try{
   const arr=JSON.parse(localStorage.getItem(LAB_USERS_KEY)||'[]');
-  if(Array.isArray(arr))labUsers=arr.slice(0,40).filter(u=>u&&typeof u.id==='string'&&typeof u.name==='string'&&Array.isArray(u.permissions)).map(u=>({id:u.id.slice(0,90),name:u.name.slice(0,70),permissions:u.permissions.filter(x=>LAB_PERMISSION_KEYS.includes(x)),approvedRole:LAB_PRESETS[u.approvedRole]?u.approvedRole:'member',requestedRole:LAB_PRESETS[u.requestedRole]?u.requestedRole:(LAB_PRESETS[u.approvedRole]?u.approvedRole:'member'),requestSerial:typeof u.requestSerial==='string'?u.requestSerial.slice(0,80):'',personalizadas:Array.isArray(u.personalizadas)?u.personalizadas.filter(x=>LAB_PERMISSION_KEYS.includes(x)):undefined}));
+  if(Array.isArray(arr))labUsers=arr.slice(0,40).filter(u=>u&&typeof u.id==='string'&&typeof u.name==='string'&&Array.isArray(u.permissions)).map(u=>({id:u.id.slice(0,90),name:u.name.slice(0,70),permissions:u.permissions.filter(x=>LAB_PERMISSION_KEYS.includes(x)),approvedRole:LAB_PRESETS[u.approvedRole]?u.approvedRole:'member',requestedRole:LAB_PRESETS[u.requestedRole]?u.requestedRole:(LAB_PRESETS[u.approvedRole]?u.approvedRole:'member'),requestSerial:typeof u.requestSerial==='string'?u.requestSerial.slice(0,80):'',registrationPending:u.registrationPending===true,personalizadas:Array.isArray(u.personalizadas)?u.personalizadas.filter(x=>LAB_PERMISSION_KEYS.includes(x)):undefined}));
  }catch{labUsers=[]}
  if(!labUsers.some(u=>u.id==='fake-admin'))labUsers.unshift({id:'fake-admin',name:'Administrador (simulação)',permissions:[...LAB_PRESETS.instrument],approvedRole:'instrument',requestedRole:'instrument'});
  // Os quatro perfis automáticos da versão anterior são retirados.
@@ -1279,7 +1287,7 @@ function labRenderUsers(){
  for(const u of labUsers){
   const card=document.createElement('div');card.className='lab-user'+(u.id===labSelectedUserId?' lab-active':'');
   const choose=document.createElement('button');choose.type='button';choose.className='lab-user-select';choose.title='Simular como '+u.name;choose.setAttribute('aria-pressed',String(u.id===labSelectedUserId));
-  const name=document.createElement('strong');name.textContent=u.name;const count=document.createElement('small');count.textContent=(u.id==='fake-admin'?'Administrador · ':'')+u.permissions.length+' permissões'+(u.requestedRole!==u.approvedRole?' · Mudança pendente':'');choose.append(name,count);
+  const name=document.createElement('strong');name.textContent=u.name;const count=document.createElement('small');count.textContent=(u.id==='fake-admin'?'Administrador · ':'')+u.permissions.length+' permissões'+(u.registrationPending?' · Cadastro pendente':u.requestedRole!==u.approvedRole?' · Mudança pendente':'');choose.append(name,count);
   choose.onclick=()=>labSelectUser(u.id);
   const edit=document.createElement('button');edit.type='button';edit.className='lab-icon';edit.textContent='✎';edit.title='Editar '+u.name;edit.setAttribute('aria-label','Editar '+u.name);edit.onclick=()=>labEditUser(u.id);
   const del=document.createElement('button');del.type='button';del.className='lab-icon lab-trash';del.textContent='🗑';del.title='Excluir '+u.name;del.setAttribute('aria-label','Excluir '+u.name);del.disabled=u.id==='fake-admin';del.onclick=()=>labDeleteUser(u.id);
@@ -1299,7 +1307,7 @@ function labSelectUser(id){
 }
 function labEditUser(id){
  const u=labUsers.find(x=>x.id===id);if(!u)return;
- labSelectUser(id);labEditingUserId=id;labFormMode='edit';
+ labSelectUser(id);labEditingUserId=id;labFormMode='edit';$('labRequestedRoleWrap').classList.add('hidden');
  $('labUserName').value=u.name;$('labUserSave').textContent='Salvar nome';
  $('labUserForm').classList.remove('hidden');$('labUserName').focus();
  $('labUserHint').textContent='Editando '+u.name+': a barra de permissões altera esta conta automaticamente.';
@@ -2732,7 +2740,7 @@ $('profileName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDef
 document.querySelectorAll('[data-lab-perm]').forEach(e=>e.onchange=labApply);
 $('labNewUser').onclick=()=>{
  if(labUsers.length>=40){alert('Limite de 40 perfis fictícios por navegador.');return;}
- labFormMode='new';labEditingUserId=null;$('labUserName').value='';$('labUserSave').textContent='Criar perfil';
+ labFormMode='new';labEditingUserId=null;$('labUserName').value='';$('labRequestedRole').value='instrument';$('labRequestedRoleWrap').classList.remove('hidden');$('labUserSave').textContent='Criar perfil';
  $('labUserForm').classList.remove('hidden');$('labUserName').focus();
 };
 $('labUserCancel').onclick=()=>{labFormMode=null;labEditingUserId=null;$('labUserForm').classList.add('hidden')};
@@ -2744,7 +2752,7 @@ $('labUserForm').onsubmit=e=>{
   const u=labUsers.find(x=>x.id===labEditingUserId);if(u){u.name=name;if(u.id===labSelectedUserId)$('labMockAuthor').value=name}
  }else if(labFormMode==='new'){
   const id='fake-'+(typeof crypto.randomUUID==='function'?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
-  labUsers.push({id,name,permissions:[...loPreset('member')],approvedRole:'member',requestedRole:'member'});labPersistUsers();labSelectUser(id);
+  labUsers.push(loNewFakeRegistration(id,name,$('labRequestedRole').value));labPersistUsers();labSelectUser(id);loUpdateAdminPendingUI();
  }
  labPersistUsers();labRenderUsers();labFormMode=null;labEditingUserId=null;$('labUserForm').classList.add('hidden');
 };
