@@ -20,7 +20,7 @@ test('Revisor persistence uses its own Drive JSON and folder', () => {
 });
 
 test('Revisor accepts special CC record 0 as well as numbered songs', () => {
-  assert.match(source, /k === '0' \|\| \^\[1-9\]\\d\{0,3\}\$/);
+  assert.ok(source.includes("const validKey = k === '0' || /^[1-9]\\\\d{0,3}$/.test(k);"));
   assert.match(source, /Number\(k\) > 827/);
 });
 
