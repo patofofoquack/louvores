@@ -200,6 +200,8 @@ html:not(.app-ready) .app{visibility:hidden}
 }
 .area-trigger{position:relative}
 .lo-presence-dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:#2cb56c;border:2px solid #fff;box-shadow:0 0 0 1px #228d5345;vertical-align:middle}
+.lo-connectivity-status{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+#loConnectivityDot{width:10px;height:10px;border:1px solid #fff;box-shadow:0 0 0 1px #228d5345}
 #loAdminPendingBadge{position:absolute;right:-5px;top:-5px;width:12px;height:12px;transition:background .2s}
 .lo-presence-unread{background:#2589ef;box-shadow:0 0 0 2px #2589ef24}
 #loAdminPendingBadge.lo-presence-unread{animation:lo-admin-pulse 1.8s ease-in-out infinite}
@@ -217,7 +219,7 @@ html:not(.app-ready) .app{visibility:hidden}
 .lo-admin-notice-settings button{margin:7px 0;font-size:12px}
 </style>
 </head><body><main class="app">
-<header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="muted" id="connectivity" aria-live="polite">Conectando...</span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área">♙<span id="loAdminPendingBadge" class="lo-presence-dot hidden" aria-hidden="true"></span></button></div></header>
+<header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="muted lo-connectivity-status" id="connectivity" aria-live="polite"><span id="loConnectivityDot" class="lo-presence-dot hidden" aria-hidden="true"></span><span id="loConnectivityText">Conectando...</span></span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área">♙<span id="loAdminPendingBadge" class="lo-presence-dot hidden" aria-hidden="true"></span></button></div></header>
 <nav class="nav hidden" id="mainNav"><button data-page="projection">Lista</button><button data-page="editor">Montar</button><button data-page="history">Histórico</button><button data-page="manage">Louvores</button></nav>
 <div id="editionGlobal" class="edition-global hidden"><div class="edition-bar" aria-label="Seleção da edição da coletânea">
   <div class="edition-heading"><span class="edition-label">Edição da coletânea</span><span class="edition-testing" title="Ambiente de testes separado do aplicativo oficial">TESTING</span></div>
@@ -971,11 +973,10 @@ function loMarkAdminPendingRead(){
 function loAdminNoticesEnabled(){try{return localStorage.getItem(LO_ADMIN_NOTICES_PREF)==='1'}catch{return false}}
 function loUpdateAdminPendingUI(){
  const count=loIsAdmin&&!isSimulating()?loAdminPendingIds.length:0,unread=loAdminHasUnread(),badge=$('loAdminPendingBadge');
- // Verde = aparelho online; azul = solicitação ainda não consultada na aba Permissões pessoais.
- const online=!!userProfile&&!isSimulating()&&!!userProfile&&!isSimulating();
- badge.classList.toggle('hidden',!online&&!unread);
+ // Azul é exclusivo de solicitações não lidas. Verde é estético, ao lado do status Online.
+ badge.classList.toggle('hidden',!unread);
  badge.classList.toggle('lo-presence-unread',unread);
- badge.title=unread?'Há novas solicitações para analisar':online?'Online':'';
+ badge.title=unread?'Há novas solicitações para analisar':'';
  $('loPeopleUnreadDot').classList.toggle('hidden',!unread);
  $('myAreaOpen').setAttribute('aria-label',unread?'Minha área: novas solicitações aguardando leitura':'Abrir Minha área');
  $('loAdminNoticeSettings').classList.toggle('hidden',!loIsAdmin||isSimulating());
@@ -2695,8 +2696,11 @@ setInterval(()=>{
 <script>
 (function () {
   const status = document.getElementById('connectivity');
+  const statusText = document.getElementById('loConnectivityText');
+  const statusDot = document.getElementById('loConnectivityDot');
   function updateStatus() {
-    status.textContent = navigator.onLine ? 'Online' : 'Modo offline';
+    statusText.textContent = navigator.onLine ? 'Online' : 'Modo offline';
+    statusDot.classList.toggle('hidden', !navigator.onLine);
     const save = document.getElementById('save');
     const note = document.getElementById('offlinenote');
     if (save) save.textContent = navigator.onLine ? (document.getElementById('editingnotice')?.classList.contains('hidden') ? 'Salvar e compartilhar' : 'Salvar alterações no histórico') : 'Guardar e gerar imagem';
