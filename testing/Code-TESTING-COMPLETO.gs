@@ -344,17 +344,22 @@ function loAdminLogin_(b){
   }
   const first=loRegFind_(devices[0]);
   const name=String(props.getProperty('LOUV_TESTING_ADMIN_NAME')||first?.nome||'Administrador').trim().replace(/\s+/g,' ').slice(0,70);
+  const initialRole=first?.status==='active'?first.perfil:'instrument';
   const hash=loRegDeviceHash_(b.deviceSecret);
   let r=loRegFind_(id);
   if(!r){
-   loRegSheet_().appendRow([id,name,'instrument','member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date(),' ',hash]);
+   loRegSheet_().appendRow([id,name,initialRole,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date(),' ',hash]);
   }else{
    if(r.chaveHash&&r.chaveHash!==hash)throw Error('Credencial do aparelho não corresponde à autorização anterior.');
    if(!r.chaveHash)loRegSheet_().getRange(r.row,10).setValue(hash);
-   loRegSheet_().getRange(r.row,2,1,2).setValues([[name,'instrument']]);
+   loRegSheet_().getRange(r.row,2,1,2).setValues([[name,r.status==='active'?r.solicitado:initialRole]]);
    if(r.status==='disabled')loRegSheet_().getRange(r.row,6).setValue('pending');
   }
-  loRegApprove_(id,'instrument');
+  // Entrar novamente não redefine um perfil já autorizado.
+  if(!r||r.status!=='active'){
+   loRegApprove_(id,initialRole,first?.status==='active'?loRegPerms_(first):undefined,
+    first?.status==='active'?Object.keys(loRegExceptions_(first)):undefined);
+  }
   // Autoriza o novo aparelho apenas depois de confirmar o registro.
   props.setProperty(LO_ADMIN_DEVICES_PROP,JSON.stringify(devices));
   const token=Utilities.getUuid()+'-'+Utilities.getUuid();
@@ -380,8 +385,14 @@ function loRegUpdateIdentity_(b){
  loRegAssertNameFree_(nome,[id]);
  // A escolha pessoal não aumenta nem remove privilégios concedidos;
  // o administrador pode ajustar permissões e perfil efetivo depois.
- loRegSheet_().getRange(r.row,2,1,2).setValues([[nome,solicitado]]);
- loRegSheet_().getRange(r.row,8).setValue(new Date());
+ // A pessoa administradora tem uma identidade única nos dois aparelhos.
+ const linked=loRegAdminDevice_(id)?loAdminDevices_():[id];
+ for(const linkedId of linked){
+  const account=loRegFind_(linkedId);if(!account)continue;
+  loRegSheet_().getRange(account.row,2,1,2).setValues([[nome,solicitado]]);
+  loRegSheet_().getRange(account.row,8).setValue(new Date());
+ }
+ if(loRegAdminDevice_(id))PropertiesService.getScriptProperties().setProperty('LOUV_TESTING_ADMIN_NAME',nome);
  if(r.status==='active'&&solicitado!==r.perfil&&solicitado!==r.solicitado)loRegNotifyAdmin_('perfil',nome,solicitado);
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
 }
@@ -455,13 +466,20 @@ function loRegAdminDeviceList_(id,token){
 function loRegAdminDeviceUpdate_(b){
  loRegAssertAdmin_(b.actorId,b.adminToken);
  const r=loRegFind_(b.targetId);if(!r)throw Error('Pessoa não cadastrada.');
- // Só o administrador concede um perfil. O pedido vem da Minha área.
+ // Conta administrativa é uma só: perfil e permissões se aplicam aos dois aparelhos.
+ if(loRegAdminDevice_(r.id)){
+  const linked=loAdminDevices_().filter(id=>!!loRegFind_(id));
+  const desired=b.perfil||r.solicitado;
+  for(const id of linked)loRegApprove_(id,desired,b.permissoes,b.personalizadas);
+  return {sucesso:true,registro:loRegPublic_(loRegFind_(r.id))};
+ }
  return loRegApprove_(r.id,b.perfil||r.solicitado,b.permissoes,b.personalizadas);
 }
 function loRegAdminDeviceDisable_(b){
  loRegAssertAdmin_(b.actorId,b.adminToken);
  const r=loRegFind_(b.targetId);
  if(!r)throw Error('Cadastro não encontrado.');
+ if(loRegAdminDevice_(r.id))throw Error('Revogue o aparelho administrativo nas propriedades do Apps Script, sem desativar a conta.');
  if(r.id===loRegId_(b.actorId))throw Error('Não é possível desativar o próprio aparelho administrador.');
  if(r.status==='disabled')return {sucesso:true};
  loRegSheet_().getRange(r.row,6).setValue('disabled');
