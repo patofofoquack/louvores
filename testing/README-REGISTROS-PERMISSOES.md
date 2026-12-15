@@ -1,5 +1,17 @@
 # Louvores — cadastro por celular e permissões online (Testing)
 
+## Estado Live e decisão sobre perfis legados — 15/12/2026
+
+**Atualização de passagem:** o cabeçalho histórico deste documento descreve somente o Testing anterior; o frontend Live já foi promovido à `main`. Não alterar nem reimplantar Testing por causa desta nota.
+
+- **Regra definitiva escolhida pelo responsável:** quem já usava a PWA e possuía um perfil local salvo **só informa nome**, mantém esse perfil e não aguarda aprovação. Quem nunca tinha perfil local informa nome, escolhe perfil e começa com acesso restrito até autorização; mensagem pública: **“Aguarde autorização.”**
+- **Código x implantação:** HTML Live na `main` contém a detecção local, inclusive a tentativa de revalidar um cadastro pendente em aparelho legado (`bda55bd`). Backend preparado `release/Code-LIVE-PREPARADO.gs` (`95351d7`) aceita a marca de migração e concede o papel legado sem lista de IDs nem prazo de migração. Esse backend **ainda não foi comprovadamente implantado no Apps Script Live**. Portanto não garantir migração automática em produção neste momento.
+- **Identidade sem hierarquia:** Diego continua Instrumentista; a administração é função técnica extra. Pessoas sem acesso administrativo não devem encontrar referências a administrador ou a quem autoriza; a entrada administrativa fica escondida atrás do gesto de cinco toques no título.
+- **Padrões:** Instrumentista e Projeção têm permissões completas; Obreiro pode ver/montar lista, ver Histórico/Catálogo e compartilhar, sem ações de após a Palavra, edição, encerramento/cancelamento ou avisos; Membro só vê Histórico e Catálogo. O comportamento final deve ser conferido com cadastros reais.
+- **Verificação futura:** dois celulares adicionais para validar cadastro antigo/novo, unicidade do nome, pedido e aprovação; depois uso no culto para confirmar gravação, leitura e sincronização. O usuário optou por observar o Live em uso normal, sem novas intervenções desnecessárias.
+
+
+
 **Status:** Testing em uso; os testes práticos e as ressalvas da última rodada estão abaixo. **Live não foi alterado.**
 
 ## Estado atual — rodada da D. Mobile, 14–15/12/2026
