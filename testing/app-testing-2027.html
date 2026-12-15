@@ -128,6 +128,14 @@ html:not(.app-ready) .app{visibility:hidden}
 .lo-transfer-actions summary{color:#315b93;font-size:11px;cursor:pointer;padding:5px 0}
 .lo-transfer-actions .simpleinput{font-size:12px;margin:8px 0}
 .lo-transfer-actions button{font-size:11px}
+.profile-role-choices{display:flex;flex-direction:column;gap:10px}
+.profile-selected-role{border:1.5px solid #aac5e4;background:linear-gradient(135deg,#f5f9ff,#e8f1fc);border-radius:13px;padding:14px 15px;margin:3px 0 0;box-shadow:inset 3px 0 #315b93}
+.profile-selected-caption{font-size:10px;letter-spacing:.06em;color:#728aa3;text-transform:uppercase;font-weight:800;margin-bottom:8px}
+.profile-selected-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.profile-selected-row strong{font-size:15px;color:#234d80}
+.profile-change-role{border:1px solid #b7cce4;background:#fff;color:#315b93;font-size:12px;font-weight:700;border-radius:8px;padding:8px 12px}
+.profile-confirm{margin-top:10px;min-height:47px}
+.profile-confirm:disabled{opacity:.45;cursor:not-allowed}
 </style>
 </head><body><main class="app">
 <header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="muted" id="connectivity" aria-live="polite">Conectando...</span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área">♙</button></div></header>
@@ -160,7 +168,7 @@ html:not(.app-ready) .app{visibility:hidden}
 <p id="realAdminEditStatus" class="status" role="status"></p>
 </div></div></details></div><div id="labAdminArea" class="hidden"><details id="labAdminPanel" class="admin-fold"><summary>🧪 Administração <span class="admin-fold-subtitle">Gerenciar perfis fictícios</span></summary><div class="admin-fold-body"><section class="lo-admin-section"><h3>Permissões por perfil</h3><p class="lo-admin-desc">Compare e personalize os padrões dos quatro perfis. Esta simulação não altera cadastros no servidor.</p><div id="fakeMatrix" class="lo-matrix-scroll"></div><div class="lo-action-row"><button type="button" id="fakeSaveDefaults" class="primary">Guardar padrões</button><button type="button" id="fakeResetDefaults" class="outline">Restaurar padrão</button></div><p id="fakeDefaultStatus" class="lo-admin-status" role="status"></p></section><section class="lo-admin-section"><h3>Permissões pessoais</h3><p class="lo-admin-desc">Abra o cartão de cada pessoa para ajustar individualmente as permissões com interruptores.</p><div class="lo-admin-toolbar"><span id="fakeCount"></span><div><button type="button" class="outline" id="fakeExpandAll">Abrir todas</button><button type="button" class="outline" id="fakeCollapseAll">Fechar todas</button></div></div><div class="lo-persons" id="fakePersons"></div></section><div id="labAdminRequests" class="hidden"></div><div id="labAdminEditor" class="hidden"><div class="sectiontitle" id="labAdminEditorTitle">Permissões fictícias</div><label class="formlabel" for="labAdminRole">Perfil autorizado</label><select id="labAdminRole" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select><div id="labAdminPermissions" class="admin-perms"></div><button id="labAdminSave" class="primary full" type="button">Salvar permissões fictícias</button><button id="labAdminCancel" class="outline full" type="button" style="margin-top:8px">Fechar edição</button><p id="labAdminEditStatus" class="status" role="status"></p></div></div></details></div>
 </section>
-<section id="profileChoice" class="card hidden"><div class="profile-options"><label for="profileName" class="profile-name-label">Seu nome</label><input class="profile-name-field" id="profileName" type="text" autocomplete="name" maxlength="70" placeholder="Como você deseja aparecer nas listas" aria-describedby="profileNameError"><div id="profileNameError" class="profile-name-error" role="status" aria-live="polite"></div><p class="profile-identity-note">Escolha seu perfil abaixo. O nome e a escolha ficam salvos neste aparelho.</p><button class="outline full" id="chooseInstrument">♫ Instrumentista</button><button class="outline full" id="chooseProjection">▣ Projeção</button><button class="outline full" id="chooseWorker">◉ Obreiro</button><button class="outline full" id="chooseMember">♡ Membro</button></div></section>
+<section id="profileChoice" class="card hidden"><div class="profile-options"><label for="profileName" class="profile-name-label">Seu nome</label><input class="profile-name-field" id="profileName" type="text" autocomplete="name" maxlength="70" placeholder="Como você deseja aparecer nas listas" aria-describedby="profileNameError"><div id="profileNameError" class="profile-name-error" role="status" aria-live="polite"></div><p class="profile-identity-note">Preencha seu nome e escolha um perfil. Nada será cadastrado até você confirmar.</p><div id="profileRoleChoices" class="profile-role-choices"><button class="outline full" id="chooseInstrument">♫ Instrumentista</button><button class="outline full" id="chooseProjection">▣ Projeção</button><button class="outline full" id="chooseWorker">◉ Obreiro</button><button class="outline full" id="chooseMember">♡ Membro</button></div><div id="profileSelectedRole" class="profile-selected-role hidden" role="status" aria-live="polite"><div class="profile-selected-caption">Perfil escolhido</div><div class="profile-selected-row"><strong id="profileSelectedName"></strong><button type="button" id="profileChangeRole" class="profile-change-role">Alterar</button></div></div><button type="button" id="profileConfirm" class="primary full profile-confirm" disabled>Confirmar cadastro</button></div></section>
 <section id="registrationBox" class="registration-box hidden" aria-live="polite"><strong id="registrationTitle">Cadastro aguardando liberação</strong><p id="registrationDescription">Enquanto isso, você pode consultar o catálogo e o histórico.</p><div id="registrationUnlock"><input id="registrationPassword" type="password" autocomplete="off" placeholder="Senha de liberação"><button id="registrationUnlockButton" type="button" class="outline">Liberar com senha</button></div><p id="registrationMessage" class="registration-message"></p></section><section id="projectionpage" class="hidden"><div id="projectionCard" class="preview"></div><div id="projectionEmptyState" class="card hidden" role="status" aria-live="polite"></div>
 <div id="afterWordActions" class="hidden" style="margin-top:12px">
 <button id="afterWordAdd" type="button" class="outline full">+ Adicionar louvor</button>
@@ -756,10 +764,35 @@ async function loUnlockRegistration(){
 let userName='';
 function storedName(){try{return String(localStorage.getItem(PROFILE_NAME_KEY)||'').trim().slice(0,70)}catch{return ''}}
 function selectedProfileName(){return $('profileName').value.trim().replace(/\s+/g,' ').slice(0,70)}
-function startNamedProfile(role){
+let loPendingInitialRole=null;
+const LO_INITIAL_ROLES={instrument:'♫ Instrumentista',projection:'▣ Projeção',worker:'◉ Obreiro',member:'♡ Membro'};
+function loUpdateProfileChoice(){
+ const chosen=!!loPendingInitialRole;
+ $('profileSelectedRole').classList.toggle('hidden',!chosen);
+ $('profileRoleChoices').classList.toggle('hidden',chosen);
+ $('profileConfirm').disabled=!chosen;
+ if(chosen)$('profileSelectedName').textContent=LO_INITIAL_ROLES[loPendingInitialRole];
+}
+function loChooseInitialRole(role){
+ if(!Object.hasOwn(LO_INITIAL_ROLES,role))return;
+ loPendingInitialRole=role;
+ $('profileNameError').textContent='';
+ loUpdateProfileChoice();
+}
+function loChangeInitialRole(){
+ loPendingInitialRole=null;
+ loUpdateProfileChoice();
+}
+function loConfirmInitialProfile(){
+ if(!loPendingInitialRole)return;
  const name=selectedProfileName();
- if(!name){$('profileNameError').textContent='Digite seu nome para continuar.';$('profileName').focus();return;}
- $('profileNameError').textContent='';userName=name;
+ if(name.length<2){
+  $('profileNameError').textContent='Digite seu nome (pelo menos 2 caracteres) antes de confirmar.';
+  $('profileName').focus();return;
+ }
+ const role=loPendingInitialRole;
+ $('profileNameError').textContent='';
+ userName=name;
  try{localStorage.setItem(PROFILE_NAME_KEY,name)}catch{}
  if(role==='projection'||role==='worker')askNotificationOnFirstListOpen();
  startProfile(role);
@@ -1154,6 +1187,8 @@ function loadCachedHistory(){
 }
 function showProfileChoice(){
  userProfile=null;
+ loPendingInitialRole=null;
+ loUpdateProfileChoice();
  $('profileName').value=userName||storedName();
  $('profileNameError').textContent='';
  document.querySelectorAll('#mainNav [data-page]').forEach(btn=>btn.classList.remove('hidden'));
@@ -2192,10 +2227,12 @@ $('enableNotifications').onclick=async()=>{
 $('endService').onclick=endService;
 $('cancelService').onclick=cancelService;
 $('projectionShare').onclick=()=>share();
-$('chooseInstrument').onclick=()=>startNamedProfile('instrument');
-$('chooseProjection').onclick=()=>startNamedProfile('projection');
-$('chooseWorker').onclick=()=>startNamedProfile('worker');
-$('chooseMember').onclick=()=>startNamedProfile('member');
+$('chooseInstrument').onclick=()=>loChooseInitialRole('instrument');
+$('chooseProjection').onclick=()=>loChooseInitialRole('projection');
+$('chooseWorker').onclick=()=>loChooseInitialRole('worker');
+$('chooseMember').onclick=()=>loChooseInitialRole('member');
+$('profileChangeRole').onclick=loChangeInitialRole;
+$('profileConfirm').onclick=loConfirmInitialProfile;
 $('registrationUnlockButton').onclick=loUnlockRegistration;
 $('myAreaOpen').onclick=loOpenMyArea;
 $('myAreaClose').onclick=loCloseMyArea;
