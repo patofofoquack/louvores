@@ -407,6 +407,7 @@ function loRegApprove_(id,role,perms,personalizadas){
  const selected=new Set(values),keys=personalizadas===undefined?LO_REG_PERMS.filter(p=>selected.has(p)!==base.includes(p)):personalizadas;
  const custom={};for(const p of keys)custom[p]=selected.has(p);
  const effective=loRegEffective_(role,custom);
+ loRegSheet_().getRange(r.row,3).setValue(role); // Aprovação consome a solicitação pendente.
  loRegSheet_().getRange(r.row,4,1,3).setValues([[role,JSON.stringify(effective),'active']]);
  loRegSheet_().getRange(r.row,9).setValue(JSON.stringify(custom));
  loRegSheet_().getRange(r.row,8).setValue(new Date());
