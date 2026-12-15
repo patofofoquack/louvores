@@ -471,7 +471,7 @@ function loSetAreaTab(tab){
  });
  $('realAdminPanel').open=true;
  $('labAdminPanel').open=true;
- if(tab==='profiles')loRenderMatrix();
+ if(tab==='profiles'){loRenderMatrix();if(loIsAdmin&&!isSimulating())loFetchRolePresets().catch(e=>$('realDefaultStatus').textContent=e.message);}
  if(tab==='people'){
   if(labAdminSimulated())labRenderAdminRequests();
   else if(loIsAdmin)loRenderAdminRequests().catch(console.warn);
@@ -778,9 +778,32 @@ const LO_UI_LABELS={
  share:['Compartilhar imagem','Compartilhar o repertório.']
 };
 const LO_UI_KEYS=Object.keys(LO_UI_LABELS),LO_UI_ROLES=[['instrument','Instrumentista'],['projection','Projetor'],['worker','Obreiro'],['member','Membro']];
-const LO_PRESETS_STORAGE='louvores_testing_padroes_locais_v2';let loCustomPresets={};
+const LO_PRESETS_STORAGE='louvores_testing_padroes_locais_v2';let loCustomPresets={},loRemotePresetsReady=false;
 function loPreset(role){return loCustomPresets[role]||LAB_PRESETS[role]||[]}
 function loLoadCustomPresets(){try{const x=JSON.parse(localStorage.getItem(LO_PRESETS_STORAGE)||'{}');for(const [role]of LO_UI_ROLES)if(Array.isArray(x[role]))loCustomPresets[role]=x[role].filter(k=>LAB_PERMISSION_KEYS.includes(k))}catch{}}
+async function loFetchRolePresets(){
+ if(!navigator.onLine||isSimulating())return;
+ const x=await apiGet('padroes_perfis');
+ if(!x?.sucesso||!x.padroes)throw Error('Atualize o Apps Script Testing para administrar os padrões globais.');
+ for(const [role]of LO_UI_ROLES)if(Array.isArray(x.padroes[role]))loCustomPresets[role]=LAB_PERMISSION_KEYS.filter(k=>x.padroes[role].includes(k));
+ loRemotePresetsReady=true;loRenderMatrix();
+}
+function loFakeEffective(person){
+ if(!person||person.id==='fake-admin')return person?.permissions||[];
+ const initial=new Set(loPreset(person.approvedRole));
+ const old=new Set(person.permissions||[]);
+ let custom=person.personalizadas;
+ if(!Array.isArray(custom))custom=LAB_PERMISSION_KEYS.filter(k=>old.has(k)!==(LAB_PRESETS[person.approvedRole]||[]).includes(k));
+ for(const k of custom)old.has(k)?initial.add(k):initial.delete(k);
+ return LAB_PERMISSION_KEYS.filter(k=>initial.has(k));
+}
+function loRefreshFakeInherited(){
+ for(const person of labUsers)if(person.id!=='fake-admin')person.permissions=loFakeEffective(person);
+ labPersistUsers();labRenderUsers();
+ if(labActiveUser()&&labSelectedUserId!=='fake-admin'){labSetPermissionBoxes(labActiveUser().permissions);labApply();}
+ if(labAdminSimulated())labRenderAdminRequests();
+}
+
 let loMatrixRoleIndex=0;
 function loShiftMatrixRole(delta){
  loMatrixRoleIndex=(loMatrixRoleIndex+delta+LO_UI_ROLES.length)%LO_UI_ROLES.length;
@@ -818,10 +841,36 @@ function loRenderMatrix(){
   table.append(body);target.append(table);
  }
 }
-function loSaveDefaults(){try{localStorage.setItem(LO_PRESETS_STORAGE,JSON.stringify(loCustomPresets));$('realDefaultStatus').textContent=$('fakeDefaultStatus').textContent='Padrões guardados neste navegador do Testing.'}catch{$('realDefaultStatus').textContent=$('fakeDefaultStatus').textContent='Não foi possível salvar.'}}
-function loResetDefaults(){loCustomPresets={};loSaveDefaults();loRenderMatrix()}
+async function loSaveDefaults(){
+ const msg=isSimulating()?'fakeDefaultStatus':'realDefaultStatus';
+ try{
+  if(!isSimulating()&&loIsAdmin){
+   if(!loRemotePresetsReady){await loFetchRolePresets();throw Error('Padrões sincronizados. Confira as opções e salve novamente.');}
+   await loRegistrationPost({action:'admin_device_defaults',actorId:loDeviceId,padroes:Object.fromEntries(LO_UI_ROLES.map(([r])=>[r,loPreset(r)]))});
+   let confirmed=false;
+   for(let i=0;i<6;i++){
+    await new Promise(done=>setTimeout(done,500*(i+1)));
+    const response=await apiGet('padroes_perfis');
+    if(response?.sucesso&&LO_UI_ROLES.every(([r])=>JSON.stringify(response.padroes[r])===JSON.stringify(loPreset(r)))){confirmed=true;break;}
+   }
+   if(!confirmed)throw Error('Alterações enviadas. A confirmação no servidor ainda está pendente.');
+   $(msg).textContent='Padrões salvos para todos os aparelhos do Testing.';
+   await loRenderAdminRequests();
+  }else{
+   localStorage.setItem(LO_PRESETS_STORAGE,JSON.stringify(loCustomPresets));
+   loRefreshFakeInherited();
+   $(msg).textContent='Padrões fictícios atualizados; personalizações individuais preservadas.';
+  }
+ }catch(e){$(msg).textContent=e.message||'Não foi possível salvar os padrões.';}
+}
+function loResetDefaults(){
+ loCustomPresets={};
+ for(const [role]of LO_UI_ROLES)loCustomPresets[role]=[...LAB_PRESETS[role]];
+ loRenderMatrix();loSaveDefaults();
+}
 function loCreatePerson(person,sim){
- const role=sim?person.approvedRole:(person.status==='active'?person.perfil:person.solicitado),perms=new Set(sim?person.permissions:person.status==='active'&&Array.isArray(person.permissoes)?person.permissoes:loPreset(role));
+ const role=sim?person.approvedRole:(person.status==='active'?person.perfil:person.solicitado),perms=new Set(sim?loFakeEffective(person):person.status==='active'&&Array.isArray(person.permissoes)?person.permissoes:loPreset(role));
+ const customized=new Set(Array.isArray(person.personalizadas)?person.personalizadas:sim?LAB_PERMISSION_KEYS.filter(k=>perms.has(k)!==(LAB_PRESETS[role]||[]).includes(k)):[]);
  const card=document.createElement('details');card.className='lo-person';card.dataset.personId=person.id;
  const summary=document.createElement('summary'),title=document.createElement('strong'),subtitle=document.createElement('small');
  title.textContent=sim?person.name:person.nome;
@@ -835,22 +884,25 @@ function loCreatePerson(person,sim){
  function draw(){rows.replaceChildren();for(const key of LO_UI_KEYS){
   const row=document.createElement('div');row.className='lo-person-permission';const name=document.createElement('span');name.textContent=LO_UI_LABELS[key][0];const small=document.createElement('small');small.textContent=LO_UI_LABELS[key][1];name.append(small);
   const label=document.createElement('label');label.className='lo-toggle';const input=document.createElement('input');input.type='checkbox';input.checked=perms.has(key);input.setAttribute('aria-label',LO_UI_LABELS[key][0]);
-  input.onchange=()=>input.checked?perms.add(key):perms.delete(key);
+  input.onchange=()=>{input.checked?perms.add(key):perms.delete(key);customized.add(key);};
   const track=document.createElement('span');track.className='lo-track';label.append(input,track);row.append(name,label);rows.append(row);
  }}
- draw();select.onchange=()=>{perms.clear();loPreset(select.value).forEach(k=>perms.add(k));draw()};content.append(rows);
+ draw();select.onchange=()=>{perms.clear();customized.clear();loPreset(select.value).forEach(k=>perms.add(k));draw()};content.append(rows);
+ const resetPerson=document.createElement('button');resetPerson.type='button';resetPerson.className='outline full';resetPerson.textContent='Restaurar todas as permissões do perfil';resetPerson.style.marginTop='10px';
+ resetPerson.onclick=()=>{customized.clear();perms.clear();loPreset(select.value).forEach(k=>perms.add(k));draw();msg.textContent='Padrões restaurados. Salve para aplicar.';};
+ content.append(resetPerson);
  const save=document.createElement('button');save.type='button';save.className='primary full lo-person-save';save.textContent='Salvar perfil e permissões';
  const msg=document.createElement('p');msg.className='lo-person-feedback';msg.setAttribute('role','status');
  save.onclick=async()=>{
   save.disabled=true;msg.textContent='Salvando...';
   const nextRole=select.value,nextPerms=LAB_PERMISSION_KEYS.filter(k=>perms.has(k));
   try{
-   if(sim){person.approvedRole=nextRole;person.requestedRole=nextRole;person.permissions=nextPerms;labPersistUsers();labRenderUsers();if(labSelectedUserId===person.id){labSetPermissionBoxes(nextPerms);labApply()}msg.textContent='Permissões fictícias salvas neste navegador.'}
+   if(sim){person.approvedRole=nextRole;person.requestedRole=nextRole;person.permissions=nextPerms;person.personalizadas=[...customized];labPersistUsers();labRenderUsers();if(labSelectedUserId===person.id){labSetPermissionBoxes(nextPerms);labApply()}msg.textContent='Permissões fictícias salvas neste navegador.'}
    else{
     if(!loIsAdmin||isSimulating())throw Error('Sem autorização administrativa.');
-    await loRegistrationPost({action:'admin_device_approve',actorId:loDeviceId,targetId:person.id,perfil:nextRole,permissoes:nextPerms});
+    await loRegistrationPost({action:'admin_device_approve',actorId:loDeviceId,targetId:person.id,perfil:nextRole,permissoes:nextPerms,personalizadas:[...customized]});
     let ok=false;
-    for(let i=0;i<6;i++){await new Promise(done=>setTimeout(done,650*(i+1)));const result=await apiGet('admin_device_list',{deviceId:loDeviceId});const rec=result?.registros?.find(x=>x.id===person.id);if(rec?.status==='active'&&rec.perfil===nextRole&&rec.permissoes?.length===nextPerms.length&&nextPerms.every(k=>rec.permissoes.includes(k))){loAdminRecords=result.registros;ok=true;break}}
+    for(let i=0;i<6;i++){await new Promise(done=>setTimeout(done,650*(i+1)));const result=await apiGet('admin_device_list',{deviceId:loDeviceId});const rec=result?.registros?.find(x=>x.id===person.id);if(rec?.status==='active'&&rec.perfil===nextRole&&rec.permissoes?.length===nextPerms.length&&nextPerms.every(k=>rec.permissoes.includes(k))&&rec.personalizadas?.length===customized.size&&[...customized].every(k=>rec.personalizadas.includes(k))){loAdminRecords=result.registros;ok=true;break}}
     msg.textContent=ok?'Alteração confirmada no servidor Testing.':'Enviado, sem confirmação ainda. Atualize os cadastros antes de repetir.';
    }
   }catch(e){msg.textContent=e.message||'Falha ao salvar.'}finally{save.disabled=false}
