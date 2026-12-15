@@ -136,6 +136,35 @@ html:not(.app-ready) .app{visibility:hidden}
 .profile-change-role{border:1px solid #b7cce4;background:#fff;color:#315b93;font-size:12px;font-weight:700;border-radius:8px;padding:8px 12px}
 .profile-confirm{margin-top:10px;min-height:47px}
 .profile-confirm:disabled{opacity:.45;cursor:not-allowed}
+#myArea{min-width:0}
+.lo-account-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:#eaf0f7;border-radius:12px;margin:12px 0 15px}
+.lo-account-tabs button{border:0;border-radius:9px;background:transparent;color:#61758c;padding:10px 5px;font-size:11px;line-height:1.25;font-weight:700;min-width:0;min-height:43px}
+.lo-account-tabs button.on{color:#214c80;background:white;box-shadow:0 2px 7px #1d36501d}
+.lo-account-tabs button:focus-visible{outline:2px solid #315b93;outline-offset:2px}
+#myArea[data-lo-tab="account"] #realAdminArea,#myArea[data-lo-tab="account"] #labAdminArea{display:none!important}
+#myArea[data-lo-tab="profiles"] #loAccountTab,#myArea[data-lo-tab="people"] #loAccountTab{display:none!important}
+#myArea[data-lo-tab="profiles"] .lo-admin-section:nth-of-type(2){display:none}
+#myArea[data-lo-tab="people"] .lo-admin-section:nth-of-type(1){display:none}
+#myArea[data-lo-tab="profiles"] #realAdminRefresh{display:none}
+#myArea .admin-fold>summary{display:none}
+#myArea .admin-fold-body{padding:0}
+#myArea .lo-matrix-scroll{overflow:visible;border-radius:11px}
+#myArea .lo-matrix{min-width:0;width:100%;table-layout:fixed}
+#myArea .lo-matrix th{padding:12px 9px;font-size:12px}
+#myArea .lo-matrix th:first-child{width:75%;padding-left:12px}
+#myArea .lo-matrix th:last-child{width:25%}
+#myArea .lo-matrix td{padding:12px 9px;overflow-wrap:anywhere}
+#myArea .lo-matrix td:first-child{padding-left:12px;width:75%}
+#myArea .lo-matrix td small{line-height:1.4}
+#myArea .lo-matrix input{width:19px;height:19px}
+.lo-role-picker{display:grid;grid-template-columns:37px minmax(0,1fr) 37px;align-items:stretch;gap:8px;padding:6px 0 13px}
+.lo-role-picker>button{border:1px solid #cfdeec;border-radius:10px;background:#f2f7fc;color:#315b93;font-size:26px;line-height:1;min-height:63px}
+.lo-role-picker>button:focus-visible{outline:2px solid #315b93;outline-offset:2px}
+.lo-role-current{text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:#f4f8fc;border-radius:11px;border:1px solid #e0e9f2;padding:6px}
+.lo-role-current small{font-size:10px;color:#8a9aad}
+.lo-role-current strong{font-size:14px;color:#2d557d}
+.lo-role-current span{font-size:10px;color:#8a9aad}
+@media(max-width:400px){.lo-account-tabs button{font-size:10px;padding:9px 2px}.lo-role-picker{grid-template-columns:33px minmax(0,1fr) 33px;gap:5px}.lo-matrix td small{font-size:9px}}
 </style>
 </head><body><main class="app">
 <header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="muted" id="connectivity" aria-live="polite">Conectando...</span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área">♙</button></div></header>
@@ -149,11 +178,20 @@ html:not(.app-ready) .app{visibility:hidden}
  </div></div>
 <section id="myArea" class="card hidden" aria-labelledby="myAreaHeading">
 <div class="row"><div class="sectiontitle" id="myAreaHeading">Minha área</div><button id="myAreaClose" type="button" class="outline">← Voltar</button></div>
-<label class="formlabel" for="myAreaName">Seu nome</label><input id="myAreaName" class="simpleinput" maxlength="70" autocomplete="name" placeholder="Seu nome">
+<nav id="loAreaTabs" class="lo-account-tabs hidden" aria-label="Administração da conta">
+<button type="button" data-lo-area-tab="account" aria-selected="true" class="on">Minha área</button>
+<button type="button" data-lo-area-tab="profiles" aria-selected="false">Permissões por perfil</button>
+<button type="button" data-lo-area-tab="people" aria-selected="false">Permissões pessoais</button>
+</nav>
+<div id="loAccountTab"><label class="formlabel" for="myAreaName">Seu nome</label><input id="myAreaName" class="simpleinput" maxlength="70" autocomplete="name" placeholder="Seu nome">
 <label class="formlabel" for="myAreaProfile">Perfil desejado</label><select id="myAreaProfile" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select>
 <p class="hint" id="myAreaPermissionsNote">Alterar o perfil não concede novas permissões automaticamente.</p>
-<button id="myAreaSave" class="primary full" type="button">Salvar alterações</button><p class="status" id="myAreaStatus" role="status"></p>
-<div id="realAdminArea" class="hidden"><details id="realAdminPanel" class="admin-fold"><summary>⚙ Administração <span class="admin-fold-subtitle">Perfis e permissões individuais</span></summary><div class="admin-fold-body"><section class="lo-admin-section"><h3>Permissões por perfil</h3><p class="lo-admin-desc">Personalize os padrões de cada perfil. No Testing, essas preferências ficam neste navegador; cada cadastro real deve ser autorizado abaixo.</p><div id="realMatrix" class="lo-matrix-scroll"></div><div class="lo-action-row"><button type="button" id="realSaveDefaults" class="primary">Guardar padrões</button><button type="button" id="realResetDefaults" class="outline">Restaurar padrão</button></div><p id="realDefaultStatus" class="lo-admin-status" role="status"></p></section><section class="lo-admin-section"><h3>Permissões pessoais</h3><p class="lo-admin-desc">Abra o cartão de cada pessoa para ajustar individualmente as permissões com interruptores.</p><div class="lo-admin-toolbar"><span id="realCount"></span><div><button type="button" class="outline" id="realExpandAll">Abrir todas</button><button type="button" class="outline" id="realCollapseAll">Fechar todas</button></div></div><div class="lo-persons" id="realPersons"></div></section><button class="outline full" id="realAdminRefresh" type="button">↻ Atualizar cadastros</button><div id="realAdminRequests" class="hidden"></div>
+<button id="myAreaSave" class="primary full" type="button">Salvar alterações</button><p class="status" id="myAreaStatus" role="status"></p></div>
+<div id="realAdminArea" class="hidden"><details id="realAdminPanel" class="admin-fold"><summary>⚙ Administração <span class="admin-fold-subtitle">Perfis e permissões individuais</span></summary><div class="admin-fold-body"><section class="lo-admin-section"><h3>Permissões por perfil</h3><p class="lo-admin-desc">Personalize os padrões de cada perfil. No Testing, essas preferências ficam neste navegador; cada cadastro real deve ser autorizado abaixo.</p><div class="lo-role-picker" aria-label="Escolher perfil para visualizar">
+<button id="realPrevRole" type="button" aria-label="Perfil anterior">‹</button>
+<div class="lo-role-current" aria-live="polite"><small>Perfil selecionado</small><strong id="realRoleName">Instrumentista</strong><span id="realRoleIndex">1 de 4</span></div>
+<button id="realNextRole" type="button" aria-label="Próximo perfil">›</button>
+</div><div id="realMatrix" class="lo-matrix-scroll"></div><div class="lo-action-row"><button type="button" id="realSaveDefaults" class="primary">Guardar padrões</button><button type="button" id="realResetDefaults" class="outline">Restaurar padrão</button></div><p id="realDefaultStatus" class="lo-admin-status" role="status"></p></section><section class="lo-admin-section"><h3>Permissões pessoais</h3><p class="lo-admin-desc">Abra o cartão de cada pessoa para ajustar individualmente as permissões com interruptores.</p><div class="lo-admin-toolbar"><span id="realCount"></span><div><button type="button" class="outline" id="realExpandAll">Abrir todas</button><button type="button" class="outline" id="realCollapseAll">Fechar todas</button></div></div><div class="lo-persons" id="realPersons"></div></section><button class="outline full" id="realAdminRefresh" type="button">↻ Atualizar cadastros</button><div id="realAdminRequests" class="hidden"></div>
 <div id="realAdminEditor" class="hidden" style="border-top:1px solid #e8edf3;margin-top:12px;padding-top:12px">
 <div class="sectiontitle" id="realAdminEditorTitle">Editar permissões</div>
 <label class="formlabel" for="realAdminRole">Perfil autorizado</label>
@@ -166,7 +204,11 @@ html:not(.app-ready) .app{visibility:hidden}
 <button id="realAdminTransferButton" class="outline full" type="button">Transferir e desativar o anterior</button>
 <button id="realAdminCancel" class="outline full" style="margin-top:8px" type="button">Fechar edição</button>
 <p id="realAdminEditStatus" class="status" role="status"></p>
-</div></div></details></div><div id="labAdminArea" class="hidden"><details id="labAdminPanel" class="admin-fold"><summary>🧪 Administração <span class="admin-fold-subtitle">Gerenciar perfis fictícios</span></summary><div class="admin-fold-body"><section class="lo-admin-section"><h3>Permissões por perfil</h3><p class="lo-admin-desc">Compare e personalize os padrões dos quatro perfis. Esta simulação não altera cadastros no servidor.</p><div id="fakeMatrix" class="lo-matrix-scroll"></div><div class="lo-action-row"><button type="button" id="fakeSaveDefaults" class="primary">Guardar padrões</button><button type="button" id="fakeResetDefaults" class="outline">Restaurar padrão</button></div><p id="fakeDefaultStatus" class="lo-admin-status" role="status"></p></section><section class="lo-admin-section"><h3>Permissões pessoais</h3><p class="lo-admin-desc">Abra o cartão de cada pessoa para ajustar individualmente as permissões com interruptores.</p><div class="lo-admin-toolbar"><span id="fakeCount"></span><div><button type="button" class="outline" id="fakeExpandAll">Abrir todas</button><button type="button" class="outline" id="fakeCollapseAll">Fechar todas</button></div></div><div class="lo-persons" id="fakePersons"></div></section><div id="labAdminRequests" class="hidden"></div><div id="labAdminEditor" class="hidden"><div class="sectiontitle" id="labAdminEditorTitle">Permissões fictícias</div><label class="formlabel" for="labAdminRole">Perfil autorizado</label><select id="labAdminRole" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select><div id="labAdminPermissions" class="admin-perms"></div><button id="labAdminSave" class="primary full" type="button">Salvar permissões fictícias</button><button id="labAdminCancel" class="outline full" type="button" style="margin-top:8px">Fechar edição</button><p id="labAdminEditStatus" class="status" role="status"></p></div></div></details></div>
+</div></div></details></div><div id="labAdminArea" class="hidden"><details id="labAdminPanel" class="admin-fold"><summary>🧪 Administração <span class="admin-fold-subtitle">Gerenciar perfis fictícios</span></summary><div class="admin-fold-body"><section class="lo-admin-section"><h3>Permissões por perfil</h3><p class="lo-admin-desc">Compare e personalize os padrões dos quatro perfis. Esta simulação não altera cadastros no servidor.</p><div class="lo-role-picker" aria-label="Escolher perfil para visualizar">
+<button id="fakePrevRole" type="button" aria-label="Perfil anterior">‹</button>
+<div class="lo-role-current" aria-live="polite"><small>Perfil selecionado</small><strong id="fakeRoleName">Instrumentista</strong><span id="fakeRoleIndex">1 de 4</span></div>
+<button id="fakeNextRole" type="button" aria-label="Próximo perfil">›</button>
+</div><div id="fakeMatrix" class="lo-matrix-scroll"></div><div class="lo-action-row"><button type="button" id="fakeSaveDefaults" class="primary">Guardar padrões</button><button type="button" id="fakeResetDefaults" class="outline">Restaurar padrão</button></div><p id="fakeDefaultStatus" class="lo-admin-status" role="status"></p></section><section class="lo-admin-section"><h3>Permissões pessoais</h3><p class="lo-admin-desc">Abra o cartão de cada pessoa para ajustar individualmente as permissões com interruptores.</p><div class="lo-admin-toolbar"><span id="fakeCount"></span><div><button type="button" class="outline" id="fakeExpandAll">Abrir todas</button><button type="button" class="outline" id="fakeCollapseAll">Fechar todas</button></div></div><div class="lo-persons" id="fakePersons"></div></section><div id="labAdminRequests" class="hidden"></div><div id="labAdminEditor" class="hidden"><div class="sectiontitle" id="labAdminEditorTitle">Permissões fictícias</div><label class="formlabel" for="labAdminRole">Perfil autorizado</label><select id="labAdminRole" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select><div id="labAdminPermissions" class="admin-perms"></div><button id="labAdminSave" class="primary full" type="button">Salvar permissões fictícias</button><button id="labAdminCancel" class="outline full" type="button" style="margin-top:8px">Fechar edição</button><p id="labAdminEditStatus" class="status" role="status"></p></div></div></details></div>
 </section>
 <section id="profileChoice" class="card hidden"><div class="profile-options"><label for="profileName" class="profile-name-label">Seu nome</label><input class="profile-name-field" id="profileName" type="text" autocomplete="name" maxlength="70" placeholder="Como você deseja aparecer nas listas" aria-describedby="profileNameError"><div id="profileNameError" class="profile-name-error" role="status" aria-live="polite"></div><p class="profile-identity-note">Preencha seu nome e escolha um perfil. Nada será cadastrado até você confirmar.</p><div id="profileRoleChoices" class="profile-role-choices"><button class="outline full" id="chooseInstrument">♫ Instrumentista</button><button class="outline full" id="chooseProjection">▣ Projeção</button><button class="outline full" id="chooseWorker">◉ Obreiro</button><button class="outline full" id="chooseMember">♡ Membro</button></div><div id="profileSelectedRole" class="profile-selected-role hidden" role="status" aria-live="polite"><div class="profile-selected-caption">Perfil escolhido</div><div class="profile-selected-row"><strong id="profileSelectedName"></strong><button type="button" id="profileChangeRole" class="profile-change-role">Alterar</button></div></div><button type="button" id="profileConfirm" class="primary full profile-confirm" disabled>Confirmar cadastro</button></div></section>
 <section id="registrationBox" class="registration-box hidden" aria-live="polite"><strong id="registrationTitle">Cadastro aguardando liberação</strong><p id="registrationDescription">Enquanto isso, você pode consultar o catálogo e o histórico.</p><div id="registrationUnlock"><input id="registrationPassword" type="password" autocomplete="off" placeholder="Senha de liberação"><button id="registrationUnlockButton" type="button" class="outline">Liberar com senha</button></div><p id="registrationMessage" class="registration-message"></p></section><section id="projectionpage" class="hidden"><div id="projectionCard" class="preview"></div><div id="projectionEmptyState" class="card hidden" role="status" aria-live="polite"></div>
@@ -374,6 +416,28 @@ function loApplyRegistration(reg){
   if(access[current]&&hasPerm(access[current]))page(current);
  }
 }
+let loCurrentAreaTab='account';
+function loAdminAreaAvailable(){return labAdminSimulated()||(!isSimulating()&&loIsAdmin)}
+function loSetAreaTab(tab){
+ if(!['account','profiles','people'].includes(tab))return;
+ if(tab!=='account'&&!loAdminAreaAvailable())tab='account';
+ loCurrentAreaTab=tab;
+ $('myArea').dataset.loTab=tab;
+ $('loAccountTab').classList.toggle('hidden',tab!=='account');
+ $('loAreaTabs').classList.toggle('hidden',!loAdminAreaAvailable());
+ document.querySelectorAll('[data-lo-area-tab]').forEach(button=>{
+  const active=button.dataset.loAreaTab===tab;
+  button.classList.toggle('on',active);
+  button.setAttribute('aria-selected',String(active));
+ });
+ $('realAdminPanel').open=true;
+ $('labAdminPanel').open=true;
+ if(tab==='profiles')loRenderMatrix();
+ if(tab==='people'){
+  if(labAdminSimulated())labRenderAdminRequests();
+  else if(loIsAdmin)loRenderAdminRequests().catch(console.warn);
+ }
+}
 function loFillMyArea(){
  $('myAreaName').value=isSimulating()?(labActiveUser()?.name||'Perfil fictício'):(storedName()||userName||'');
  $('myAreaProfile').value=isSimulating()?(labActiveUser()?.requestedRole||'member'):(loRegistration?.solicitado||storedProfile()||'member');
@@ -384,6 +448,7 @@ function loFillMyArea(){
  if(labAdminSimulated())labRenderAdminRequests();
  if(!isSimulating()&&loIsAdmin)loRenderAdminRequests().catch(console.warn);
  loRenderMatrix();
+ loSetAreaTab(loAdminAreaAvailable()?loCurrentAreaTab:'account');
  const requested=loRegistration?.solicitado,active=loRegistration?.perfil;
  const roles={instrument:'Instrumentista',projection:'Projeção',worker:'Obreiro',member:'Membro'};
  $('myAreaPermissionsNote').textContent=loRegistration?.status==='active'&&requested!==active
@@ -395,6 +460,7 @@ function loAreaIsOpen(){return !$('myArea').classList.contains('hidden')}
 function loAreaShow(){
  if(!userProfile||loAreaIsOpen())return;
  loAreaReturnPage=state.page;
+ loCurrentAreaTab='account';
  loFillMyArea();
  $('myAreaStatus').textContent='';
  $('myArea').classList.remove('hidden');
@@ -622,22 +688,41 @@ const LO_UI_KEYS=Object.keys(LO_UI_LABELS),LO_UI_ROLES=[['instrument','Instrumen
 const LO_PRESETS_STORAGE='louvores_testing_padroes_locais_v2';let loCustomPresets={};
 function loPreset(role){return loCustomPresets[role]||LAB_PRESETS[role]||[]}
 function loLoadCustomPresets(){try{const x=JSON.parse(localStorage.getItem(LO_PRESETS_STORAGE)||'{}');for(const [role]of LO_UI_ROLES)if(Array.isArray(x[role]))loCustomPresets[role]=x[role].filter(k=>LAB_PERMISSION_KEYS.includes(k))}catch{}}
+let loMatrixRoleIndex=0;
+function loShiftMatrixRole(delta){
+ loMatrixRoleIndex=(loMatrixRoleIndex+delta+LO_UI_ROLES.length)%LO_UI_ROLES.length;
+ loRenderMatrix();
+}
 function loRenderMatrix(){
- for(const id of ['realMatrix','fakeMatrix']){
-  const target=$(id),table=document.createElement('table');table.className='lo-matrix';target.replaceChildren();
-  const tr=document.createElement('tr');for(const h of ['Funcionalidade',...LO_UI_ROLES.map(x=>x[1])]){const th=document.createElement('th');th.textContent=h;tr.append(th)}
-  const head=document.createElement('thead');head.append(tr);table.append(head);
+ const [role,roleTitle]=LO_UI_ROLES[loMatrixRoleIndex];
+ for(const prefix of ['real','fake']){
+  $(prefix+'RoleName').textContent=roleTitle;
+  $(prefix+'RoleIndex').textContent=(loMatrixRoleIndex+1)+' de '+LO_UI_ROLES.length;
+  const target=$(prefix+'Matrix'),table=document.createElement('table');
+  table.className='lo-matrix';target.replaceChildren();
+  const head=document.createElement('thead'),header=document.createElement('tr');
+  for(const heading of ['Funcionalidade',roleTitle]){
+   const th=document.createElement('th');th.textContent=heading;header.append(th);
+  }
+  head.append(header);table.append(head);
   const body=document.createElement('tbody');
   for(const key of LO_UI_KEYS){
-   const row=document.createElement('tr'),cell=document.createElement('td'),title=document.createElement('strong'),help=document.createElement('small');
-   title.textContent=LO_UI_LABELS[key][0];help.textContent=LO_UI_LABELS[key][1];cell.append(title,help);row.append(cell);
-   for(const [role,label]of LO_UI_ROLES){
-    const td=document.createElement('td'),check=document.createElement('input');check.type='checkbox';check.checked=loPreset(role).includes(key);
-    check.setAttribute('aria-label',LO_UI_LABELS[key][0]+' — '+label);
-    check.onchange=()=>{const set=new Set(loPreset(role));check.checked?set.add(key):set.delete(key);loCustomPresets[role]=LAB_PERMISSION_KEYS.filter(k=>set.has(k));loRenderMatrix()};
-    td.append(check);row.append(td);
-   }body.append(row);
-  }table.append(body);target.append(table);
+   const row=document.createElement('tr'),titleCell=document.createElement('td');
+   const title=document.createElement('strong'),hint=document.createElement('small');
+   title.textContent=LO_UI_LABELS[key][0];hint.textContent=LO_UI_LABELS[key][1];
+   titleCell.append(title,hint);row.append(titleCell);
+   const permissionCell=document.createElement('td'),check=document.createElement('input');
+   check.type='checkbox';check.checked=loPreset(role).includes(key);
+   check.setAttribute('aria-label',LO_UI_LABELS[key][0]+' — '+roleTitle);
+   check.onchange=()=>{
+    const changed=new Set(loPreset(role));
+    check.checked?changed.add(key):changed.delete(key);
+    loCustomPresets[role]=LAB_PERMISSION_KEYS.filter(k=>changed.has(k));
+    // Não navega nem recarrega a tabela: mantém foco e posição da tela.
+   };
+   permissionCell.append(check);row.append(permissionCell);body.append(row);
+  }
+  table.append(body);target.append(table);
  }
 }
 function loSaveDefaults(){try{localStorage.setItem(LO_PRESETS_STORAGE,JSON.stringify(loCustomPresets));$('realDefaultStatus').textContent=$('fakeDefaultStatus').textContent='Padrões guardados neste navegador do Testing.'}catch{$('realDefaultStatus').textContent=$('fakeDefaultStatus').textContent='Não foi possível salvar.'}}
@@ -794,6 +879,13 @@ function loConfirmInitialProfile(){
  $('profileNameError').textContent='';
  userName=name;
  try{localStorage.setItem(PROFILE_NAME_KEY,name)}catch{}
+ // O cadastro inicial também cria um cartão fictício na bancada do Testing.
+ // Não selecionamos automaticamente: a simulação nunca substitui o cadastro real.
+ if(labUsers.length<40){
+  const fakeId='signup-'+(crypto.randomUUID?crypto.randomUUID().replace(/-/g,''):Date.now().toString(36)+Math.random().toString(36).slice(2));
+  labUsers.push({id:fakeId,name,approvedRole:role,requestedRole:role,permissions:[...loPreset(role)]});
+  labPersistUsers();labRenderUsers();
+ }
  if(role==='projection'||role==='worker')askNotificationOnFirstListOpen();
  startProfile(role);
  loSyncRegistration(true).catch(console.warn);
@@ -2238,6 +2330,11 @@ $('myAreaOpen').onclick=loOpenMyArea;
 $('myAreaClose').onclick=loCloseMyArea;
 $('myAreaSave').onclick=loSaveMyArea;
 $('realAdminRefresh').onclick=()=>loRenderAdminRequests().catch(console.warn);
+document.querySelectorAll('[data-lo-area-tab]').forEach(button=>button.onclick=()=>loSetAreaTab(button.dataset.loAreaTab));
+for(const prefix of ['real','fake']){
+ $(prefix+'PrevRole').onclick=()=>loShiftMatrixRole(-1);
+ $(prefix+'NextRole').onclick=()=>loShiftMatrixRole(1);
+}
 for(const prefix of ['real','fake']){
  $(prefix+'SaveDefaults').onclick=loSaveDefaults;
  $(prefix+'ResetDefaults').onclick=loResetDefaults;
