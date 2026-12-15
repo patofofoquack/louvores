@@ -1322,6 +1322,7 @@ async function loSyncRegistration(create=false){
   }
   if(response?.registro){
     loIsAdmin=!!response.admin;
+    if(loIsAdmin){try{localStorage.setItem(LO_ADMIN_TRUSTED_KEY,loDeviceId)}catch{}}
     if(loAdminToken&&!loIsAdmin){loAdminToken='';try{sessionStorage.removeItem(LO_ADMIN_SESSION_KEY)}catch{}}
     loApplyRegistration(response.registro);
     if(loIsAdmin)loCheckAdminPending().catch(console.warn);else loClearAdminPending();
