@@ -500,6 +500,8 @@ function loRefreshHeaderRole(){
 const PROFILE_KEY='louvores_perfil_v1',PROFILE_NAME_KEY='louvores_testing_nome_v1',PROJECTION_CACHE_KEY='louvores_projecao_historico_v1';
 const LO_DEVICE_KEY='louvores_testing_device_id_v1',LO_REG_CACHE_KEY='louvores_testing_registro_cache_v1';
 const LO_ADMIN_SESSION_KEY='louvores_testing_admin_session_v1';
+const LO_ADMIN_TRUSTED_KEY='louvores_testing_admin_trusted_device_v1';
+let loAdminResumeBusy=false,loAdminResumeAttemptAt=0;
 let loAdminToken='';try{loAdminToken=sessionStorage.getItem(LO_ADMIN_SESSION_KEY)||''}catch{}
 let loDeviceSecret='';
 // Congela a presença de dados anteriores antes de qualquer novo cadastro.
@@ -1248,6 +1250,29 @@ async function loRegistrationPost(body){
  const payload={...body,deviceSecret:loDeviceSecret,...(loAdminToken?{adminToken:loAdminToken}:{})};
  await fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({payload:JSON.stringify(payload)})});
 }
+// O aparelho continua autorizado entre abas e reinicios sem repetir a senha gigante.
+async function loAdminResume(){
+ if(loAdminResumeBusy||loIsAdmin||isSimulating()||!navigator.onLine||!loDeviceId||!loDeviceSecret)return;
+ try{if(localStorage.getItem(LO_ADMIN_TRUSTED_KEY)!==loDeviceId)return}catch{return}
+ if(Date.now()-loAdminResumeAttemptAt<30000)return;
+ loAdminResumeAttemptAt=Date.now();loAdminResumeBusy=true;
+ try{
+  const attemptId=(crypto.randomUUID?crypto.randomUUID().replace(/-/g,''):Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));
+  await loRegistrationPost({action:'admin_resume',deviceId:loDeviceId,attemptId});
+  let answer=null;
+  for(let i=0;i<7;i++){
+   await new Promise(done=>setTimeout(done,500*(i+1)));
+   const r=await apiGet('admin_login_result',{deviceId:loDeviceId,attemptId}).catch(()=>null);
+   if(r?.estado==='aprovado'||r?.estado==='recusado'){answer=r;break}
+  }
+  if(answer?.estado!=='aprovado'||!answer.adminToken)return;
+  loAdminToken=answer.adminToken;
+  try{sessionStorage.setItem(LO_ADMIN_SESSION_KEY,loAdminToken)}catch{}
+  await loSyncRegistration(false);
+  if(loIsAdmin&&loAreaIsOpen())loFillMyArea();
+ }catch(e){console.warn('Renovação administrativa indisponível:',e)}
+ finally{loAdminResumeBusy=false}
+}
 async function loAdminLogin(where){
  const password=$('loAdminPassword'+where),status=$('loAdminLoginStatus'+where),button=$('loAdminLoginButton'+where);
  if(!navigator.onLine){status.textContent='Conecte-se à internet para entrar.';return;}
@@ -1265,7 +1290,7 @@ async function loAdminLogin(where){
   }
   if(outcome?.estado==='recusado'){status.textContent=outcome.erro||'Acesso recusado.';return;}
   if(outcome?.estado!=='aprovado'||!outcome.adminToken){status.textContent='O servidor não confirmou o acesso. Verifique a implantação do Apps Script Testing.';return;}
-  loAdminToken=outcome.adminToken;try{sessionStorage.setItem(LO_ADMIN_SESSION_KEY,loAdminToken)}catch{}
+  loAdminToken=outcome.adminToken;try{sessionStorage.setItem(LO_ADMIN_SESSION_KEY,loAdminToken);localStorage.setItem(LO_ADMIN_TRUSTED_KEY,loDeviceId)}catch{}
   if(outcome.nome){userName=outcome.nome;try{localStorage.setItem(PROFILE_NAME_KEY,outcome.nome)}catch{}}
   await loSyncRegistration(false);
   if(!loIsAdmin){status.textContent='Sessão recebida, mas não confirmada. Confira a configuração do backend Testing.';return;}
@@ -1304,7 +1329,7 @@ async function loSyncRegistration(create=false){
    }
   else if(create)throw Error('Cadastro enviado, mas ainda não confirmado. Tente novamente.');
  }catch(e){$('registrationMessage').textContent=e.message;loRenderRegistration()}
- finally{loRegisterBusy=false}
+ finally{loRegisterBusy=false;if(!loIsAdmin&&!loAdminResumeBusy)loAdminResume().catch(console.warn)}
 }
 async function loUnlockRegistration(){
  const status=$('registrationMessage'),button=$('registrationUnlockButton');
