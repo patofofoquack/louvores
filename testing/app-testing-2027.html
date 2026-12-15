@@ -1906,7 +1906,8 @@ function activateProfile(p){
  if(!isSimulating())try{localStorage.setItem(PROFILE_KEY,p)}catch{}
  userProfile=p;loRefreshHeaderRole();labRenderUsers();document.querySelector('.app').classList.remove('choosing-profile');
  $('manage').classList.toggle('member-readonly',isReadOnlyProfile());
- document.querySelectorAll('#mainNav [data-page]').forEach(btn=>btn.classList.toggle('hidden',isMemberOnly()&&!['history','manage'].includes(btn.dataset.page)));
+ const access={projection:'viewList',editor:'buildList',history:'viewHistory',manage:'viewCatalog'};
+ document.querySelectorAll('#mainNav [data-page]').forEach(btn=>btn.classList.toggle('hidden',!hasPerm(access[btn.dataset.page])));
  $('manageHeading').textContent=isReadOnlyProfile()?'Catálogo de louvores':'Gerenciar louvores';
  $('newSong').classList.toggle('hidden',isReadOnlyProfile());$('forgetPin').classList.add('hidden');
  $('manageForm').classList.add('hidden');$('manageSongDetail').classList.add('hidden');
@@ -1991,7 +1992,8 @@ function confirmedLocal(rec){
 }
 async function syncPending(){
  if(isSimulating())return;
- if(isReadOnlyProfile())return;
+ // O rascunho offline permanece guardado, mas não deve ser transmitido sem autorização.
+ if(!hasPerm('buildList')){refreshPending();return;}
  if(syncingQueue||!navigator.onLine||!pendingList().length){refreshPending();return}
  syncingQueue=true;
  try{
@@ -2205,8 +2207,11 @@ function page(p){
   loAreaReturnPage=null;
   if(window.history.state?.louvoresMyArea)window.history.replaceState(null,'',window.location.href);
  }
- if(!isSimulating()&&isMemberOnly()&&!['history','manage'].includes(p))p='manage';
- if(isSimulating()&&({projection:'viewList',editor:'buildList',history:'viewHistory',manage:'viewCatalog'}[p])&&!hasPerm(({projection:'viewList',editor:'buildList',history:'viewHistory',manage:'viewCatalog'}[p])))return;
+ const access={projection:'viewList',editor:'buildList',history:'viewHistory',manage:'viewCatalog'};
+ if(access[p]&&!hasPerm(access[p])){
+  p=['projection','editor','history','manage'].find(tab=>hasPerm(access[tab]));
+  if(!p)return;
+ }
  state.page=p;
  $('editionGlobal').classList.toggle('hidden',p==='history'||!userProfile);
  $('projectionpage').classList.toggle('hidden',p!=='projection');
@@ -2347,6 +2352,10 @@ async function sendWrite(payload){
 }
 async function save(){
  if(isSimulating()){labSaveMock();return;}
+ if(!hasPerm(state.editing?'editHistory':'buildList')){
+  $('status').textContent='Sua conta não tem mais permissão para '+(state.editing?'editar o histórico.':'montar ou salvar listas.')+' O rascunho foi preservado.';
+  return;
+ }
  const songs=selected();if(!songs.length){$('status').textContent='Escolha pelo menos um louvor.';return}
  if(state.saving)return;
  if(!navigator.onLine&&state.editing){$('status').textContent='Conecte-se para editar um culto já registrado.';return}
