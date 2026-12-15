@@ -1,6 +1,16 @@
 # Lista de Louvores — bancada Testing
 
-## Decisão consolidada — 14/12/2026 (prioridade máxima)
+## Retomada da D. Mobile — noite de 14 para 15/12/2026
+
+**Testing já está publicado e em uso.** O histórico abaixo registra fases anteriores; não recomeçar a instalação nem repetir testes aprovados. A versão de produção continua fora desta rodada.
+
+- **Confirmado em uso no Testing:** computador e celular foram reconhecidos como administradores; no computador, a área administrativa reapareceu após reabrir e aguardar a sincronização, sem digitar a senha novamente. Um cadastro novo entrou como Membro, com acesso de leitura ao Histórico e ao Catálogo; a bolinha azul sinalizou o pedido, e a aprovação aplicou o perfil Obreiro. Conceder **Editar catálogo** individualmente funcionou sem trocar o perfil. Quando **Ver Lista** foi retirado, a aba sumiu e a conta mudou para uma aba permitida sem recarregar. A cadeia **Ver Lista → Ver após a Palavra → Alterar após a Palavra** funcionou nos interruptores e persistiu após salvar e reabrir. O Diego também confirmou que o interruptor editado não voltou sozinho após aguardar. Não usar **Montar listas** como exemplo de permissão que Obreiro não tem por padrão.
+- **Regra atual:** a senha da igreja só libera o primeiro cadastro. A autorização inicial de um aparelho administrador no Testing usa uma credencial separada, até dois aparelhos, com entrada oculta e renovação automática por aparelho já autorizado. Não pedir senha nas ações rotineiras nem na aprovação de mudanças de perfil. Excluir cadastro exige confirmação, tira a pessoa da administração e preserva a autoria e os repertórios já gravados.
+- **Última alteração no aplicativo:** o [commit `e73ddac`](https://github.com/patofofoquack/louvores/commit/e73ddacfe5026ad1646ace6620f3d55c36557193) evita recalcular histórico igual ao anterior, reconstruir periodicamente a Lista quando não mudou e filtrar a pesquisa duas vezes. A consulta automática continua. Conferido: o HTML no Drive tem o mesmo conteúdo funcional que o HTML desse commit. **Essa rodada foi só HTML**, sem novo Apps Script. A melhora de resposta ao toque ainda não foi validada pelo Diego.
+- **Próximo passo:** experimentar Lista, Montar e Louvores no Testing e observar quais toques e confirmações locais ainda parecem demorados. Não inferir que toda espera vem do Google Sheets, nem desabilitar sincronização para mascarar atraso. A recuperação de um envio recusado/indefinido como rascunho foi preparada; não há confirmação de recuperação real no histórico consultado. Não reenviar automaticamente nem criar uma segunda cópia.
+- Consultar [o guia de cadastros e permissões](../testing/README-REGISTROS-PERMISSOES.md) para dependências, alertas e cuidados de implantação. Revisão de letras, ativação da limpeza anual e Live não foram retomados nesta rodada.
+
+## Decisão consolidada — 14/12/2026 (antes da rodada de testes)
 
 **UMA ÚNICA SENHA: a senha compartilhada que confirma o vínculo da pessoa com a igreja e libera o primeiro cadastro.** Esta senha não é solicitada novamente para usar funcionalidades concedidas.
 
@@ -14,9 +24,9 @@
 - A limpeza anual existe com prévia, backup e exclusão segura; **gatilho ainda não ativado**, aguarda conferência da prévia na planilha Testing. O Revisor de Letras é arquivo HTML independente no Drive, e sua continuidade exige revisão textual cuidadosa (não gerar letras por aproximação).
 
 
-**Estado:** preparação técnica; nenhum código da versão oficial foi alterado.
+**Estado naquela rodada:** preparação técnica; nenhum código da versão oficial foi alterado.
 
-## Estado da última rodada — 14/12/2026
+## Estado antes dos testes — 14/12/2026
 
 Este resumo prevalece sobre o plano inicial abaixo quando houver divergência. **Somente Testing.** A cópia da planilha e os HTMLs de teste já existem. O código de cadastros e administração está no GitHub; a versão correspondente do backend ainda não foi implantada no Apps Script Testing nem validada de ponta a ponta no celular.
 
