@@ -77,7 +77,7 @@ O site atualmente usado pela igreja e a planilha de histórico **não** são alv
 
 ## Decisões combinadas
 - Um catálogo unificado derivado do catálogo antigo: `idInterno`, `numeroAntigo`, `numero2027`, `titulo`. Não usar a posição da linha como identidade.
-- Associação manual pelo Revisor, **principalmente pelos títulos**; não fazer associação automática definitiva por semelhança de nome. Letras e cifras são etapas futuras.
+- **Associações concluídas em 15/12/2026:** 732 registros da Coletânea 2027 foram encerrados no JSON oficial (710 vínculos confirmados e 22 sem correspondência). O editor e o filtro de associações foram retirados do Revisor; os resultados salvos permanecem como referência somente de leitura. Não reabrir sem solicitação. O foco atual do Revisor é a revisão das letras; cifras ficam para uma etapa futura.
 - Exibição e busca por número respeitam a edição escolhida. A ordenação numérica também.
 - Sem `numero2027` mas com `numeroAntigo`: categoria **Removidos**, sem numeração principal; mostrar `(Antigo nº N)` abaixo.
 - Mesmo louvor, mesma identidade em ambas as edições, inclusive para histórico de utilização e indicadores de última vez.
