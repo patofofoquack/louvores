@@ -208,11 +208,12 @@ html:not(.app-ready) .app{visibility:hidden}
  #myArea .lo-matrix td{padding:12px 5px}
  #myArea .lo-matrix td:first-child{padding-left:12px}
 }
-.area-trigger{position:relative}
+.area-trigger{position:relative;display:inline-flex;align-items:center;justify-content:center;padding:0;flex:none}
+.lo-user-icon{display:block;flex:none}
 .lo-presence-dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:#2cb56c;border:2px solid #fff;box-shadow:0 0 0 1px #228d5345;vertical-align:middle}
 .top h1{flex:none;white-space:nowrap}
 .area-top{min-width:0;flex:1;justify-content:flex-end}
-.lo-profile-identity{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;min-width:0;max-width:100%;line-height:1.25;overflow:hidden}
+.lo-profile-identity{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;row-gap:4px;min-width:0;max-width:100%;line-height:1.2;overflow:hidden}
 .lo-profile-person{display:flex;align-items:center;justify-content:flex-end;gap:5px;min-width:0;max-width:100%}
 .lo-profile-name{display:block;min-width:0;max-width:100%;font-size:12px;font-weight:700;color:#354a61;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .lo-profile-role{display:block;font-size:10px;color:#8a96a4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -252,7 +253,7 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginInitial,
 body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 </style>
 </head><body><main class="app">
-<header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="lo-profile-identity" id="connectivity" aria-live="polite"><span class="lo-profile-person"><span id="loConnectivityDot" class="lo-presence-dot hidden" aria-hidden="true"></span><strong id="loProfileName" class="lo-profile-name"></strong></span><span id="loConnectivityText" class="lo-profile-role">Conectando...</span></span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área">♙<span id="loAdminPendingBadge" class="lo-presence-dot hidden" aria-hidden="true"></span></button></div></header>
+<header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="lo-profile-identity" id="connectivity" aria-live="polite"><span class="lo-profile-person"><span id="loConnectivityDot" class="lo-presence-dot hidden" aria-hidden="true"></span><strong id="loProfileName" class="lo-profile-name"></strong></span><span id="loConnectivityText" class="lo-profile-role">Conectando...</span></span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área"><svg class="lo-user-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1.5a7 7 0 0 1 14 0V20"/></svg><span id="loAdminPendingBadge" class="lo-presence-dot hidden" aria-hidden="true"></span></button></div></header>
 <nav class="nav hidden" id="mainNav"><button data-page="projection">Lista</button><button data-page="editor">Montar</button><button data-page="history">Histórico</button><button data-page="manage">Louvores</button></nav>
 <div id="editionGlobal" class="edition-global hidden"><div class="edition-bar" aria-label="Seleção da edição da coletânea">
   <div class="edition-heading"><span class="edition-label">Edição da coletânea</span></div>
