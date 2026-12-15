@@ -198,9 +198,21 @@ html:not(.app-ready) .app{visibility:hidden}
  #myArea .lo-matrix td{padding:12px 5px}
  #myArea .lo-matrix td:first-child{padding-left:12px}
 }
+.area-trigger{position:relative}
+.lo-admin-pending-badge{position:absolute;right:-7px;top:-7px;min-width:18px;height:18px;display:grid;place-items:center;background:#cb4a46;color:#fff;border:2px solid #fff;border-radius:99px;font-size:10px;font-weight:800;padding:0 3px;box-shadow:0 0 0 2px #cb4a462a;animation:lo-admin-pulse 1.8s ease-in-out infinite}
+@keyframes lo-admin-pulse{50%{box-shadow:0 0 0 7px #cb4a4600}}
+@media(prefers-reduced-motion:reduce){.lo-admin-pending-badge{animation:none}}
+#registrationBox{margin:17px 0 4px;background:#f9fbff;border-color:#e2e9f3}
+#loRegistrationSecret{border:1px solid #dae4f0;border-radius:9px;background:#fff;padding:0 11px;margin-top:11px}
+#loRegistrationSecret summary{cursor:pointer;color:#315b93;font-size:12px;font-weight:650;padding:12px 0}
+#loRegistrationSecret #registrationUnlock{padding:0 0 5px}
+.lo-admin-notice-settings{margin-top:15px;padding:13px;border:1px solid #e1e8f0;border-radius:12px;background:#fafcff}
+.lo-admin-notice-settings strong{font-size:12px;color:#294d73}
+.lo-admin-notice-settings p{font-size:11px;line-height:1.5;color:#70869d}
+.lo-admin-notice-settings button{margin:7px 0;font-size:12px}
 </style>
 </head><body><main class="app">
-<header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="muted" id="connectivity" aria-live="polite">Conectando...</span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área">♙</button></div></header>
+<header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="muted" id="connectivity" aria-live="polite">Conectando...</span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área">♙<span id="loAdminPendingBadge" class="lo-admin-pending-badge hidden" aria-hidden="true"></span></button></div></header>
 <nav class="nav hidden" id="mainNav"><button data-page="projection">Lista</button><button data-page="editor">Montar</button><button data-page="history">Histórico</button><button data-page="manage">Louvores</button></nav>
 <div id="editionGlobal" class="edition-global hidden"><div class="edition-bar" aria-label="Seleção da edição da coletânea">
   <div class="edition-heading"><span class="edition-label">Edição da coletânea</span><span class="edition-testing" title="Ambiente de testes separado do aplicativo oficial">TESTING</span></div>
@@ -223,7 +235,8 @@ html:not(.app-ready) .app{visibility:hidden}
 <button type="button" id="loMobileAdminStart" class="outline full">Simular administrador</button></div><label class="formlabel" for="myAreaName">Seu nome</label><input id="myAreaName" class="simpleinput" maxlength="70" autocomplete="name" placeholder="Seu nome">
 <label class="formlabel" for="myAreaProfile">Perfil desejado</label><select id="myAreaProfile" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select>
 <p class="hint" id="myAreaPermissionsNote">Alterar o perfil não concede novas permissões automaticamente.</p>
-<button id="myAreaSave" class="primary full" type="button">Salvar alterações</button><p class="status" id="myAreaStatus" role="status"></p>
+<button id="myAreaSave" class="primary full" type="button">Salvar alterações</button><p class="status" id="myAreaStatus" role="status"></p><section id="registrationBox" class="registration-box hidden" aria-live="polite"><strong id="registrationTitle">Cadastro aguardando liberação</strong><p id="registrationDescription">Enquanto isso, você pode consultar o catálogo e o histórico.</p><details id="loRegistrationSecret"><summary>Tenho a senha da igreja</summary><div id="registrationUnlock"><input id="registrationPassword" type="password" autocomplete="off" placeholder="Senha de liberação"><button id="registrationUnlockButton" type="button" class="outline">Liberar com senha</button></div><p id="registrationMessage" class="registration-message"></p></details></section>
+<div id="loAdminNoticeSettings" class="lo-admin-notice-settings hidden"><strong>🔔 Avisos de novos cadastros</strong><p id="loAdminPendingSummary">Nenhuma solicitação aguardando aprovação.</p><button id="loAdminGoPending" type="button" class="outline full">Ver solicitações</button><button id="loAdminEnableNotices" type="button" class="outline full">Ativar notificações neste celular</button><p id="loAdminNoticesStatus" class="hint" role="status"></p></div>
 <details class="lo-device-section"><summary>Identificação deste aparelho (Testing)</summary><p>Para autorizar este celular como administrador real, copie o ID e configure <code>LOUVORES_ADMIN_DEVICE_ID</code> nas propriedades do Apps Script Testing.</p>
 <div class="lo-device-field"><input id="loMyDeviceId" class="simpleinput" type="text" readonly aria-label="Identificador deste aparelho"><button type="button" id="loCopyDeviceId" class="outline">Copiar ID</button></div><small id="loDeviceIdFeedback" role="status"></small></details></div>
 <div id="realAdminArea" class="hidden"><details id="realAdminPanel" class="admin-fold"><summary>⚙ Administração <span class="admin-fold-subtitle">Perfis e permissões individuais</span></summary><div class="admin-fold-body"><section class="lo-admin-section"><h3>Permissões por perfil</h3><p class="lo-admin-desc">Padrões compartilhados entre aparelhos. As permissões personalizadas de uma pessoa permanecem independentes.</p><div class="lo-role-picker" aria-label="Escolher perfil para visualizar">
@@ -250,7 +263,7 @@ html:not(.app-ready) .app{visibility:hidden}
 </div><div id="fakeMatrix" class="lo-matrix-scroll"></div><div class="lo-action-row"><button type="button" id="fakeSaveDefaults" class="primary">Guardar padrões</button><button type="button" id="fakeResetDefaults" class="outline">Restaurar padrão</button></div><p id="fakeDefaultStatus" class="lo-admin-status" role="status"></p></section><section class="lo-admin-section"><h3>Permissões pessoais</h3><p class="lo-admin-desc">Abra o cartão de cada pessoa para ajustar individualmente as permissões com interruptores.</p><div class="lo-admin-toolbar"><span id="fakeCount"></span><div><button type="button" class="outline" id="fakeExpandAll">Abrir todas</button><button type="button" class="outline" id="fakeCollapseAll">Fechar todas</button></div></div><div class="lo-persons" id="fakePersons"></div><div class="lo-mobile-add-person"><button type="button" id="loMobileAddPerson" class="outline full">＋ Adicionar pessoa fictícia</button><p id="loMobileAddStatus" class="lo-admin-status" role="status"></p></div></section><div id="labAdminRequests" class="hidden"></div><div id="labAdminEditor" class="hidden"><div class="sectiontitle" id="labAdminEditorTitle">Permissões fictícias</div><label class="formlabel" for="labAdminRole">Perfil autorizado</label><select id="labAdminRole" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select><div id="labAdminPermissions" class="admin-perms"></div><button id="labAdminSave" class="primary full" type="button">Salvar permissões fictícias</button><button id="labAdminCancel" class="outline full" type="button" style="margin-top:8px">Fechar edição</button><p id="labAdminEditStatus" class="status" role="status"></p></div></div></details></div>
 </section>
 <section id="profileChoice" class="card hidden"><div class="profile-options"><label for="profileName" class="profile-name-label">Seu nome</label><input class="profile-name-field" id="profileName" type="text" autocomplete="name" maxlength="70" placeholder="Como você deseja aparecer nas listas" aria-describedby="profileNameError"><div id="profileNameError" class="profile-name-error" role="status" aria-live="polite"></div><p class="profile-identity-note">Preencha seu nome e escolha um perfil. Nada será cadastrado até você confirmar.</p><div id="profileRoleChoices" class="profile-role-choices"><button class="outline full" id="chooseInstrument">♫ Instrumentista</button><button class="outline full" id="chooseProjection">▣ Projeção</button><button class="outline full" id="chooseWorker">◉ Obreiro</button><button class="outline full" id="chooseMember">♡ Membro</button></div><div id="profileSelectedRole" class="profile-selected-role hidden" role="status" aria-live="polite"><div class="profile-selected-caption">Perfil escolhido</div><div class="profile-selected-row"><strong id="profileSelectedName"></strong><button type="button" id="profileChangeRole" class="profile-change-role">Alterar</button></div></div><button type="button" id="profileConfirm" class="primary full profile-confirm" disabled>Confirmar cadastro</button></div></section>
-<section id="registrationBox" class="registration-box hidden" aria-live="polite"><strong id="registrationTitle">Cadastro aguardando liberação</strong><p id="registrationDescription">Enquanto isso, você pode consultar o catálogo e o histórico.</p><div id="registrationUnlock"><input id="registrationPassword" type="password" autocomplete="off" placeholder="Senha de liberação"><button id="registrationUnlockButton" type="button" class="outline">Liberar com senha</button></div><p id="registrationMessage" class="registration-message"></p></section><section id="projectionpage" class="hidden"><div id="projectionCard" class="preview"></div><div id="projectionEmptyState" class="card hidden" role="status" aria-live="polite"></div>
+<section id="projectionpage" class="hidden"><div id="projectionCard" class="preview"></div><div id="projectionEmptyState" class="card hidden" role="status" aria-live="polite"></div>
 <div id="afterWordActions" class="hidden" style="margin-top:12px">
 <button id="afterWordAdd" type="button" class="outline full">+ Adicionar louvor</button>
 <div id="afterWordPicker" class="card hidden" style="margin-top:10px">
@@ -540,6 +553,8 @@ function loFillMyArea(){
  loSetAreaTab(loAdminAreaAvailable()?loCurrentAreaTab:'account');
  loRefreshMobileAdminControls();
  $('loMyDeviceId').value=loDeviceId||'';
+ loRenderRegistration();
+ loUpdateAdminPendingUI();
  const requested=loRegistration?.solicitado,active=loRegistration?.perfil;
  const roles={instrument:'Instrumentista',projection:'Projeção',worker:'Obreiro',member:'Membro'};
  $('myAreaPermissionsNote').textContent=loRegistration?.status==='active'&&requested!==active
@@ -557,7 +572,6 @@ function loAreaShow(){
  $('myArea').classList.remove('hidden');
  $('mainNav').classList.add('hidden');
  $('editionGlobal').classList.add('hidden');
- $('registrationBox').classList.add('hidden');
  ['projectionpage','editor','previewpage','history','manage','profileChoice'].forEach(id=>$(id).classList.add('hidden'));
  $('myAreaOpen').setAttribute('aria-expanded','true');
  window.scrollTo({top:0,behavior:'instant'});
@@ -699,6 +713,7 @@ async function loRenderAdminRequests(){
   const result=await apiGet('admin_device_list',{deviceId:loDeviceId});
   if(!result?.sucesso)throw Error(result?.erro||'Consulta indisponível.');
   loAdminRecords=result.registros||[];
+  loProcessAdminPending(loAdminRecords);
   loRenderPersonCards(false);
   root.replaceChildren();
   const pending=loAdminRecords.filter(r=>r.status==='pending'||r.status==='active'&&r.solicitado!==r.perfil);
@@ -934,10 +949,68 @@ function loRenderPersonCards(sim){
  for(const person of people){const card=loCreatePerson(person,sim);card.open=opened.has(person.id);host.append(card)}
  if(!people.length){const p=document.createElement('p');p.className='lo-admin-desc';p.textContent=sim?'Crie uma pessoa fictícia no botão +, ao lado.':'Nenhum cadastro encontrado. Atualize os cadastros.';host.append(p)}
 }
+const LO_ADMIN_NOTICES_PREF='louvores_testing_admin_notices_v1';
+const LO_ADMIN_NOTIFIED_IDS='louvores_testing_admin_notified_v1';
+let loAdminPendingIds=[],loAdminPolling=false;
+function loPendingRecords(records){return (records||[]).filter(r=>r.status==='pending'||r.status==='active'&&r.solicitado!==r.perfil)}
+function loAdminNoticesEnabled(){try{return localStorage.getItem(LO_ADMIN_NOTICES_PREF)==='1'}catch{return false}}
+function loUpdateAdminPendingUI(){
+ const count=loIsAdmin&&!isSimulating()?loAdminPendingIds.length:0,badge=$('loAdminPendingBadge');
+ badge.classList.toggle('hidden',!count);badge.textContent=count>9?'9+':String(count);
+ $('myAreaOpen').setAttribute('aria-label',count?'Minha área: '+count+' solicitações pendentes':'Abrir Minha área');
+ $('loAdminNoticeSettings').classList.toggle('hidden',!loIsAdmin||isSimulating());
+ $('loAdminPendingSummary').textContent=count?count+' solicitação(ões) aguardando aprovação.':'Nenhuma solicitação aguardando aprovação.';
+ const supported='Notification' in window&&window.isSecureContext,enabled=loAdminNoticesEnabled();
+ $('loAdminEnableNotices').textContent=enabled?'Desativar avisos deste celular':'Ativar notificações neste celular';
+ $('loAdminEnableNotices').classList.toggle('hidden',!supported);
+ $('loAdminNoticesStatus').textContent=!supported?'O navegador atual não permite notificações do sistema. O aviso visual continua funcionando.':enabled?'Avisos ativados enquanto o aplicativo estiver em execução.':'Opcional: receba avisos do sistema com o aplicativo aberto.';
+}
+function loClearAdminPending(){loAdminPendingIds=[];loUpdateAdminPendingUI()}
+async function loEnableAdminNotices(){
+ const button=$('loAdminEnableNotices');
+ if(loAdminNoticesEnabled()){try{localStorage.setItem(LO_ADMIN_NOTICES_PREF,'0')}catch{}loUpdateAdminPendingUI();return}
+ if(!('Notification' in window)||!window.isSecureContext){$('loAdminNoticesStatus').textContent='Notificações indisponíveis neste navegador.';return}
+ button.disabled=true;
+ try{
+  const state=await Notification.requestPermission();
+  if(state==='granted'){
+   try{localStorage.setItem(LO_ADMIN_NOTICES_PREF,'1');localStorage.setItem(LO_ADMIN_NOTIFIED_IDS,JSON.stringify(loAdminPendingIds))}catch{}
+  }else $('loAdminNoticesStatus').textContent='Permissão negada. O aviso visual continuará ativo.';
+ }catch(e){$('loAdminNoticesStatus').textContent='Não foi possível ativar: '+e.message}
+ finally{button.disabled=false;loUpdateAdminPendingUI()}
+}
+function loSystemAdminNotice(records){
+ if(!loAdminNoticesEnabled()||!('Notification' in window)||Notification.permission!=='granted')return;
+ const first=records[0],n=records.length;
+ const body=n===1?(first.status==='pending'?first.nome+' pediu acesso ao Louvores.':first.nome+' solicitou mudança de perfil.'):(n+' novas solicitações de cadastro/perfil aguardam aprovação.');
+ try{
+  const notice=new Notification('Louvores — solicitação pendente',{body,tag:'louvores-admin-pending'});
+  notice.onclick=()=>{window.focus();if(!loAreaIsOpen())loAreaShow();loSetAreaTab('people');notice.close()};
+ }catch(e){console.warn('Notificação indisponível:',e)}
+}
+function loProcessAdminPending(records){
+ const pending=loPendingRecords(records),current=pending.map(r=>r.id+'|'+r.status+'|'+r.solicitado);
+ loAdminPendingIds=current;
+ if(loAdminNoticesEnabled()){
+  let already=[];try{already=JSON.parse(localStorage.getItem(LO_ADMIN_NOTIFIED_IDS)||'[]')}catch{}
+  if(!Array.isArray(already))already=[];
+  const fresh=pending.filter(r=>!already.includes(r.id+'|'+r.status+'|'+r.solicitado));
+  if(fresh.length)loSystemAdminNotice(fresh);
+  try{localStorage.setItem(LO_ADMIN_NOTIFIED_IDS,JSON.stringify(current))}catch{}
+ }
+ loUpdateAdminPendingUI();
+}
+async function loCheckAdminPending(){
+ if(!loIsAdmin||isSimulating()||!loDeviceId||!navigator.onLine||loAdminPolling)return;
+ loAdminPolling=true;
+ try{const answer=await apiGet('admin_device_list',{deviceId:loDeviceId});if(answer?.sucesso&&Array.isArray(answer.registros))loProcessAdminPending(answer.registros)}
+ finally{loAdminPolling=false}
+}
 function loRenderRegistration(){
  const area=$('registrationBox');
  if(!area)return;
  area.classList.toggle('hidden',!userProfile||isSimulating()||loRegistration?.status==='active');
+ if(loRegistration?.status==='active')$('loRegistrationSecret').open=false;
  $('registrationUnlock').classList.toggle('hidden',loRegistration?.status==='disabled');
  $('registrationTitle').textContent=loRegistration?.status==='disabled'?'Registro desativado':loRegistration?'Cadastro aguardando liberação':'Preparando registro do celular';
  $('registrationDescription').textContent=loRegistration?.status==='disabled'?'Converse com o administrador para reativar o acesso.':loRegistration?'Perfil solicitado: '+({instrument:'Instrumentista',projection:'Projeção',worker:'Obreiro',member:'Membro'}[loRegistration.solicitado]||'Membro')+'. O acesso permanece como Membro até a liberação pessoal ou por senha.':'Conecte-se para cadastrar este aparelho. Enquanto isso, Histórico e Catálogo estão disponíveis.';
@@ -964,7 +1037,7 @@ async function loSyncRegistration(create=false){
     if(response?.registro)break;
    }
   }
-  if(response?.registro){loIsAdmin=!!response.admin;loApplyRegistration(response.registro);}
+  if(response?.registro){loIsAdmin=!!response.admin;loApplyRegistration(response.registro);if(loIsAdmin)loCheckAdminPending().catch(console.warn);else loClearAdminPending();}
   else if(create)throw Error('Cadastro enviado, mas ainda não confirmado. Tente novamente.');
  }catch(e){$('registrationMessage').textContent=e.message;loRenderRegistration()}
  finally{loRegisterBusy=false}
@@ -2494,6 +2567,8 @@ $('loMobileAdminStart').onclick=loEnterMobileAdminPreview;
 $('loMobileAdminExit').onclick=loExitMobileAdminPreview;
 $('loMobileAddPerson').onclick=loMobileAddPerson;
 $('loCopyDeviceId').onclick=loCopyTestingDeviceId;
+$('loAdminGoPending').onclick=()=>loSetAreaTab('people');
+$('loAdminEnableNotices').onclick=loEnableAdminNotices;
 $('realAdminRefresh').onclick=()=>loRenderAdminRequests().catch(console.warn);
 document.querySelectorAll('[data-lo-area-tab]').forEach(button=>button.onclick=()=>loSetAreaTab(button.dataset.loAreaTab));
 for(const prefix of ['real','fake']){
@@ -2578,10 +2653,11 @@ try{const cached=JSON.parse(localStorage.getItem(LO_REG_CACHE_KEY)||'null');if(c
 const savedProfile=storedProfile();userName=storedName();
 if(savedProfile&&userName){startProfile(savedProfile);loSyncRegistration(true).catch(console.warn)}else showProfileChoice();
 renderSlots();renderPreview();updateCount();refreshPending();loadCatalog();
-if(navigator.onLine&&!isReadOnlyProfile())syncPending().catch(console.warn);window.addEventListener('online',()=>{loSyncRegistration(true).catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn)});document.addEventListener('visibilitychange',()=>{if(!document.hidden){loSyncRegistration(false).catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn);if(state.page==='projection')refreshProjection().catch(console.warn)}});
+if(navigator.onLine&&!isReadOnlyProfile())syncPending().catch(console.warn);window.addEventListener('online',()=>{loSyncRegistration(true).catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn)});document.addEventListener('visibilitychange',()=>{if(!document.hidden){loSyncRegistration(false).catch(console.warn);if(loIsAdmin)loCheckAdminPending().catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn);if(state.page==='projection')refreshProjection().catch(console.warn)}});
 // Durante o culto: atualizações rápidas. Antes do primeiro repertório do dia:
  // consulta leve a cada 30s; depois do encerramento (manual ou automático), para.
 setInterval(()=>{if(userProfile&&!document.hidden&&navigator.onLine)loSyncRegistration(false).catch(console.warn)},60000);
+setInterval(()=>{if(userProfile&&loIsAdmin&&!isSimulating()&&navigator.onLine)loCheckAdminPending().catch(console.warn)},60000);
 setInterval(()=>{
  if(state.page!=='projection'||document.hidden)return;
  renderProjection();
