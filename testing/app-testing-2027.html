@@ -108,6 +108,13 @@ html:not(.app-ready) .app{visibility:hidden}
 .lo-person>summary:after{content:'';width:10px;height:10px;position:absolute;right:20px;top:50%;border-right:2px solid #376786;border-bottom:2px solid #376786;transform:translateY(-50%) rotate(135deg);transform-origin:center;transition:transform .2s ease}
 .lo-person[open]>summary:after{transform:translateY(-50%) rotate(45deg)}
 .lo-person-content{padding:14px}
+.lo-request-card{background:#f0f6ff;border:1px solid #c9dafa;border-radius:11px;padding:12px;margin:0 0 16px}
+.lo-request-card strong{display:block;font-size:12px;color:#234e81}
+.lo-request-card p{font-size:12px;color:#576d87;margin:6px 0 10px;line-height:1.5}
+.lo-request-card button{font-size:12px}
+.lo-request-card .lo-person-feedback{margin:8px 0 0}
+.lo-person-request-pending>summary{background:#f3f8ff}
+.lo-person-request-pending>summary strong:before{content:'●';display:inline-block;color:#2780d3;font-size:10px;margin-right:7px;vertical-align:1px}
 .lo-person-role{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;font-size:12px;font-weight:750}
 .lo-person-role select{max-width:57%;padding:8px;font-size:12px;margin:0}
 .lo-person-subtitle{font-size:12px;color:#274762;font-weight:750;margin:12px 0}
@@ -925,9 +932,55 @@ function loCreatePerson(person,sim){
  const card=document.createElement('details');card.className='lo-person';card.dataset.personId=person.id;
  const summary=document.createElement('summary'),title=document.createElement('strong'),subtitle=document.createElement('small');
  title.textContent=sim?person.name:person.nome;
- subtitle.textContent=(person.status==='pending'?'Aguardando liberação · ':person.status==='disabled'?'Desativado · ':'')+(loRoleLabels[role]||role)+(person.solicitado&&person.perfil!==person.solicitado?' · Mudança solicitada':'');
+ const requested=sim?person.requestedRole:person.solicitado;
+ const pendingRequest=sim?requested!==role:person.status==='pending'||person.status==='active'&&requested!==role;
+ subtitle.textContent=pendingRequest?(person.status==='pending'&&!sim?'Cadastro pendente':'Mudança de perfil solicitada')+' · '+(loRoleLabels[requested]||requested):
+  (person.status==='disabled'?'Desativado · ':'')+(loRoleLabels[role]||role);
+ if(pendingRequest)card.classList.add('lo-person-request-pending');
  summary.append(title,subtitle);card.append(summary);
  const content=document.createElement('div');content.className='lo-person-content';
+ if(pendingRequest){
+  const request=document.createElement('div');request.className='lo-request-card';
+  const headline=document.createElement('strong');
+  headline.textContent=person.status==='pending'&&!sim?'Novo cadastro aguardando liberação':'Solicitação de mudança de perfil';
+  const description=document.createElement('p');
+  description.textContent=(sim?person.name:person.nome)+' solicitou o perfil '+(loRoleLabels[requested]||requested)+'.';
+  const approve=document.createElement('button');approve.type='button';approve.className='primary full';
+  approve.textContent='Aprovar como '+(loRoleLabels[requested]||requested);
+  const feedback=document.createElement('p');feedback.className='lo-person-feedback';feedback.setAttribute('role','status');
+  approve.onclick=async()=>{
+   approve.disabled=true;feedback.textContent='Aprovando solicitação...';
+   try{
+    if(sim){
+     const latest=labUsers.find(x=>x.id===person.id);
+     if(!latest||latest.requestedRole!==requested)throw Error('A solicitação mudou. Confira novamente.');
+     latest.approvedRole=requested;latest.permissions=[...loPreset(requested)];latest.personalizadas=[];
+     labPersistUsers();labRenderUsers();labRenderAdminRequests();
+     if(labSelectedUserId===latest.id){labSetPermissionBoxes(latest.permissions);labApply();}
+     loUpdateAdminPendingUI();
+     $('myAreaStatus').textContent='Solicitação de '+latest.name+' aprovada para '+(loRoleLabels[requested]||requested)+'.';
+    }else{
+     if(!loIsAdmin||isSimulating())throw Error('Aprovação disponível apenas para o administrador.');
+     const current=await apiGet('admin_device_list',{deviceId:loDeviceId});
+     const latest=current?.registros?.find(x=>x.id===person.id);
+     if(!latest||latest.status==='disabled'||latest.solicitado!==requested||latest.perfil===requested&&latest.status==='active')throw Error('A solicitação foi alterada ou já foi aprovada. Atualize a lista.');
+     // Não congela permissões: usa o padrão compartilhado do perfil solicitado no servidor.
+     await loRegistrationPost({action:'admin_device_approve',actorId:loDeviceId,targetId:person.id,perfil:requested,personalizadas:[]});
+     let confirmed=false;
+     for(let attempt=0;attempt<6;attempt++){
+      await new Promise(done=>setTimeout(done,500*(attempt+1)));
+      const answer=await apiGet('admin_device_list',{deviceId:loDeviceId});
+      const rec=answer?.registros?.find(x=>x.id===person.id);
+      if(rec?.status==='active'&&rec.perfil===requested){confirmed=true;break}
+     }
+     if(!confirmed)throw Error('Pedido enviado, mas a confirmação ainda não chegou. Atualize os cadastros antes de repetir.');
+     await loRenderAdminRequests();
+    }
+   }catch(e){feedback.textContent=e.message||'Não foi possível aprovar a solicitação.'}
+   finally{approve.disabled=false}
+  };
+  request.append(headline,description,approve,feedback);content.append(request);
+ }
  const roleLine=document.createElement('div');roleLine.className='lo-person-role';const roleName=document.createElement('span');roleName.textContent='Perfil principal';
  const select=document.createElement('select');select.className='simpleinput';for(const [val,label] of LO_UI_ROLES){const option=document.createElement('option');option.value=val;option.textContent=label;select.append(option)}select.value=role;roleLine.append(roleName,select);content.append(roleLine);
  const heading=document.createElement('div');heading.className='lo-person-subtitle';heading.textContent='Permissões desta pessoa';content.append(heading);
@@ -979,8 +1032,9 @@ function loCreatePerson(person,sim){
  }
  card.append(content);return card;
 }
+function loPersonHasPending(p,sim){return sim?p.requestedRole!==p.approvedRole:p.status==='pending'||p.status==='active'&&p.solicitado!==p.perfil}
 function loRenderPersonCards(sim){
- const host=$(sim?'fakePersons':'realPersons'),people=sim?labUsers.filter(x=>x.id!=='fake-admin'):loAdminRecords,opened=new Set([...host.querySelectorAll('details[open]')].map(x=>x.dataset.personId));host.replaceChildren();
+ const host=$(sim?'fakePersons':'realPersons'),people=(sim?labUsers.filter(x=>x.id!=='fake-admin'):loAdminRecords).slice().sort((a,b)=>Number(loPersonHasPending(b,sim))-Number(loPersonHasPending(a,sim))||(sim?a.name:a.nome).localeCompare(sim?b.name:b.nome,'pt-BR')),opened=new Set([...host.querySelectorAll('details[open]')].map(x=>x.dataset.personId));host.replaceChildren();
  $(sim?'fakeCount':'realCount').textContent=people.length+' pessoa(s)';
  for(const person of people){const card=loCreatePerson(person,sim);card.open=opened.has(person.id);host.append(card)}
  if(!people.length){const p=document.createElement('p');p.className='lo-admin-desc';p.textContent=sim?'Crie uma pessoa fictícia no botão +, ao lado.':'Nenhum cadastro encontrado. Atualize os cadastros.';host.append(p)}
