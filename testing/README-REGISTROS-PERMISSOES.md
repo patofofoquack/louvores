@@ -2,6 +2,14 @@
 
 **Status:** código salvo no GitHub Testing e HTMLs de Testing atualizados no Drive. **O Apps Script não foi implantado/atualizado nesta etapa.** Logo, o fluxo real de cadastro e permissões ainda não estará funcional até instalar o backend novo. **Live não foi alterado.**
 
+## Interface discreta e alertas de novos cadastros — 14/12/2026
+
+- A senha de liberação inicial foi movida para **Minha área** > **Tenho a senha da igreja** (seção recolhida). Não aparece mais como um cartão na tela principal. Continua sendo **a única senha do app**, usada só uma vez no primeiro cadastro.
+- O administrador real tem **badge pulsante com número de solicitações pendentes** no ícone de Minha área. Solicitações incluem novos cadastros e pedidos de mudança de perfil. Uma consulta leve a cada 60 s enquanto o HTML está em execução mantém o indicador; ao reabrir a página, consulta novamente. A simulação não envia avisos reais.
+- Em Minha área > **Avisos de novos cadastros**, o administrador vê a contagem e acessa **Permissões pessoais**. Nos navegadores de desktop compatíveis, pode ativar notificações opcionais do navegador, somente com o app em execução. No celular, **não prometer push direto do Louvores** com o app fechado: a versão Apps Script não possui service worker/servidor Web Push habilitado; `new Notification()` não é suportado na maioria dos navegadores móveis.
+- Para **alerta no celular com o Louvores fechado**, o backend Testing oferece **notificação por e-mail opcional**, que pode gerar notificação pelo aplicativo de e-mail do celular. Configure a propriedade de script `LOUV_TESTING_ADMIN_NOTIFY_EMAIL` com o endereço do administrador e autorize `MailApp` no projeto Apps Script Testing. Sem essa propriedade, o servidor não envia mensagens. Uma mensagem é gerada para cadastro novo pendente ou nova solicitação de mudança de perfil; falhas no envio não impedem cadastro.
+- Não foi configurado e-mail do administrador nem feita implantação do backend. O funcionamento real do badge depende do Apps Script Testing atualizado com cadastros; o envio de e-mail depende da configuração e autorização no Script.
+
 ## Regra definitiva de senha e herança (14/12/2026)
 
 - **Somente uma senha**, `LOUVORES_PIN`, para confirmar que o novo usuário pertence à igreja e liberar **uma única vez** o cadastro inicial pendente. Nenhuma senha para editar catálogo, histórico ou listas, nem para criar cultos futuros. As permissões já concedidas controlam tudo isso.
