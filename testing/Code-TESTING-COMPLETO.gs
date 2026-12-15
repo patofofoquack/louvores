@@ -383,6 +383,24 @@ function loAdminLogin_(b){
   return {sucesso:false,estado:'recusado'};
  }
 }
+// Renovacao silenciosa apenas nos dois aparelhos previamente autorizados.
+// Nao confia no ID publico: exige o segredo aleatorio persistente do aparelho.
+function loAdminResume_(b){
+ const id=loRegId_(b.deviceId),key='admin_'+loRegUnlockKey_(id,b.attemptId);
+ try{
+  if(!loRegAdminDevice_(id))throw Error('Aparelho não autorizado.');
+  const r=loRegFind_(id);
+  if(!r||r.status!=='active'||!r.chaveHash||r.chaveHash!==loRegDeviceHash_(b.deviceSecret))
+   throw Error('Credencial deste aparelho inválida.');
+  const token=Utilities.getUuid()+'-'+Utilities.getUuid();
+  CacheService.getScriptCache().put(loAdminCacheKey_('session',id,token),'authorized',21600);
+  CacheService.getScriptCache().put(key,JSON.stringify({sucesso:true,estado:'aprovado',adminToken:token,aparelhos:loAdminDevices_().length}),180);
+  return {sucesso:true,estado:'aprovado'};
+ }catch(error){
+  CacheService.getScriptCache().put(key,JSON.stringify({sucesso:false,estado:'recusado',erro:String(error.message||error)}),180);
+  return {sucesso:false,estado:'recusado'};
+ }
+}
 function loRegStatus_(id,token){
  const record=loRegFind_(id);
  return {sucesso:true,registro:loRegPublic_(record),admin:loAdminSessionValid_(id,token)};
@@ -762,10 +780,11 @@ function doPost(e) {
     loTestingGuard_();
     const body=JSON.parse((e && e.parameter && e.parameter.payload) || (e && e.postData && e.postData.contents) || '{}');
     const act=String(body.action||'');
-    const actions=['admin_login','registrar','atualizar_identidade','admin_device_defaults','admin_device_approve','admin_device_disable','admin_device_transfer','liberar_senha','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
+    const actions=['admin_login','admin_resume','registrar','atualizar_identidade','admin_device_defaults','admin_device_approve','admin_device_disable','admin_device_transfer','liberar_senha','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
     if(!actions.includes(act))throw Error('Ação desconhecida.');
     lock=LockService.getScriptLock();lock.waitLock(20000);
     if(act==='admin_login')return loJson(loAdminLogin_(body));
+    if(act==='admin_resume')return loJson(loAdminResume_(body));
     if(act==='registrar')return loJson(loRegRegister_(body));
     if(act==='atualizar_identidade')return loJson(loRegUpdateIdentity_(body));
     if(act==='admin_device_defaults')return loJson(loRegUpdateDefaults_(body));
