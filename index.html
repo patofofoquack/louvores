@@ -747,6 +747,19 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
    loSetAreaTab(loCurrentAreaTab,false);
   },2400);
   paint(g,0);
+  // A copia visual estava 15px abaixo do conteudo real: igualamos
+  // as coordenadas Y medidas, sem alterar o deslocamento horizontal.
+  const originalTop=source.getBoundingClientRect().top;
+  const currentCopy=track.children[ids.indexOf(from)]?.firstElementChild;
+  if(currentCopy){
+   const deltaY=originalTop-currentCopy.getBoundingClientRect().top;
+   if(Math.abs(deltaY)>.5){
+    for(const item of track.children){
+     const copy=item.firstElementChild;
+     if(copy)copy.style.transform='translateY('+deltaY+'px)';
+    }
+   }
+  }
   return g;
  }
  function move(g,to,dx,duration){
