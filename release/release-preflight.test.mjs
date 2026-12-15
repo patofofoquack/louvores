@@ -37,9 +37,11 @@ test('simuladores ainda estão isolados e proibidos de escrita',()=>{
  assert.match(html,/#testingRoleLab,#labPeopleDock,#labAdminArea/);
  assert.match(html,/function preventSimWrite\(\)/);
 });
-test('a migração automática não confia no navegador sozinho',()=>{
- assert.match(backend,/LOUV_LIVE_LEGACY_DEVICE_IDS_V1/);
- assert.match(backend,/legacyTrusted\.includes\(id\)/);
+test('perfis antigos migram automaticamente e novos cadastros ficam pendentes',()=>{
+ assert.match(backend,/const legacyCandidate=b\.migracaoLegada===true/);
+ assert.match(backend,/if\(legacyCandidate\)return loRegApprove_\(id,role\)/);
+ assert.match(backend,/loRegSheet_\(\)\.appendRow\(\[id,nome,role,'member',[^\n]*'pending'/);
+ assert.doesNotMatch(backend,/LOUV_LIVE_LEGACY_DEVICE_IDS_V1/);
 });
 test('limpeza anual não é instalada na versão inicial',()=>{
  assert.match(backend,/function instalarLimpezaAnual\(\)\{throw new Error/);
