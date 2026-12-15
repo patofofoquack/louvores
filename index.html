@@ -1404,7 +1404,7 @@ async function loSyncRegistration(create=false){
  try{
   let response=await apiGet('registro',{deviceId:loDeviceId});
   if(!response.sucesso)throw Error(response.erro||'Consulta do registro indisponível.');
-  if(create&&(!response.registro||(response.registro.status==='pending'&&response.registro.nome!==userName))){
+  if(create&&(!response.registro||(response.registro.status==='pending'&&(response.registro.nome!==userName||loLegacyEligible)))){
    // Permite concluir a primeira fase até para cadastros já pendentes.
    // O servidor decide se o cadastro inicial ainda está aberto.
    await loRegistrationPost({
