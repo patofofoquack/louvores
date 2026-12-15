@@ -3036,7 +3036,15 @@ if(navigator.onLine&&!isReadOnlyProfile())syncPending().catch(console.warn);wind
 // Durante o culto: atualizações rápidas. Antes do primeiro repertório do dia:
  // consulta leve a cada 30s; depois do encerramento (manual ou automático), para.
 setInterval(()=>{if(userProfile&&!document.hidden&&navigator.onLine)loSyncRegistration(false).catch(console.warn)},60000);
-setInterval(()=>{if(userProfile&&loIsAdmin&&!isSimulating()&&navigator.onLine)loCheckAdminPending().catch(console.warn)},60000);
+// O aviso azul acompanha a cadencia de consulta da Lista: 30s sem culto, 8s com culto.
+let loAdminPendingLastCheck=Date.now();
+setInterval(()=>{
+ if(!userProfile||!loIsAdmin||isSimulating()||!navigator.onLine||document.hidden)return;
+ const interval=projectionToday()?8000:30000;
+ if(Date.now()-loAdminPendingLastCheck<interval)return;
+ loAdminPendingLastCheck=Date.now();
+ loCheckAdminPending().catch(console.warn);
+},8000);
 setInterval(()=>{
  if(state.page!=='projection'||document.hidden)return;
  renderProjection();
