@@ -677,8 +677,6 @@ function loRenderPersonCards(sim){
  for(const person of people){const card=loCreatePerson(person,sim);card.open=opened.has(person.id);host.append(card)}
  if(!people.length){const p=document.createElement('p');p.className='lo-admin-desc';p.textContent=sim?'Crie uma pessoa fictícia no botão +, ao lado.':'Nenhum cadastro encontrado. Atualize os cadastros.';host.append(p)}
 }
-loLoadCustomPresets();
-
 function loRenderRegistration(){
  const area=$('registrationBox');
  if(!area)return;
@@ -826,6 +824,8 @@ const LAB_PRESETS={
  worker:['viewList','viewHistory','viewCatalog','share'],
  member:['viewHistory','viewCatalog']
 };
+loLoadCustomPresets();
+
 function labAdminSimulated(){return isSimulating()&&labSelectedUserId==='fake-admin'}
 function labMarkPreset(){
  const choices=new Set([...document.querySelectorAll('[data-lab-perm]:checked')].map(e=>e.dataset.labPerm));
