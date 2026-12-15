@@ -294,7 +294,7 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 <select id="realAdminRole" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select>
 <div id="realAdminPermissions" style="display:grid;gap:7px;margin:12px 0"></div>
 <button id="realAdminSave" class="primary full" type="button">Salvar perfil e permissões</button>
-<button id="realAdminDisable" class="outline full" style="margin-top:8px" type="button">Desativar cadastro</button>
+<button id="realAdminDisable" class="outline full" style="margin-top:8px" type="button">Desativar cadastro</button><button id="realAdminDelete" class="outline full" style="margin-top:8px;color:#a33f3f;border-color:#e8baba" type="button">Excluir cadastro definitivamente</button>
 <label class="formlabel" for="realAdminTransfer">Transferir acesso para outro aparelho</label>
 <select id="realAdminTransfer" class="simpleinput"></select>
 <button id="realAdminTransferButton" class="outline full" type="button">Transferir e desativar o anterior</button>
@@ -810,6 +810,7 @@ function loAdminOpenEditor(id){
  }
  $('realAdminSave').disabled=false;
  $('realAdminDisable').disabled=r.status==='disabled'||r.id===loDeviceId;
+ $('realAdminDelete').disabled=r.id===loDeviceId;
  $('realAdminTransferButton').disabled=r.status!=='active'||r.id===loDeviceId;
  $('realAdminEditStatus').textContent='';
  el.scrollIntoView({behavior:'smooth',block:'nearest'});
@@ -843,6 +844,16 @@ async function loAdminDisable(){
   arr=>arr.some(x=>x.id===r.id&&x.status==='disabled'));}
  catch(err){$('realAdminEditStatus').textContent=err.message||'Não foi possível desativar.'}
  finally{btn.disabled=false}
+}
+async function loAdminDelete(){
+ const r=loAdminRecord();if(!r||!loIsAdmin||isSimulating()||r.id===loDeviceId)return;
+ if(!confirm('Excluir DEFINITIVAMENTE o cadastro de '+r.nome+'? Essa ação não pode ser desfeita.'))return;
+ const button=$('realAdminDelete');button.disabled=true;
+ try{
+  await loAdminSendAndConfirm('admin_device_delete',{targetId:r.id},arr=>!arr.some(x=>x.id===r.id));
+  loAdminSelectedId=null;$('realAdminEditor').classList.add('hidden');
+ }catch(err){$('realAdminEditStatus').textContent=err.message||'Não foi possível excluir.'}
+ finally{button.disabled=false}
 }
 async function loAdminTransfer(){
  const r=loAdminRecord(),targetId=$('realAdminTransfer').value;
@@ -1132,6 +1143,16 @@ function loCreatePerson(person,sim){
  if(!sim&&person.id!==loDeviceId){
   const disable=document.createElement('button');disable.type='button';disable.className='outline full';disable.style.marginTop='8px';disable.textContent='Desativar cadastro';disable.disabled=person.status==='disabled';
   disable.onclick=async()=>{if(!confirm('Desativar o cadastro de '+person.nome+'?'))return;try{await loRegistrationPost({action:'admin_device_disable',actorId:loDeviceId,targetId:person.id});msg.textContent='Solicitação enviada. Atualize os cadastros para confirmar.'}catch(e){msg.textContent=e.message||'Falha na solicitação.'}};content.append(disable);
+   const del=document.createElement('button');del.type='button';del.className='outline full';del.style.cssText='margin-top:8px;color:#a33f3f;border-color:#e8baba';del.textContent='Excluir cadastro definitivamente';
+   del.onclick=async()=>{
+    if(!confirm('Excluir DEFINITIVAMENTE o cadastro de '+person.nome+'? Essa ação não pode ser desfeita.'))return;
+    del.disabled=true;msg.textContent='Excluindo cadastro...';
+    try{
+     await loAdminSendAndConfirm('admin_device_delete',{targetId:person.id},arr=>!arr.some(x=>x.id===person.id));
+     await loRenderAdminRequests();
+    }catch(e){msg.textContent=e.message||'Não foi possível excluir.';del.disabled=false}
+   };
+   content.append(del);
   if(person.status==='active'){
    const targets=loAdminRecords.filter(x=>x.status==='pending'&&x.id!==person.id);
    if(targets.length){
@@ -2966,6 +2987,7 @@ for(const prefix of ['real','fake']){
 }
 $('realAdminSave').onclick=loAdminSave;
 $('realAdminDisable').onclick=loAdminDisable;
+$('realAdminDelete').onclick=loAdminDelete;
 $('realAdminTransferButton').onclick=loAdminTransfer;
 $('realAdminCancel').onclick=()=>{$('realAdminEditor').classList.add('hidden');loAdminSelectedId=null;};
 $('labAdminSave').onclick=labAdminSaveUser;
