@@ -256,7 +256,7 @@ function loRegNameAvailable_(nome,deviceId){
  * Configurar LOUV_TESTING_ADMIN_NOTIFY_EMAIL nas propriedades do Apps Script Testing.
  */
 function loRegNotifyAdmin_(kind,nome,role){
- const email=String(PropertiesService.getScriptProperties().getProperty('LOUV_TESTING_ADMIN_NOTIFY_EMAIL')||'').trim();
+ const email=String(PropertiesService.getScriptProperties().getProperty('LOUV_TESTING_ADMIN_NOTIFY_EMAIL')||'dpoliv07@gmail.com').trim();
  if(!email.includes('@')||!email.split('@')[1].includes('.')||email.includes(' '))return;
  const roles={instrument:'Instrumentista',projection:'Projetor',worker:'Obreiro',member:'Membro'};
  const action=kind==='novo'?'Novo cadastro aguardando liberação':'Pedido de mudança de perfil';
@@ -336,9 +336,26 @@ function loRegRequire_(id,permission){
  if(!r||r.status!=='active'||!loRegPerms_(r).includes(permission))throw Error('Aparelho sem permissão para esta ação.');
  return r;
 }
+// Presença transitória: somente aparelhos que realmente abriram o Testing recentemente.
+// Não grava histórico, IP, horários permanentes ou dados de navegação na planilha.
+const LO_ONLINE_SECONDS=150;
+function loRegPresenceKey_(id){return 'online_'+loRegId_(id);}
+function loRegHeartbeat_(body){
+ const id=loRegId_(body.deviceId);
+ if(!loRegFind_(id))throw Error('Aparelho ainda não cadastrado.');
+ CacheService.getScriptCache().put(loRegPresenceKey_(id),'1',LO_ONLINE_SECONDS);
+ return {sucesso:true};
+}
+function loRegOnlineMap_(records){
+ const keys=records.map(r=>loRegPresenceKey_(r.id));
+ const values=keys.length?CacheService.getScriptCache().getAll(keys):{};
+ const map={};for(const r of records)map[r.id]=values[loRegPresenceKey_(r.id)]==='1';
+ return map;
+}
 function loRegAdminDeviceList_(id){
  loRegAssertAdmin_(id);
- return {sucesso:true,registros:loRegAll_().map(loRegPublic_)};
+ const rows=loRegAll_(),online=loRegOnlineMap_(rows);
+ return {sucesso:true,registros:rows.map(r=>({...loRegPublic_(r),online:online[r.id]}))};
 }
 function loRegAdminDeviceUpdate_(b){
  loRegAssertAdmin_(b.actorId);
@@ -620,9 +637,10 @@ function doPost(e) {
     loTestingGuard_();
     const body=JSON.parse((e && e.parameter && e.parameter.payload) || (e && e.postData && e.postData.contents) || '{}');
     const act=String(body.action||'');
-    const actions=['registrar','atualizar_identidade','admin_device_defaults','admin_device_approve','admin_device_disable','admin_device_transfer','liberar_senha','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
+    const actions=['presenca','registrar','atualizar_identidade','admin_device_defaults','admin_device_approve','admin_device_disable','admin_device_transfer','liberar_senha','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
     if(!actions.includes(act))throw Error('Ação desconhecida.');
     lock=LockService.getScriptLock();lock.waitLock(20000);
+    if(act==='presenca')return loJson(loRegHeartbeat_(body));
     if(act==='registrar')return loJson(loRegRegister_(body));
     if(act==='atualizar_identidade')return loJson(loRegUpdateIdentity_(body));
     if(act==='admin_device_defaults')return loJson(loRegUpdateDefaults_(body));
