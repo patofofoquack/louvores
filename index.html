@@ -281,6 +281,18 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 /* As ferramentas de gestao sao internas: nao apresentar atalhos a visitantes. */
 body:not(.lo-admin-entry-revealed) #loAdminLoginInitial,
 body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
+
+/* Estado vazio / culto encerrado: painel amplo, sem aumentar o simbolo ou a tipografia. */
+.app #projectionEmptyState{
+ min-height: min(72vh, 680px);
+ min-height: min(72dvh, 680px);
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ padding:42px 24px;
+}
+.app #projectionEmptyState.hidden{display:none!important}
 </style>
 </head><body><main class="app">
 <header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="lo-profile-identity" id="connectivity" aria-live="polite"><span class="lo-profile-person"><span id="loConnectivityDot" class="lo-presence-dot hidden" aria-hidden="true"></span><strong id="loProfileName" class="lo-profile-name"></strong></span><span id="loConnectivityText" class="lo-profile-role">Conectando...</span></span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área"><svg class="lo-user-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1.5a7 7 0 0 1 14 0V20"/></svg><span id="loAdminPendingBadge" class="lo-presence-dot hidden" aria-hidden="true"></span></button></div></header>
