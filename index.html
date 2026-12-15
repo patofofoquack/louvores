@@ -294,6 +294,17 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 }
 .app #projectionEmptyState.hidden{display:none!important}
 
+/* Carrossel administrativo, independente do carrossel principal. */
+.lo-admin-swipe-stage{max-width:510px;margin:auto;background:#fff}
+.lo-admin-swipe-stage .lo-tab-swipe-panel{
+ background:white!important;border:0!important;border-radius:0!important;
+ box-shadow:none!important;padding:15px!important;margin:0!important;
+ overflow:hidden!important;
+}
+.lo-admin-swipe-stage .lo-tab-swipe-panel .admin-fold>summary{display:none}
+.lo-admin-swipe-stage .lo-tab-swipe-panel .admin-fold-body{padding:0}
+.lo-admin-swipe-stage .lo-tab-swipe-panel .lo-matrix-scroll{overflow:visible}
+
 /* Carrossel real: as duas abas acompanham o dedo, sempre a partir do topo. */
 .lo-tab-swipe-stage{
  position:fixed;z-index:150;left:0;right:0;bottom:0;
@@ -655,6 +666,144 @@ function loSetAreaTab(tab,explicitRead=false){
   else if(loIsAdmin)loRenderAdminRequests().catch(console.warn);
  }
 }
+
+// Navegacao animada entre Minha area, Permissoes por perfil e Permissoes pessoais.
+let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
+(function installAdminTabCarousel(){
+ const order=['account','profiles','people'];
+ let gesture=null,active=null;
+ const nav=()=> $('loAreaTabs');
+ const enabled=()=>loAreaIsOpen()&&loAdminAreaAvailable()&&!nav().classList.contains('hidden');
+ const validTarget=el=>el instanceof Element&&!!el.closest('#myArea')&&
+  !el.closest('#loAreaTabs,input,textarea,select,[contenteditable],[role="slider"],[role="textbox"],.lo-role-picker,.lo-matrix-scroll');
+ function snapshot(tab){
+  // Copias apenas visuais: os formularios e permissoes reais nunca sao movidos.
+  const node=document.createElement('section');
+  node.id='myArea';
+  node.dataset.loTab=tab;
+  node.className='card lo-tab-swipe-panel';
+  let source=tab==='account'?$('loAccountTab'):(labAdminSimulated()?$('labAdminArea'):$('realAdminArea'));
+  let copy=source.cloneNode(true);
+  copy.classList.remove('hidden');
+  if(tab!=='account'){
+   const fold=copy.querySelector('details.admin-fold');
+   if(fold)fold.open=true;
+  }
+  node.append(copy);
+  node.inert=true;
+  node.setAttribute('aria-hidden','true');
+  return node;
+ }
+ function clear(){
+  const g=active;
+  if(!g)return;
+  active=null;
+  if(g.timer)clearTimeout(g.timer);
+  if(g.animation)g.animation.cancel();
+  if(g.stage)g.stage.remove();
+ }
+ function paint(g,dx){
+  g.track.style.transform='translate3d('+(g.startOffset+dx)+'px,0,0)';
+ }
+ function start(from,to){
+  const ids=order.slice(Math.min(order.indexOf(from),order.indexOf(to)),Math.max(order.indexOf(from),order.indexOf(to))+1);
+  if(ids.length<2)return null;
+  window.scrollTo({top:0,behavior:'instant'});
+  const stage=document.createElement('div'),track=document.createElement('div');
+  stage.className='lo-tab-swipe-stage lo-admin-swipe-stage';
+  track.className='lo-tab-swipe-track';
+  stage.style.top=Math.max(0,nav().getBoundingClientRect().bottom)+'px';
+  track.style.width=ids.length*100+'%';
+  const width=Math.max(1,nav().getBoundingClientRect().width);
+  ids.forEach(id=>{
+   const child=snapshot(id);
+   child.style.flex='0 0 '+100/ids.length+'%';
+   child.style.width=100/ids.length+'%';
+   track.append(child);
+  });
+  stage.append(track);
+  document.querySelector('.app').append(stage);
+  const g={stage,track,width,startOffset:-ids.indexOf(from)*width,from,to,timer:null,animation:null};
+  active=g;
+  paint(g,0);
+  return g;
+ }
+ function move(g,to,dx,duration){
+  if(!g||active!==g)return;
+  if(to)loSetAreaTab(to,true);
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){clear();return}
+  const from='translate3d('+(g.startOffset+dx.from)+'px,0,0)';
+  const end='translate3d('+(g.startOffset+dx.to)+'px,0,0)';
+  if(typeof g.track.animate==='function'){
+   g.animation=g.track.animate([{transform:from},{transform:end}],{
+    duration,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'
+   });
+   g.animation.finished.then(()=>{if(active===g)clear()},()=>{});
+   g.timer=setTimeout(()=>{if(active===g)clear()},duration+120);
+  }else{
+   paint(g,dx.from);
+   g.track.getBoundingClientRect();
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(active!==g)return;
+    g.track.style.transition='transform '+duration+'ms ease-out';
+    paint(g,dx.to);
+   }));
+   g.timer=setTimeout(()=>{if(active===g)clear()},duration+120);
+  }
+ }
+ loGoToAdminTab=tab=>{
+  if(!enabled()||!order.includes(tab))return;
+  // Toques sucessivos interrompem o movimento anterior: nao existe fila.
+  clear();gesture=null;
+  const from=loCurrentAreaTab;
+  if(from===tab){loSetAreaTab(tab,true);return}
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+   loSetAreaTab(tab,true);window.scrollTo({top:0,behavior:'instant'});return;
+  }
+  const g=start(from,tab);
+  if(!g){loSetAreaTab(tab,true);return}
+  // O destaque superior muda imediatamente; apenas o conteudo desliza.
+  move(g,tab,{from:0,to:(order.indexOf(from)-order.indexOf(tab))*g.width},
+   Math.min(430,190+Math.abs(order.indexOf(tab)-order.indexOf(from))*75));
+ };
+ document.addEventListener('touchstart',e=>{
+  gesture=null;
+  if(!enabled()||active||e.touches.length!==1||!validTarget(e.target))return;
+  const t=e.touches[0];
+  gesture={x:t.clientX,y:t.clientY,from:loCurrentAreaTab,locked:false,dragging:false,dir:0,g:null};
+ },{passive:true});
+ document.addEventListener('touchmove',e=>{
+  const g=gesture;
+  if(!g||g.locked||e.touches.length!==1||!enabled()||loCurrentAreaTab!==g.from)return;
+  const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
+  if(!g.dragging){
+   if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)*1.1){g.locked=true;return}
+   if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.1)return;
+   g.dir=dx<0?-1:1;
+   const toIndex=order.indexOf(g.from)+(g.dir<0?1:-1);
+   if(toIndex<0||toIndex>=order.length){g.locked=true;return}
+   g.to=order[toIndex];
+   g.g=start(g.from,g.to);
+   if(!g.g){g.locked=true;return}
+   g.dragging=true;
+  }
+  if(e.cancelable)e.preventDefault();
+  paint(g.g,Math.max(-g.g.width,Math.min(g.g.width,dx)));
+ },{passive:false});
+ document.addEventListener('touchend',e=>{
+  const g=gesture;gesture=null;
+  if(!g?.dragging||!g.g||e.changedTouches.length!==1)return;
+  const dx=e.changedTouches[0].clientX-g.x;
+  const complete=dx*g.dir>0&&Math.abs(dx)>Math.min(65,g.g.width*.22);
+  const current=Math.max(-g.g.width,Math.min(g.g.width,dx));
+  move(g.g,complete?g.to:null,{from:current,to:complete?g.dir*g.g.width:0},190);
+ },{passive:true});
+ document.addEventListener('touchcancel',()=>{
+  const g=gesture;gesture=null;
+  if(g?.dragging&&g.g)move(g.g,null,{from:0,to:0},150);
+ },{passive:true});
+})();
+
 function loRefreshMobileAdminControls(){
  const simulation=labAdminSimulated();
  $('loMobileAdminBanner').classList.toggle('hidden',!simulation);
@@ -3303,7 +3452,7 @@ $('loAdminGoPending').onclick=()=>loSetAreaTab('people',true);
 $('loFakePasswordApprove').onclick=loFakePasswordApprove;
 // Sem botão manual: a bolinha azul continua ativa para todos.
 $('realAdminRefresh').onclick=()=>loRenderAdminRequests().catch(console.warn);
-document.querySelectorAll('[data-lo-area-tab]').forEach(button=>button.onclick=()=>loSetAreaTab(button.dataset.loAreaTab,true));
+document.querySelectorAll('[data-lo-area-tab]').forEach(button=>button.onclick=()=>loGoToAdminTab(button.dataset.loAreaTab));
 for(const prefix of ['real','fake']){
  $(prefix+'PrevRole').onclick=()=>loShiftMatrixRole(-1);
  $(prefix+'NextRole').onclick=()=>loShiftMatrixRole(1);
