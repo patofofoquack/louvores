@@ -55,6 +55,20 @@ function verificarTesting() {
     planilha: ss.getName(), planilhaId: id, abas: abas};
 }
 
+/** Abre por 14 dias a migração única dos aparelhos com dados locais anteriores.
+ * Executar manualmente uma vez no Apps Script TESTING após publicar esta versão.
+ * Aparelhos novos (sem marca local de uso anterior) continuam aguardando aprovação.
+ */
+function abrirMigracaoLegadaTesting() {
+  const id = loTestingGuard_();
+  verificarTesting();
+  const until = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000)
+    .toISOString().replace(/\.\d{3}Z$/, 'Z');
+  PropertiesService.getScriptProperties()
+    .setProperty('LOUV_TESTING_LEGACY_MIGRATION_UNTIL', until);
+  return {ambiente:'TESTING', migracaoLegadaAtiva:true, ate:until, planilhaId:id};
+}
+
 /** Prova real de escrita isolada: cria e remove uma aba temporária. */
 function testarEscritaTesting() {
   const ss = loSpreadsheet_();
@@ -252,7 +266,8 @@ function loRegRole_(role){if(!LO_REG_ROLES[role])throw Error('Perfil inválido.'
 function loRegAll_(){
  return loRegSheet_().getDataRange().getValues().slice(1).map((r,i)=>({
   row:i+2,id:String(r[0]||''),nome:String(r[1]||''),solicitado:String(r[2]||'member'),
-  perfil:String(r[3]||'member'),permissoes:String(r[4]||'[]'),status:String(r[5]||'pending'),excecoes:String(r[8]||''),chaveHash:String(r[9]||'')
+  perfil:String(r[3]||'member'),permissoes:String(r[4]||'[]'),status:String(r[5]||'pending'),
+  criadoEm:r[6]||'',atualizadoEm:r[7]||'',excecoes:String(r[8]||''),chaveHash:String(r[9]||'')
  })).filter(x=>x.id);
 }
 function loRegFind_(id){return loRegAll_().find(r=>r.id===loRegId_(id))}
@@ -274,7 +289,8 @@ function loRegPerms_(r){
  if(!r||r.status!=='active')return loRegDefaults_().member.slice();
  return loRegEffective_(r.perfil,loRegExceptions_(r));
 }
-function loRegPublic_(r){return r?{id:r.id,nome:r.nome,solicitado:r.solicitado,perfil:r.status==='active'?r.perfil:'member',status:r.status,autorizado:r.status==='active',permissoes:loRegPerms_(r),personalizadas:Object.keys(loRegExceptions_(r)),deviceBound:!!r.chaveHash}:null}
+function loRegDateKey_(value){return value instanceof Date?value.toISOString():String(value||'')}
+function loRegPublic_(r){return r?{id:r.id,nome:r.nome,solicitado:r.solicitado,perfil:r.status==='active'?r.perfil:'member',status:r.status,autorizado:r.status==='active',permissoes:loRegPerms_(r),personalizadas:Object.keys(loRegExceptions_(r)),deviceBound:!!r.chaveHash,solicitadoEm:loRegDateKey_(r.atualizadoEm)}:null}
 /** Mesma identidade nominal independentemente de caixa, acentos e espaços. */
 function loRegNameKey_(value){
  return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toLowerCase();
@@ -314,39 +330,35 @@ function loRegRegister_(b){
  if(nome.length<2)throw Error('Informe seu nome.');
  const old=loRegFind_(id);
  if(!old||old.status==='pending')loRegAssertNameFree_(nome,[id]);
- // Transição deliberada: quem já utilizava o app antes do cadastro novo
- // pode manter o perfil na primeira migração. A janela é controlada no servidor
- // e encerrada permanentemente após o corte. Uma marca local isolada não basta
- // para concluir elegibilidade fora da janela.
+ // Migração temporária: o frontend congela a elegibilidade antes de criar
+ // qualquer cadastro novo. O servidor controla a data de encerramento.
  const props=PropertiesService.getScriptProperties();
  const until=props.getProperty('LOUV_TESTING_LEGACY_MIGRATION_UNTIL')||'';
  const untilMs=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(until)?Date.parse(until):NaN;
  const legacyWindow=Number.isFinite(untilMs)&&Date.now()<untilMs;
- // A marca enviada pelo navegador não é prova de uso anterior.
- // Apenas IDs pré-autorizados pelo administrador no servidor podem migrar automaticamente.
- // Sem lista confiável, todo novo aparelho começa pendente, mesmo durante a janela.
- let legacyTrusted=[];
- try {
-  const raw=JSON.parse(props.getProperty('LOUV_TESTING_LEGACY_DEVICE_IDS_V1')||'[]');
-  if(Array.isArray(raw))legacyTrusted=raw.filter(v=>/^dev_[A-Za-z0-9_-]{18,90}$/.test(String(v)));
- } catch(error) { console.warn('Lista de migração legada inválida; migração automática desabilitada.',error); }
- const legacyCandidate=b.migracaoLegada===true&&legacyTrusted.includes(id);
+ const legacyCandidate=b.migracaoLegada===true;
  if(old){
-  if(!old.chaveHash)throw Error('Cadastro antigo sem credencial. Use a senha da igreja para revalidar o aparelho.');
-  if(old.chaveHash!==hash)throw Error('Credencial incompatível: outro navegador não pode assumir este cadastro.');
+  // Registros antigos sem credencial podem ser vinculados uma única vez,
+  // somente quando o próprio navegador já foi identificado como legado.
+  if(!old.chaveHash){
+   if(!(legacyCandidate&&legacyWindow))throw Error('Cadastro antigo sem credencial. Use a senha da igreja para revalidar o aparelho.');
+   loRegSheet_().getRange(old.row,10).setValue(hash);
+   old.chaveHash=hash;
+  }else if(old.chaveHash!==hash){
+   throw Error('Credencial incompatível: outro navegador não pode assumir este cadastro.');
+  }
   if(old.status==='pending'){
    loRegSheet_().getRange(old.row,2,1,2).setValues([[nome,role]]);
    loRegSheet_().getRange(old.row,8).setValue(new Date());
-   // Apenas durante a transição explicitamente aberta no servidor.
    if(legacyCandidate&&legacyWindow)return loRegApprove_(id,role);
+   // Um registro pendente existente também gera uma nova solicitação/aviso.
+   loRegNotifyAdmin_('novo',nome,role);
   }
   return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
  }
  loRegSheet_().appendRow([id,nome,role,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date(),'',hash]);
- // Migração única de perfis anteriores, sem exigir nova liberação.
  if(legacyCandidate&&legacyWindow)return loRegApprove_(id,role);
  loRegNotifyAdmin_('novo',nome,role);
- // Novos usuários continuam aguardando liberação.
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
 }
 // Conta administrativa única com até dois aparelhos autorizados.
