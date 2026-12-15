@@ -1,5 +1,19 @@
 # Lista de Louvores — bancada Testing
 
+## Retomada — fechamento da publicação Live (15/12/2026)
+
+**Passagem de bastão, sem executar nova implantação nesta atualização documental.** O aplicativo passou da fase de promoção: o PR #1 foi mesclado em `main` e o responsável informou ter publicado o backend Live. Em seguida a Sofia D. Mobile fez ajustes de interface na `main`; último frontend verificado nesta rodada: `bda55bd`. O GitHub confirma os commits, mas não confirma qual versão do Apps Script está atualmente implantada.
+
+- **Perfil x administração:** a função real de Diego é **Instrumentista**. A administração é acesso adicional discreto, não um quinto perfil, e usuários comuns não devem ver menções a administrador, responsável pela aprovação ou hierarquia. Aviso de espera: **“Aguarde autorização.”**
+- **Permissões acordadas:** Instrumentista e Projeção com todas; Obreiro pode ver/montar lista, ver Histórico e Catálogo, compartilhar imagem, mas não editar Histórico/Catálogo, gerenciar após a Palavra, encerrar/cancelar, visualizar após a Palavra nem receber avisos; Membro somente Histórico e Catálogo. Padrões e exceções pessoais continuam vinculados ao backend.
+- **Interface Live refinada:** cabeçalho e botão Voltar alinhados, seta do seletor “Perfil desejado” ajustada, seta dos cartões de pessoas reduzida. Painel branco de “Aguardando repertório” e “Culto encerrado” ampliado para cerca de 72% da altura da tela, sem aumentar símbolo ou fontes. São mudanças de HTML/CSS na `main`, sem alteração de planilhas.
+- **Cadastro existente / primeira entrada:** decisão final do responsável: quem já tinha **perfil salvo no navegador anterior** informa somente seu nome, preserva o perfil e é liberado sem aprovação; aparelho sem perfil anterior informa nome e escolhe perfil, ficando em **“Aguarde autorização.”** O frontend `main` já foi adaptado (commits `08af632` e `bda55bd`); o backend correspondente foi preparado em `testing/release/Code-LIVE-PREPARADO.gs` (commit `95351d7`), **mas ainda precisa ser copiado e reimplantado no Apps Script Live pelo responsável**. Não apresentar o fluxo completo como operacional até essa etapa.
+- **Teste do responsável:** bloqueio de nome duplicado “Diego” observado no computador; login administrativo em dois dispositivos relatado como funcional. Próxima validação em celulares da mãe e do irmão, depois num culto real: cadastro/migração, autorizações, histórico, repertório e ações após a Palavra. Testes futuros ainda não ocorreram.
+- **CI:** o commit do backend de migração quebrou uma asserção antiga do workflow em `release/release-preflight.test.mjs`; o teste foi atualizado no commit `09062f7`. O workflow **Testing — regras do catálogo** desse commit concluiu **success**. Isso não é prova de implantação no Live.
+- **Não mexer sem necessidade:** observar o uso normal antes de novas alterações; não ativar limpeza anual, não reprocessar Histórico nem substituir dados oficiais. Backup Live de 15/12/2026 e referência de rollback da implantação antiga (v13, conforme relato) permanecem.
+
+
+
 ## Retomada da D. Mobile — noite de 14 para 15/12/2026
 
 **Testing já está publicado e em uso.** O histórico abaixo registra fases anteriores; não recomeçar a instalação nem repetir testes aprovados. A versão de produção continua fora desta rodada.
