@@ -2730,8 +2730,8 @@ function renderHistory(){
   const info=document.createElement('button');info.className='history-open';info.type='button';info.setAttribute('aria-label','Ver repertório de '+fmt(rec.data));
   const name=document.createElement('strong');name.style.fontSize='14px';name.textContent=`${rec.id===LO_HISTORY_AUTHOR_TEST_ID?'🧪 Exemplo · ':rec.especial?'⭐ ':''}${cap(day(rec.data))} · ${fmt(rec.data)}${rec.ebd||isSunday(rec.data)&&chronologicalDay(state.history,rec.data).length>1&&chronologicalDay(state.history,rec.data)[0].id===rec.id?' · EBD':''}`;
   if(secondOfDay(rec,state.history)){const warning=document.createElement('span');warning.textContent=' ⚠';warning.title='Mais de um culto registrado nesta data';warning.setAttribute('aria-label','Segundo registro nesta data');warning.style.cssText='color:#d93333;font-size:11px;font-weight:400';name.append(warning)}
-  const sub=document.createElement('div');sub.className='muted';const author=String(rec.montadoPor||rec.criadoPorNome||'').trim();sub.textContent=author?'Por: '+author:'';
-  info.append(name);if(author)info.append(sub);info.onclick=()=>openHistoryRecord(rec);
+  const sub=document.createElement('div');sub.className='muted';const author=String(rec.montadoPor||rec.criadoPorNome||'').trim();sub.textContent=author?'Por: '+author:'Repertório do culto';
+  info.append(name,sub);info.onclick=()=>openHistoryRecord(rec);
   const edit=document.createElement('button');edit.type='button';edit.className='outline';edit.textContent='Editar';edit.disabled=!navigator.onLine;edit.onclick=()=>editHistoryRecord(rec);
   row.append(info);if(hasPerm('editHistory')&&rec.id!==LO_HISTORY_AUTHOR_TEST_ID)row.append(edit);div.append(row);list.append(div);
  });
