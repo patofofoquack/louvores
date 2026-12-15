@@ -335,6 +335,14 @@ html:not(.app-ready) .app{visibility:hidden}
 <section id="previewpage" class="hidden"><div id="previewCard" class="preview"></div><div class="actions" style="margin-top:12px"><button id="share" class="primary full">Compartilhar imagem</button><button id="editFromPreview" class="outline full hidden">Editar repertório</button><button id="back" class="outline full">Voltar à montagem</button></div><p class="hint">Use o compartilhamento disponível neste aparelho.</p><div class="status" id="sharestatus"></div></section>
 <section id="history" class="hidden">
 <div id="historyBrowse">
+<section class="card" id="historyAuthorTest" aria-label="Prévia do nome no histórico">
+ <div class="sectiontitle">Prévia do nome no histórico</div>
+ <p class="hint" style="margin:0 0 11px">Veja como o nome de quem montou o repertório aparece no histórico. Esta prévia não salva nem altera cultos.</p>
+ <label class="formlabel" for="historyTestAuthor">Nome de quem montou</label>
+ <input class="simpleinput" id="historyTestAuthor" maxlength="70" placeholder="Ex.: Alice">
+ <div class="row" style="align-items:stretch"><button type="button" class="primary" id="historyTestCreate" style="flex:1;font-size:12px">Criar repertório de exemplo</button><button type="button" class="outline" id="historyTestClear" style="font-size:12px">Limpar</button></div>
+ <p class="status" id="historyTestStatus" role="status"></p>
+</section>
 <div class="card"><div class="sectiontitle">Pesquisar no histórico</div><input class="simpleinput" id="historySearch" placeholder="Dia, data, louvor ou nome especial..." aria-label="Pesquisar no histórico"><div class="filter" id="periodFilters" style="margin-top:9px"><button data-period="all" class="on">Todos</button><button data-period="30">30 dias</button><button data-period="90">3 meses</button><button data-period="365">1 ano</button></div><div id="historyCount" class="hint"></div><div id="songOccurrences" class="hidden"></div></div>
 <div class="card"><div class="sectiontitle">Histórico compartilhado</div><div id="historylist"></div></div><div class="hint"><span id="historynote">Histórico sincronizado quando houver internet.</span></div>
 </div>
@@ -2517,9 +2525,12 @@ function renderHistoryDetail(){
  $('historyBrowse').classList.toggle('hidden',visible);
  $('historyDetail').classList.toggle('hidden',!visible);
  if(visible){
+  const example=state.historySelection?.id===LO_HISTORY_AUTHOR_TEST_ID;
   renderRepertoireCard($('historyDetailCard'),historyToPreview(state.historySelection,true),'Repertório não encontrado.');
-  $('historyEdit').disabled=!navigator.onLine;
-  $('historyDelete').disabled=!navigator.onLine;
+  $('historyEdit').classList.toggle('hidden',example||!hasPerm('editHistory'));
+  $('historyDelete').classList.toggle('hidden',example||!hasPerm('editHistory'));
+  $('historyEdit').disabled=example||!navigator.onLine;
+  $('historyDelete').disabled=example||!navigator.onLine;
  }
 }
 function backToHistory(){
@@ -2672,14 +2683,39 @@ function historicSearchData(rec){
  for(const m of rec.musicas)parts.push(m.numero||'',m.nome||'');
  return norm(parts.join(' '));
 }
+const LO_HISTORY_AUTHOR_TEST_ID='local-history-author-preview-only';
+let loHistoryAuthorExample=null;
+function loCreateHistoryAuthorExample(){
+ const name=$('historyTestAuthor').value.trim().replace(/\s+/g,' ').slice(0,70);
+ if(name.length<2){$('historyTestStatus').textContent='Digite um nome com pelo menos dois caracteres.';return;}
+ const today=localISO(new Date());
+ loHistoryAuthorExample={
+  id:LO_HISTORY_AUTHOR_TEST_ID,data:today,ebd:false,especial:false,titulo:'',encerrado:false,
+  catalogoEdicao:loEdition,montadoPor:name,
+  musicas:[
+   {numero:'001',nome:'O Sangue de Jesus Tem Poder',tom:'',personalizado:false},
+   {numero:'003',nome:'Clamo a Ti',tom:'',personalizado:false}
+  ]
+ };
+ $('historyTestStatus').textContent='Exemplo criado somente nesta página. Toque nele abaixo para conferir o nome no rodapé.';
+ $('historySearch').value='';
+ state.period='all';document.querySelectorAll('#periodFilters button').forEach(b=>b.classList.toggle('on',b.dataset.period==='all'));
+ renderHistory();
+}
+function loClearHistoryAuthorExample(){
+ loHistoryAuthorExample=null;
+ $('historyTestStatus').textContent='Prévia removida. Nenhum registro real foi alterado.';
+ if(state.historySelection?.id===LO_HISTORY_AUTHOR_TEST_ID){state.historySelection=null;renderHistoryDetail();}
+ renderHistory();
+}
 function renderHistory(){
  if(isSimulating())$('historyShare').classList.toggle('hidden',!hasPerm('share'));
  const list=$('historylist');list.replaceChildren();
  const query=norm($('historySearch').value.trim());
  const today=fromISO(localISO(new Date()));
  const cutoff=new Date(today);if(state.period!=='all')cutoff.setDate(cutoff.getDate()-Number(state.period));
- const filtered=state.history.filter(r=>(state.period==='all'||fromISO(r.data)>=cutoff)&&(!query||historicSearchData(r).includes(query))).sort((a,b)=>b.data.localeCompare(a.data)||(Number(a.ebd)-Number(b.ebd))||(Date.parse(b.criadoEm||b.criado_em||b.createdAt||b.created_at||0)-Date.parse(a.criadoEm||a.criado_em||a.createdAt||a.created_at||0)));
- $('historyCount').textContent=`${filtered.length} de ${state.history.length} culto(s)`;
+ const filtered=[...(loHistoryAuthorExample?[loHistoryAuthorExample]:[]),...state.history].filter(r=>(state.period==='all'||fromISO(r.data)>=cutoff)&&(!query||historicSearchData(r).includes(query))).sort((a,b)=>b.data.localeCompare(a.data)||(Number(a.ebd)-Number(b.ebd))||(Date.parse(b.criadoEm||b.criado_em||b.createdAt||b.created_at||0)-Date.parse(a.criadoEm||a.criado_em||a.createdAt||a.created_at||0)));
+ $('historyCount').textContent=`${filtered.length} de ${state.history.length} culto(s) reais${loHistoryAuthorExample?' + 1 exemplo local':''}`; 
  const matches=[];
  if(query){for(const rec of filtered){for(const m of rec.musicas){if(norm(m.nome+' '+m.numero).includes(query))matches.push({rec,m});}}}
  const occ=$('songOccurrences');occ.replaceChildren();occ.classList.toggle('hidden',!matches.length);
@@ -2692,12 +2728,12 @@ function renderHistory(){
  filtered.forEach(rec=>{
   const div=document.createElement('div');div.className='historyitem';const row=document.createElement('div');row.className='row';
   const info=document.createElement('button');info.className='history-open';info.type='button';info.setAttribute('aria-label','Ver repertório de '+fmt(rec.data));
-  const name=document.createElement('strong');name.style.fontSize='14px';name.textContent=`${rec.especial?'⭐ ':''}${cap(day(rec.data))} · ${fmt(rec.data)}${rec.ebd||isSunday(rec.data)&&chronologicalDay(state.history,rec.data).length>1&&chronologicalDay(state.history,rec.data)[0].id===rec.id?' · EBD':''}`;
+  const name=document.createElement('strong');name.style.fontSize='14px';name.textContent=`${rec.id===LO_HISTORY_AUTHOR_TEST_ID?'🧪 Exemplo · ':rec.especial?'⭐ ':''}${cap(day(rec.data))} · ${fmt(rec.data)}${rec.ebd||isSunday(rec.data)&&chronologicalDay(state.history,rec.data).length>1&&chronologicalDay(state.history,rec.data)[0].id===rec.id?' · EBD':''}`;
   if(secondOfDay(rec,state.history)){const warning=document.createElement('span');warning.textContent=' ⚠';warning.title='Mais de um culto registrado nesta data';warning.setAttribute('aria-label','Segundo registro nesta data');warning.style.cssText='color:#d93333;font-size:11px;font-weight:400';name.append(warning)}
-  const sub=document.createElement('div');sub.className='muted';sub.textContent=`${rec.titulo?rec.titulo+' · ':''}${rec.musicas.length} louvor(es) · Toque para consultar`;
+  const sub=document.createElement('div');sub.className='muted';const author=String(rec.montadoPor||rec.criadoPorNome||'').trim();sub.textContent=`${rec.titulo?rec.titulo+' · ':''}${rec.musicas.length} louvor(es)${author?' · Por: '+author:''} · Toque para consultar`;
   info.append(name,sub);info.onclick=()=>openHistoryRecord(rec);
   const edit=document.createElement('button');edit.type='button';edit.className='outline';edit.textContent='Editar';edit.disabled=!navigator.onLine;edit.onclick=()=>editHistoryRecord(rec);
-  row.append(info);if(hasPerm('editHistory'))row.append(edit);div.append(row);list.append(div);
+  row.append(info);if(hasPerm('editHistory')&&rec.id!==LO_HISTORY_AUTHOR_TEST_ID)row.append(edit);div.append(row);list.append(div);
  });
 }
 function canvasImage(){
@@ -2858,6 +2894,9 @@ $('date').onclick=e=>{if(typeof e.currentTarget.showPicker==='function'){try{e.c
 $('ebd').onchange=e=>{if(isSunday(state.date))state.ebd=e.target.checked;renderServiceOptions();persist()};$('especial').onclick=()=>{if(!state.editing)return;state.especial=!state.especial;renderServiceOptions()};
 $('specialTitle').oninput=e=>{state.titulo=e.target.value};
 $('historySearch').oninput=renderHistory;
+$('historyTestAuthor').value=storedName()||userName||'Alice';
+$('historyTestCreate').onclick=loCreateHistoryAuthorExample;
+$('historyTestClear').onclick=loClearHistoryAuthorExample;
 document.querySelectorAll('#periodFilters button').forEach(b=>b.onclick=()=>{state.period=b.dataset.period;document.querySelectorAll('#periodFilters button').forEach(x=>x.classList.toggle('on',x===b));renderHistory()});
 $('forgetPin').onclick=()=>{try{localStorage.removeItem('louvores_edit_pin_v1')}catch{};alert('Senha de edição esquecida neste aparelho.')};$('manageSearch').oninput=renderManage;
 document.querySelectorAll('#manageCategoryFilters button').forEach(button=>button.onclick=()=>{
