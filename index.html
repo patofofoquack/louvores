@@ -305,6 +305,12 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 .lo-admin-swipe-stage .lo-tab-swipe-panel .admin-fold>summary{display:none}
 .lo-admin-swipe-stage .lo-tab-swipe-panel .admin-fold-body{padding:0}
 .lo-admin-swipe-stage .lo-tab-swipe-panel .lo-matrix-scroll{overflow:visible}
+/* Todas as tres abas iniciam na mesma coordenada vertical.
+   A margem superior da primeira secao administrativa era 4px, diferente
+   do formulario Minha area, causando o saltinho account -> profiles. */
+#myArea > #realAdminArea .lo-admin-section:first-child,
+#myArea > #labAdminArea .lo-admin-section:first-child,
+.lo-admin-swipe-stage .lo-admin-section:first-child{margin-top:0!important}
 
 /* Carrossel real: as duas abas acompanham o dedo, sempre a partir do topo. */
 .lo-tab-swipe-stage{
