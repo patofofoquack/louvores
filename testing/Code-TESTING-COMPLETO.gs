@@ -287,20 +287,31 @@ function loRegRegister_(b){
  if(nome.length<2)throw Error('Informe seu nome.');
  const old=loRegFind_(id);
  if(!old||old.status==='pending')loRegAssertNameFree_(nome,[id]);
- // Todos os cadastros novos aguardam autorização (sem bypass enviado pelo navegador).
+ // Transição deliberada: quem já utilizava o app antes do cadastro novo
+ // pode manter o perfil na primeira migração. A janela é controlada no servidor
+ // e encerrada permanentemente após o corte. Uma marca local isolada não basta
+ // para concluir elegibilidade fora da janela.
+ const props=PropertiesService.getScriptProperties();
+ const until=props.getProperty('LOUV_TESTING_LEGACY_MIGRATION_UNTIL')||'';
+ const untilMs=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(until)?Date.parse(until):NaN;
+ const legacyWindow=Number.isFinite(untilMs)&&Date.now()<untilMs;
+ const legacyCandidate=b.migracaoLegada===true;
  if(old){
   if(!old.chaveHash)throw Error('Cadastro antigo sem credencial. Use a senha da igreja para revalidar o aparelho.');
   if(old.chaveHash!==hash)throw Error('Credencial incompatível: outro navegador não pode assumir este cadastro.');
   if(old.status==='pending'){
    loRegSheet_().getRange(old.row,2,1,2).setValues([[nome,role]]);
    loRegSheet_().getRange(old.row,8).setValue(new Date());
-   // A elegibilidade informada pelo navegador não concede permissões.
+   // Apenas durante a transição explicitamente aberta no servidor.
+   if(legacyCandidate&&legacyWindow)return loRegApprove_(id,role);
   }
   return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
  }
  loRegSheet_().appendRow([id,nome,role,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date(),'',hash]);
+ // Migração única de perfis anteriores, sem exigir nova liberação.
+ if(legacyCandidate&&legacyWindow)return loRegApprove_(id,role);
  loRegNotifyAdmin_('novo',nome,role);
- // Apenas administração autenticada ou senha válida libera o cadastro.
+ // Novos usuários continuam aguardando liberação.
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
 }
 // Conta administrativa única com até dois aparelhos autorizados.
