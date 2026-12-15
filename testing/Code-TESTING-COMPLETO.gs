@@ -167,13 +167,13 @@ function doGet(e) {
 /* Registros Testing: acesso inicial Membro; autorização pessoal ou por senha. */
 const LO_REG_ROLES={
  instrument:['viewList','buildList','viewHistory','viewCatalog','editHistory','editCatalog','afterWord','closeService','showAfterWord','notifications','share'],
- projection:['viewList','viewHistory','viewCatalog','showAfterWord','notifications','share'],
- worker:['viewList','viewHistory','viewCatalog','share'],
+ projection:['viewList','buildList','viewHistory','viewCatalog','editHistory','editCatalog','afterWord','closeService','showAfterWord','notifications','share'],
+ worker:['viewList','buildList','viewHistory','viewCatalog','share'],
  member:['viewHistory','viewCatalog']
 };
 const LO_REG_PERMS=LO_REG_ROLES.instrument;
 // Padrões dos quatro perfis centralizados no Apps Script Testing.
-const LO_ROLE_DEFAULTS_PROP='LOUV_TESTING_ROLE_DEFAULTS_V1';
+const LO_ROLE_DEFAULTS_PROP='LOUV_TESTING_ROLE_DEFAULTS_V2';
 function loRegDefaults_(){
  let stored={};try{stored=JSON.parse(PropertiesService.getScriptProperties().getProperty(LO_ROLE_DEFAULTS_PROP)||'{}')}catch{}
  const out={};for(const role in LO_REG_ROLES){
