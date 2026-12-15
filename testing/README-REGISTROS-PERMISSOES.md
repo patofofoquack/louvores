@@ -2,6 +2,15 @@
 
 **Status:** código salvo no GitHub Testing e HTMLs de Testing atualizados no Drive. **O Apps Script não foi implantado/atualizado nesta etapa.** Logo, o fluxo real de cadastro e permissões ainda não estará funcional até instalar o backend novo. **Live não foi alterado.**
 
+## Regra definitiva de senha e herança (14/12/2026)
+
+- **Somente uma senha**, `LOUVORES_PIN`, para confirmar que o novo usuário pertence à igreja e liberar **uma única vez** o cadastro inicial pendente. Nenhuma senha para editar catálogo, histórico ou listas, nem para criar cultos futuros. As permissões já concedidas controlam tudo isso.
+- O administrador é definido pelo ID de aparelho em `LOUVORES_ADMIN_DEVICE_ID`. **Não configurar `LOUVORES_ADMIN_PIN`**; o backend Testing atualizado removeu as rotas legadas de senha administrativa.
+- Padrões de papel ficam no servidor em `LOUV_TESTING_ROLE_DEFAULTS_V1`, atualizados pelo administrador na rota `admin_device_defaults`. O status de cada permissão pessoal é calculado dinamicamente: valor padrão do perfil, substituído apenas se aquela permissão estiver presente na coluna `permissoes_excecoes` do cadastro.
+- Tocar num switch torna a permissão independente, mesmo se ela voltar ao valor do padrão. **Restaurar todas as permissões do perfil** remove as exceções. Perfis antigos sem a nova coluna migram preservando diferenças em relação ao padrão anterior; não é possível recuperar o histórico de switches que foram tocados mas voltaram ao valor original.
+- **Back-end pendente de implantação** no Apps Script Testing. O HTML atualizado no Drive já usa essas rotas, mas operações reais de padrão/herança não devem ser anunciadas como verificadas até a nova implantação e dois celulares testados.
+- A limpeza anual mantém a exigência de prévia + backup + agendamento manual. O Revisor de Letras continua independente, sem cifras.
+
 ## Modelo acordado
 
 - A tela inicial mantém os quatro perfis: Instrumentista, Projeção, Obreiro, Membro.
