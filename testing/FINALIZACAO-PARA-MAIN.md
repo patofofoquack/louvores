@@ -20,6 +20,14 @@ O histórico de 14–15/12 e o plano atualizado confirmam **testes reais já apr
 
 **Regra de publicação:** nada na `main` ou no Live sem autorização explícita. Atualizações no GitHub Testing não significam implantação no Apps Script/Drive.
 
+## Recuperação de emergência do Live — 15/12/2026
+
+**Backups existentes:** a planilha Live foi copiada e conferida em [backup independente](https://docs.google.com/spreadsheets/d/1KHmhttDrfrIV-hiylPqEf_h3D7VRpTQ7ukIm32e4tm8/edit). O código PWA Live anterior continua no commit `5853f506539be4bfe49fcd973faab4b4d7c4f932` da main. Os backups anteriores do **Testing** continuam preservados.
+
+**Mecanismo:** [guia de rollback Live](../rollback/README.md) e [script de rollback](../scripts/rollback-live.mjs), com comando Windows [rollback-live.ps1](../scripts/rollback-live.ps1). A proposta implementada preserva as URLs públicas e **não reverte a planilha**, pois isso apagaria novos cultos. Reaponta a implantação existente do Apps Script para sua versão antiga e restaura em um único commit os arquivos PWA antigos.
+
+**Limitação operacional importante:** ainda é necessário armar o mecanismo com credenciais OAuth Google/GitHub, obter automaticamente o número da versão Apps Script realmente implantada por `prepare` e confirmar `check` **antes da migração**. Os arquivos locais de restauração ainda não foram criados e não foi feito ensaio com autenticação real. **Logo, ainda não está pronto como botão/comando de emergência operacional.** Não fazer publicação no Live até concluir a preparação.
+
 ## Pré-fechamento verificado — 15/12/2026
 
 O estado atual foi conferido diretamente no GitHub e na planilha Testing. Consulte [relatório de pré-main](RELATORIO-PRE-MAIN-2026-12-15.md) antes de seguir quaisquer listas históricas abaixo.
