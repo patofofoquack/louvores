@@ -2368,6 +2368,8 @@ function page(p){
   if(!g?.stage)return;
   g.old.classList.remove('lo-tab-swipe-panel');
   g.next.classList.remove('lo-tab-swipe-panel');
+  g.old.classList.toggle('hidden',g.oldWasHidden);
+  g.next.classList.toggle('hidden',g.nextWasHidden);
   g.old.style.removeProperty('display');
   g.next.style.removeProperty('display');
   g.oldMarker.replaceWith(g.old);
@@ -2395,17 +2397,21 @@ function page(p){
   track.className='lo-tab-swipe-track';
   stage.style.top=top+'px';
   g.width=Math.max(1,document.documentElement.clientWidth);
+  g.oldWasHidden=g.old.classList.contains('hidden');
+  g.nextWasHidden=g.next.classList.contains('hidden');
   g.oldMarker=document.createComment('swipe-old');
   g.nextMarker=document.createComment('swipe-next');
   g.old.replaceWith(g.oldMarker);
   g.next.replaceWith(g.nextMarker);
   g.old.classList.add('lo-tab-swipe-panel');
   g.next.classList.add('lo-tab-swipe-panel');
+  g.old.classList.remove('hidden');
+  g.next.classList.remove('hidden');
   g.old.style.display='block';
   g.next.style.display='block';
   if(g.dir<0)track.append(g.old,g.next);
   else track.append(g.next,g.old);
-  stage.append(track);document.body.append(stage);
+  stage.append(track);document.querySelector('.app').append(stage);
   g.stage=stage;g.track=track;
   paint(g,0);
   return true;
@@ -2413,7 +2419,10 @@ function page(p){
  function settle(g,complete){
   if(!g?.stage)return;
   sliding=true;
+  let finished=false;
   const finish=()=>{
+   if(finished)return;
+   finished=true;
    restore(g);
    if(complete)page(g.nextId);
    sliding=false;
