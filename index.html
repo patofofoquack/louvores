@@ -714,7 +714,7 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
   track.className='lo-tab-swipe-track';
   stage.style.top=Math.max(0,nav().getBoundingClientRect().bottom)+'px';
   track.style.width=ids.length*100+'%';
-  const width=Math.max(1,nav().getBoundingClientRect().width);
+  const width=Math.max(1,stage.getBoundingClientRect().width||document.documentElement.clientWidth);
   ids.forEach(id=>{
    const child=snapshot(id);
    child.style.flex='0 0 '+100/ids.length+'%';
