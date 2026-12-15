@@ -20,6 +20,14 @@ O histórico de 14–15/12 e o plano atualizado confirmam **testes reais já apr
 
 **Regra de publicação:** nada na `main` ou no Live sem autorização explícita. Atualizações no GitHub Testing não significam implantação no Apps Script/Drive.
 
+## Passagem ao Live — pacote preparado em 15/12/2026
+
+Artefatos de produção criados em `release/`: [backend Live](../release/Code-LIVE-PREPARADO.gs), [HTML Live](../release/index-LIVE-PREPARADO.html), [service worker Live](../release/sw-LIVE-PREPARADO.js) e [roteiro de promoção](../release/README-LIVE.md). O frontend usa exclusivamente o endpoint Live, o catálogo 2027 local na raiz do site e o cache atualizado. O backend usa guarda estrita do script/planilha Live, migração legada com lista confiável e rotina de limpeza bloqueada.
+
+**Não publicado:** o `Code.gs` instalado no Apps Script Live não foi lido nem comparado; é necessária uma cópia da versão realmente em produção antes de trocar o backend. Por consequência, nenhum arquivo da `main` foi alterado, nem a implantação Apps Script Live. Os testes CI são de sintaxe/regras estáticas, não demonstram integração real. Componentes de simulação seguem no código de HTML invisíveis por segurança da inicialização, pendentes de remoção real sem regressões.
+
+**Ordem restante:** comparar Code.gs Live -> instalar backend e conferir API -> publicar HTML/SW/catálogo juntos em main -> teste breve -> rollback se necessário. Backup da planilha Live já foi conferido.
+
 ## Recuperação de emergência do Live — 15/12/2026
 
 **Backups existentes:** a planilha Live foi copiada e conferida em [backup independente](https://docs.google.com/spreadsheets/d/1KHmhttDrfrIV-hiylPqEf_h3D7VRpTQ7ukIm32e4tm8/edit). O código PWA Live anterior continua no commit `5853f506539be4bfe49fcd973faab4b4d7c4f932` da main. Os backups anteriores do **Testing** continuam preservados.
