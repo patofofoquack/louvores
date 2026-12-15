@@ -960,16 +960,16 @@ function loUpdateAdminPendingUI(){
  $('myAreaOpen').setAttribute('aria-label',count?'Minha área: '+count+' solicitações pendentes':'Abrir Minha área');
  $('loAdminNoticeSettings').classList.toggle('hidden',!loIsAdmin||isSimulating());
  $('loAdminPendingSummary').textContent=count?count+' solicitação(ões) aguardando aprovação.':'Nenhuma solicitação aguardando aprovação.';
- const supported='Notification' in window&&window.isSecureContext,enabled=loAdminNoticesEnabled();
+ const supported='Notification' in window&&window.isSecureContext&&!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),enabled=loAdminNoticesEnabled();
  $('loAdminEnableNotices').textContent=enabled?'Desativar avisos deste celular':'Ativar notificações neste celular';
  $('loAdminEnableNotices').classList.toggle('hidden',!supported);
- $('loAdminNoticesStatus').textContent=!supported?'O navegador atual não permite notificações do sistema. O aviso visual continua funcionando.':enabled?'Avisos ativados enquanto o aplicativo estiver em execução.':'Opcional: receba avisos do sistema com o aplicativo aberto.';
+ $('loAdminNoticesStatus').textContent=!supported?'O aviso visual funciona aqui. Para avisos com o app fechado, configure o e-mail do administrador no Apps Script Testing.':enabled?'Avisos deste navegador ativados enquanto o aplicativo estiver aberto.':'Avisos locais opcionais, enquanto o aplicativo estiver aberto. Para celular com o app fechado, use a notificação por e-mail.';
 }
 function loClearAdminPending(){loAdminPendingIds=[];loUpdateAdminPendingUI()}
 async function loEnableAdminNotices(){
  const button=$('loAdminEnableNotices');
  if(loAdminNoticesEnabled()){try{localStorage.setItem(LO_ADMIN_NOTICES_PREF,'0')}catch{}loUpdateAdminPendingUI();return}
- if(!('Notification' in window)||!window.isSecureContext){$('loAdminNoticesStatus').textContent='Notificações indisponíveis neste navegador.';return}
+ if(!('Notification' in window)||!window.isSecureContext||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)){$('loAdminNoticesStatus').textContent='Notificações diretas do navegador não estão disponíveis neste celular. Ative o alerta por e-mail no backend.';return}
  button.disabled=true;
  try{
   const state=await Notification.requestPermission();
