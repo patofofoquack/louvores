@@ -2,13 +2,13 @@
 
 **Status:** código salvo no GitHub Testing e HTMLs de Testing atualizados no Drive. **O Apps Script não foi implantado/atualizado nesta etapa.** Logo, o fluxo real de cadastro e permissões ainda não estará funcional até instalar o backend novo. **Live não foi alterado.**
 
-## Presença online e leitura de solicitações — 14/12/2026
+## Bolinhas de perfil e notificações — simplificado em 14/12/2026
 
-- **Indicador verde:** o avatar/botão de Minha área ganha bolinha verde quando o próprio aparelho está com o Testing aberto, em primeiro plano e online; na lista de **Permissões pessoais**, cada cadastro recebe a mesma bolinha verde somente quando o servidor recebeu um heartbeat recente daquele aparelho.
-- Presença calculada em `CacheService` (TTL de 150 s), atualizada aproximadamente a cada minuto quando o Testing está visível. Não corresponde a estar online no WhatsApp, nem é tempo real exato: a bolinha some até ~2 min e 30 s depois da última atividade. Não armazenar presença permanentemente na planilha.
-- **Indicador azul:** substitui o verde no botão Minha área do administrador quando há solicitação nova ou mudança de perfil **ainda não vista**. A aba **Permissões pessoais** também recebe bolinha azul à esquerda. **Abrir apenas Minha área não limpa a notificação**: ela desaparece somente ao tocar em **Permissões pessoais**, independentemente de ter aprovado ou não a solicitação. Novos pedidos voltam a acender a bolinha. A leitura é lembrada no `localStorage` deste aparelho.
-- Email padrão de notificações no backend Testing: **dpoliv07@gmail.com**, substituível por `LOUV_TESTING_ADMIN_NOTIFY_EMAIL` em Script Properties. O envio via `MailApp` depende de implantar o Apps Script Testing atualizado e autorizar o escopo de envio; não foi testado em produção nem enviada mensagem agora.
-- Novas rotas do backend: `presenca` (POST, somente IDs cadastrados), e `admin_device_list` retorna campo booleano `online` por pessoa; os dados só são visíveis ao aparelho administrador. Não ativar nada disso no Live antes da autorização expressa.
+- **Verde é apenas estética:** todo usuário cadastrado vê a bolinha verde ao lado do próprio ícone Minha área. Não significa presença real, não acompanha outros usuários e não exige consultar o servidor. Evitar rótulo “online” que sugira rastreamento.
+- **Azul somente para administrador:** quando chega solicitação nova de cadastro ou mudança de perfil ainda não lida, a bolinha do ícone muda de verde para azul. A aba **Permissões pessoais** também recebe bolinha azul à esquerda. Abrir Minha área não marca lida; tocar na aba Permissões pessoais marca. O controle de leitura é local ao aparelho.
+- O rastreamento de presença via heartbeat/CacheService e os indicadores em cartões de outras pessoas foram removidos do HTML e Apps Script Testing: eram complexidade desnecessária.
+- E-mail padrão dos alertas no backend Testing: `dpoliv07@gmail.com`, substituível opcionalmente por `LOUV_TESTING_ADMIN_NOTIFY_EMAIL`. Requer implantação/autorizações do Apps Script Testing; nenhuma mensagem é enviada pela simples edição dos arquivos.
+- Live permanece intocado até autorização expressa.
 
 ## Interface discreta e alertas de novos cadastros — 14/12/2026
 
