@@ -33,6 +33,9 @@ html:not(.app-ready) .app{visibility:hidden}
 #labPeopleDock .lab-users{display:grid;gap:7px;margin-top:10px}
 #labPeopleDock .lab-user{display:flex;align-items:center;gap:5px;padding:7px;border:1px solid #e0e6ed;border-radius:10px;background:#fff;min-width:0}
 #labPeopleDock .lab-user.lab-active{border-color:#729acb;background:#f0f6fe;box-shadow:inset 3px 0 #315b93}
+#labPeopleDock .lab-user.lab-principal{border-color:#c5d4e5}
+#labPeopleDock .lab-user.lab-principal .lab-user-select small{color:#315b93}
+#labPeopleDock .lab-user.lab-principal .lab-user-select{padding:8px 4px}
 #labPeopleDock .lab-user-select{flex:1;min-width:0;background:none;border:0;text-align:left;padding:4px 2px;color:#263448;cursor:pointer}
 #labPeopleDock .lab-user-select strong{display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #labPeopleDock .lab-user-select small{display:block;font-size:10px;color:#8492a3;margin-top:3px}
@@ -357,7 +360,7 @@ html:not(.app-ready) .app{visibility:hidden}
 <label class="formlabel">Tom</label><input id="songTone" class="simpleinput" maxlength="24" placeholder="Ex.: C, F#m, Bb, D7">
 <div class="actions" style="margin-top:14px"><button id="songSave" class="primary full">Salvar louvor</button><button id="songDelete" class="outline full hidden">Excluir louvor</button><button id="songCancel" class="outline full">Cancelar</button></div><p id="manageStatus" class="status"></p></div></section>
 <div class="foot">Louvores • histórico via Google Sheets • geração de imagem offline <button type="button" id="resetProfile" class="profile-reset hidden" title="Trocar perfil">Trocar perfil</button></div>
-</main><aside id="testingRoleLab"><h2>🧪 Permissões da conta</h2><p class="lab-hint">Selecione um cartão de perfil ao lado para testar permissões. Nenhuma gravação no servidor.</p><section class="lab-presets" aria-label="Presets de permissões"><div class="lab-presets-title">⚡ Presets rápidos</div><div class="lab-preset-grid"><button type="button" class="lab-preset" data-lab-preset="instrument" aria-pressed="false">♫ Instrumentista</button><button type="button" class="lab-preset" data-lab-preset="projection" aria-pressed="false">▣ Projeção</button><button type="button" class="lab-preset" data-lab-preset="worker" aria-pressed="false">◉ Obreiro</button><button type="button" class="lab-preset" data-lab-preset="member" aria-pressed="false">♡ Membro</button></div></section><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="viewList"> Ver Lista</label><label class="lab-role"><input type="checkbox" data-lab-perm="buildList"> Montar lista</label><label class="lab-role"><input type="checkbox" data-lab-perm="viewHistory"> Ver Histórico</label><label class="lab-role"><input type="checkbox" data-lab-perm="viewCatalog"> Ver Catálogo</label><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="editHistory"> Editar Histórico</label><label class="lab-role"><input type="checkbox" data-lab-perm="editCatalog"> Editar Catálogo</label><label class="lab-role"><input type="checkbox" data-lab-perm="afterWord"> Adicionar/trocar Após a Palavra</label><label class="lab-role"><input type="checkbox" data-lab-perm="closeService"> Encerrar/cancelar culto</label><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="showAfterWord"> Ver louvores Após a Palavra</label><label class="lab-role"><input type="checkbox" data-lab-perm="notifications"> Receber avisos</label><label class="lab-role"><input type="checkbox" data-lab-perm="share"> Compartilhar imagem</label><div class="lab-divider"></div><section class="lab-presets"><div class="lab-presets-title">♫ Lista de demonstração</div><p class="lab-hint">Crie uma lista na aba Montar e compare a visualização em outros presets, sem gravar no Google.</p><label class="lab-hint" for="labMockAuthor">Nome fictício de quem montou a lista</label><input id="labMockAuthor" maxlength="70" value="Pessoa de teste" placeholder="Nome para testar o rodapé"><p class="lab-hint" id="labMockStatus">Nenhuma lista fictícia criada.</p><button class="lab-preset" id="labClearMock" type="button">Limpar lista fictícia</button></section><div id="labStatus" role="status" aria-live="polite">Selecione uma combinação.</div><button class="outline full" id="labExit">Sair da simulação</button></aside><section id="labPeopleDock" aria-label="Perfis fictícios do Testing"><div class="lab-users-head"><div class="lab-presets-title" style="margin:0">👤 Perfis fictícios</div><button type="button" id="labNewUser" class="lab-icon" title="Criar perfil fictício" aria-label="Criar perfil fictício">＋</button></div><div id="labUsers" class="lab-users"></div><form id="labUserForm" class="lab-user-form hidden"><label for="labUserName">Nome do perfil fictício</label><input id="labUserName" maxlength="70" autocomplete="off" required placeholder="Ex.: João"><div class="lab-user-form-actions"><button type="submit" class="primary" id="labUserSave">Salvar</button><button type="button" class="outline" id="labUserCancel">Cancelar</button></div></form><p class="lab-user-note" id="labUserHint">Comece pelo Administrador ou use ＋ para criar outras contas. Clique em uma conta para simular suas permissões.</p></section>
+</main><aside id="testingRoleLab"><h2>🧪 Permissões da conta</h2><p class="lab-hint">Selecione um cartão de perfil ao lado para testar permissões. Nenhuma gravação no servidor.</p><section class="lab-presets" aria-label="Presets de permissões"><div class="lab-presets-title">⚡ Presets rápidos</div><div class="lab-preset-grid"><button type="button" class="lab-preset" data-lab-preset="instrument" aria-pressed="false">♫ Instrumentista</button><button type="button" class="lab-preset" data-lab-preset="projection" aria-pressed="false">▣ Projeção</button><button type="button" class="lab-preset" data-lab-preset="worker" aria-pressed="false">◉ Obreiro</button><button type="button" class="lab-preset" data-lab-preset="member" aria-pressed="false">♡ Membro</button></div></section><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="viewList"> Ver Lista</label><label class="lab-role"><input type="checkbox" data-lab-perm="buildList"> Montar lista</label><label class="lab-role"><input type="checkbox" data-lab-perm="viewHistory"> Ver Histórico</label><label class="lab-role"><input type="checkbox" data-lab-perm="viewCatalog"> Ver Catálogo</label><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="editHistory"> Editar Histórico</label><label class="lab-role"><input type="checkbox" data-lab-perm="editCatalog"> Editar Catálogo</label><label class="lab-role"><input type="checkbox" data-lab-perm="afterWord"> Adicionar/trocar Após a Palavra</label><label class="lab-role"><input type="checkbox" data-lab-perm="closeService"> Encerrar/cancelar culto</label><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="showAfterWord"> Ver louvores Após a Palavra</label><label class="lab-role"><input type="checkbox" data-lab-perm="notifications"> Receber avisos</label><label class="lab-role"><input type="checkbox" data-lab-perm="share"> Compartilhar imagem</label><div class="lab-divider"></div><section class="lab-presets"><div class="lab-presets-title">♫ Lista de demonstração</div><p class="lab-hint">Crie uma lista na aba Montar e compare a visualização em outros presets, sem gravar no Google.</p><label class="lab-hint" for="labMockAuthor">Nome fictício de quem montou a lista</label><input id="labMockAuthor" maxlength="70" value="Pessoa de teste" placeholder="Nome para testar o rodapé"><p class="lab-hint" id="labMockStatus">Nenhuma lista fictícia criada.</p><button class="lab-preset" id="labClearMock" type="button">Limpar lista fictícia</button></section><div id="labStatus" role="status" aria-live="polite">Selecione uma combinação.</div><button class="outline full" id="labExit">Sair da simulação</button></aside><section id="labPeopleDock" aria-label="Perfis fictícios do Testing"><div class="lab-users-head"><div class="lab-presets-title" style="margin:0">👤 Contas de teste</div><button type="button" id="labNewUser" class="lab-icon" title="Criar perfil fictício" aria-label="Criar perfil fictício">＋</button></div><div id="labUsers" class="lab-users"></div><form id="labUserForm" class="lab-user-form hidden"><label for="labUserName">Nome do perfil fictício</label><input id="labUserName" maxlength="70" autocomplete="off" required placeholder="Ex.: João"><div class="lab-user-form-actions"><button type="submit" class="primary" id="labUserSave">Salvar</button><button type="button" class="outline" id="labUserCancel">Cancelar</button></div></form><p class="lab-user-note" id="labUserHint">Seu perfil principal fica separado das contas fictícias. Selecione uma conta para testar permissões.</p></section>
 <script>
 (()=>{'use strict';
 // Amostra demonstrativa: conferir categoria e numeração antes de usar como catálogo oficial.
@@ -501,6 +504,7 @@ function loApplyRegistration(reg){
  loRenderRegistration();
  loUpdateAdminPendingUI();
  loRefreshHeaderRole();
+ if(typeof labRenderUsers==='function')labRenderUsers();
  if(!$('myArea').classList.contains('hidden')&&document.activeElement!==$('myAreaName')&&document.activeElement!==$('myAreaProfile'))loFillMyArea();
  if(changed&&userProfile&&!isSimulating()){
   const current=state.page;
@@ -1226,13 +1230,8 @@ async function loConfirmInitialProfile(){
  $('profileNameError').textContent='';
  userName=name;
  try{localStorage.setItem(PROFILE_NAME_KEY,name)}catch{}
- // O cadastro inicial também cria um cartão fictício na bancada do Testing.
- // Não selecionamos automaticamente: a simulação nunca substitui o cadastro real.
- if(labUsers.length<40){
-  const fakeId='signup-'+(crypto.randomUUID?crypto.randomUUID().replace(/-/g,''):Date.now().toString(36)+Math.random().toString(36).slice(2));
-  labUsers.push({id:fakeId,name,approvedRole:role,requestedRole:role,permissions:[...loPreset(role)]});
-  labPersistUsers();labRenderUsers();
- }
+ // O cadastro principal aparece no painel como opção de retorno, sem cópia fictícia.
+ labRenderUsers();
  if(role==='projection'||role==='worker')askNotificationOnFirstListOpen();
  startProfile(role);
  loSyncRegistration(true).catch(console.warn);
@@ -1261,6 +1260,21 @@ function labPermissionsFromBoxes(){return [...document.querySelectorAll('[data-l
 function labSetPermissionBoxes(permissions){const perms=new Set(permissions);document.querySelectorAll('[data-lab-perm]').forEach(box=>box.checked=perms.has(box.dataset.labPerm))}
 function labRenderUsers(){
  const root=$('labUsers');root.replaceChildren();
+ // Perfil verdadeiro é somente uma opção de retorno, nunca uma conta fictícia editável.
+ const mainName=storedName(),mainRole=loRegistration?.status==='active'?loRegistration.perfil:storedProfile();
+ if(mainName&&mainRole){
+  const card=document.createElement('div');card.className='lab-user lab-principal'+(!isSimulating()?' lab-active':'');
+  const choose=document.createElement('button');choose.type='button';choose.className='lab-user-select';
+  choose.title='Voltar ao perfil principal: '+mainName;
+  choose.setAttribute('aria-pressed',String(!isSimulating()));
+  const name=document.createElement('strong');name.textContent=mainName;
+  const caption=document.createElement('small');
+  caption.textContent='Perfil principal · '+(loRoleLabels[mainRole]||mainRole);
+  choose.append(name,caption);
+  choose.onclick=()=>{if(isSimulating())$('labExit').click();};
+  card.append(choose);root.append(card);
+ }
+
  if(!labUsers.length){const empty=document.createElement('div');empty.className='lab-hint';empty.textContent='Nenhum perfil fictício. Use ＋ para criar.';root.append(empty)}
  for(const u of labUsers){
   const card=document.createElement('div');card.className='lab-user'+(u.id===labSelectedUserId?' lab-active':'');
@@ -1652,7 +1666,7 @@ function activateProfile(p){
  if(!isSimulating())userName=storedName();
  if(!localStorage.getItem('louvores_testing_edicao_v1')){loEdition=p==='instrument'?'2018':'2027';if(!isSimulating())localStorage.setItem('louvores_testing_edicao_v1',loEdition);loEditionRender();}
  if(!isSimulating())try{localStorage.setItem(PROFILE_KEY,p)}catch{}
- userProfile=p;loRefreshHeaderRole();document.querySelector('.app').classList.remove('choosing-profile');
+ userProfile=p;loRefreshHeaderRole();labRenderUsers();document.querySelector('.app').classList.remove('choosing-profile');
  $('manage').classList.toggle('member-readonly',isReadOnlyProfile());
  document.querySelectorAll('#mainNav [data-page]').forEach(btn=>btn.classList.toggle('hidden',isMemberOnly()&&!['history','manage'].includes(btn.dataset.page)));
  $('manageHeading').textContent=isReadOnlyProfile()?'Catálogo de louvores':'Gerenciar louvores';
