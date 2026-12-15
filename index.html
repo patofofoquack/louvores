@@ -2325,7 +2325,7 @@ function page(p){
   if(!p)return;
  }
  state.page=p;
- $('editionGlobal').classList.toggle('hidden',p==='history'||!userProfile);
+ $('editionGlobal').classList.toggle('hidden',!userProfile||(p==='history'&&!$('historySongDetail').classList.contains('hidden')));
  $('projectionpage').classList.toggle('hidden',p!=='projection');
  $('editor').classList.toggle('hidden',p!=='editor');
  $('previewpage').classList.toggle('hidden',p!=='preview');
@@ -2906,11 +2906,13 @@ function openHistorySong(key){
  $('historyDetailCard').classList.add('hidden');
  $('historyDetail').querySelector('.actions').classList.add('hidden');
  $('historySongDetail').classList.remove('hidden');
+ $('editionGlobal').classList.add('hidden');
  window.scrollTo({top:0,behavior:'instant'});
 }
 function closeHistorySong(){
  historySelectedSong=null;
  $('historySongDetail').classList.add('hidden');
+ if(state.page==='history'&&userProfile)$('editionGlobal').classList.remove('hidden');
  $('historyDetailCard').classList.remove('hidden');
  $('historyDetail').querySelector('.actions').classList.remove('hidden');
 }
