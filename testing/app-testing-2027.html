@@ -782,6 +782,15 @@ async function loSaveMyArea(){
  }catch(e){$('myAreaStatus').textContent=e.message||'Não foi possível salvar.'}
  finally{btn.disabled=false}
 }
+const LO_PERMISSION_DEPS={editHistory:['viewHistory'],editCatalog:['viewCatalog'],showAfterWord:['viewList'],afterWord:['showAfterWord'],closeService:['viewList']};
+function loCascadePerms(values,key,enabled){
+ const set=new Set(values);
+ function on(k){set.add(k);for(const parent of LO_PERMISSION_DEPS[k]||[])on(parent)}
+ function off(k){set.delete(k);for(const child of Object.keys(LO_PERMISSION_DEPS))if(LO_PERMISSION_DEPS[child].includes(k))off(child)}
+ enabled?on(key):off(key);
+ return LAB_PERMISSION_KEYS.filter(k=>set.has(k));
+}
+function loNormalizePerms(values){const active=new Set(values);let changed=true;while(changed){changed=false;for(const key of [...active])if((LO_PERMISSION_DEPS[key]||[]).some(parent=>!active.has(parent))){active.delete(key);changed=true}}return LAB_PERMISSION_KEYS.filter(k=>active.has(k))}
 const LO_PERMISSION_LABELS={
  viewList:'Ver Lista',buildList:'Montar lista',viewHistory:'Ver Histórico',viewCatalog:'Ver Catálogo',
  editHistory:'Editar Histórico',editCatalog:'Editar Catálogo',afterWord:'Alterar Após a Palavra',
@@ -803,6 +812,11 @@ function loAdminOpenEditor(id){
  for(const [key,label]of Object.entries(LO_PERMISSION_LABELS)){
   const line=document.createElement('label');line.className='optionline';
   const input=document.createElement('input');input.type='checkbox';input.value=key;input.checked=perms.includes(key);
+  input.onchange=()=>{
+   const values=[...root.querySelectorAll('input:checked')].map(x=>x.value);
+   const next=new Set(loCascadePerms(values,key,input.checked));
+   root.querySelectorAll('input').forEach(x=>{x.checked=next.has(x.value)});
+  };
   line.append(input,document.createTextNode(' '+label));root.append(line);
  }
  const transfer=$('realAdminTransfer');transfer.replaceChildren();
@@ -831,7 +845,7 @@ async function loAdminSendAndConfirm(action,payload,condition){
 async function loAdminSave(){
  const r=loAdminRecord();if(!r||!loIsAdmin||isSimulating())return;
  const perfil=$('realAdminRole').value;
- const permissoes=[...$('realAdminPermissions').querySelectorAll('input:checked')].map(x=>x.value);
+ const permissoes=loNormalizePerms([...$('realAdminPermissions').querySelectorAll('input:checked')].map(x=>x.value));
  const btn=$('realAdminSave');btn.disabled=true;
  try{await loAdminSendAndConfirm('admin_device_approve',{targetId:r.id,perfil,permissoes},
   arr=>arr.some(x=>x.id===r.id&&x.status==='active'&&x.perfil===perfil&&permissoes.length===x.permissoes.length&&permissoes.every(p=>x.permissoes.includes(p))));}
@@ -966,7 +980,7 @@ const LO_UI_LABELS={
 };
 const LO_UI_KEYS=Object.keys(LO_UI_LABELS),LO_UI_ROLES=[['instrument','Instrumentista'],['projection','Projetor'],['worker','Obreiro'],['member','Membro']];
 const LO_PRESETS_STORAGE='louvores_testing_padroes_locais_v3';let loCustomPresets={},loRemotePresetsReady=false;
-function loPreset(role){return loCustomPresets[role]||LAB_PRESETS[role]||[]}
+function loPreset(role){return loNormalizePerms(loCustomPresets[role]||LAB_PRESETS[role]||[])}
 function loLoadCustomPresets(){try{const x=JSON.parse(localStorage.getItem(LO_PRESETS_STORAGE)||'{}');for(const [role]of LO_UI_ROLES)if(Array.isArray(x[role]))loCustomPresets[role]=x[role].filter(k=>LAB_PERMISSION_KEYS.includes(k))}catch{}}
 async function loFetchRolePresets(){
  if(!navigator.onLine||isSimulating())return;
@@ -984,7 +998,7 @@ function loFakeEffective(person){
  let custom=person.personalizadas;
  if(!Array.isArray(custom))custom=LAB_PERMISSION_KEYS.filter(k=>old.has(k)!==(LAB_PRESETS[person.approvedRole]||[]).includes(k));
  for(const k of custom)old.has(k)?initial.add(k):initial.delete(k);
- return LAB_PERMISSION_KEYS.filter(k=>initial.has(k));
+ return loNormalizePerms(LAB_PERMISSION_KEYS.filter(k=>initial.has(k)));
 }
 function loRefreshFakeInherited(){
  for(const person of labUsers)if(person.id!=='fake-admin')person.permissions=loFakeEffective(person);
@@ -1021,9 +1035,9 @@ function loRenderMatrix(){
    check.setAttribute('aria-label',LO_UI_LABELS[key][0]+' — '+roleTitle);
    check.onchange=()=>{
     const changed=new Set(loPreset(role));
-    check.checked?changed.add(key):changed.delete(key);
-    loCustomPresets[role]=LAB_PERMISSION_KEYS.filter(k=>changed.has(k));
-    // Não navega nem recarrega a tabela: mantém foco e posição da tela.
+    loCustomPresets[role]=loCascadePerms(changed,key,check.checked);
+    loRenderMatrix();
+    // As dependências são atualizadas imediatamente na tabela.
    };
    permissionCell.append(check);row.append(permissionCell);body.append(row);
   }
@@ -1119,7 +1133,12 @@ function loCreatePerson(person,sim){
  function draw(){rows.replaceChildren();for(const key of LO_UI_KEYS){
   const row=document.createElement('div');row.className='lo-person-permission';const name=document.createElement('span');name.textContent=LO_UI_LABELS[key][0];const small=document.createElement('small');small.textContent=LO_UI_LABELS[key][1];name.append(small);
   const label=document.createElement('label');label.className='lo-toggle';const input=document.createElement('input');input.type='checkbox';input.checked=perms.has(key);input.setAttribute('aria-label',LO_UI_LABELS[key][0]);
-  input.onchange=()=>{input.checked?perms.add(key):perms.delete(key);customized.add(key);};
+  input.onchange=()=>{
+   const before=new Set(perms),next=loCascadePerms(perms,key,input.checked);
+   perms.clear();next.forEach(k=>perms.add(k));
+   for(const k of LAB_PERMISSION_KEYS)if(before.has(k)!==perms.has(k))customized.add(k);
+   draw();
+  };
   const track=document.createElement('span');track.className='lo-track';label.append(input,track);row.append(name,label);rows.append(row);
  }}
  draw();select.onchange=()=>{perms.clear();customized.clear();loPreset(select.value).forEach(k=>perms.add(k));draw()};content.append(rows);
