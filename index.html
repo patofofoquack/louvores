@@ -2477,6 +2477,8 @@ let loGoToTab=target=>page(target);
    if(target!==state.page)loCloseTabDetails(target);
    page(target);return;
   }
+  // O destaque da aba responde imediatamente ao toque; so o painel desliza.
+  document.querySelectorAll('#mainNav [data-page]').forEach(b=>b.classList.toggle('on',b.dataset.page===target));
   const ids=tabs.slice(Math.min(from,to),Math.max(from,to)+1);
   const g={page:state.page,stage:null,items:[]};
   if(!begin(g,ids)){loCloseTabDetails(target);page(target);return;}
