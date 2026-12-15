@@ -175,12 +175,27 @@ const LO_REG_ROLES={
  member:['viewHistory','viewCatalog']
 };
 const LO_REG_PERMS=LO_REG_ROLES.instrument;
+// Dependências obrigatórias. Desligar a base desliga dependentes; ligar um dependente liga suas bases.
+const LO_REG_DEPENDENCIES={editHistory:['viewHistory'],editCatalog:['viewCatalog'],showAfterWord:['viewList'],afterWord:['showAfterWord'],closeService:['viewList']};
+function loRegCascade_(values,key,enabled){
+ const active=new Set(values);
+ function turnOn(k){active.add(k);for(const parent of LO_REG_DEPENDENCIES[k]||[])turnOn(parent)}
+ function turnOff(k){active.delete(k);for(const child of Object.keys(LO_REG_DEPENDENCIES))if((LO_REG_DEPENDENCIES[child]||[]).includes(k))turnOff(child)}
+ enabled?turnOn(key):turnOff(key);
+ return LO_REG_PERMS.filter(k=>active.has(k));
+}
+function loRegNormalize_(values){
+ const active=new Set(values);
+ // Em dados legados conflitantes, a base ausente prevalece: nunca elevar privilégios implicitamente.
+ let changed=true;while(changed){changed=false;for(const key of [...active])if((LO_REG_DEPENDENCIES[key]||[]).some(parent=>!active.has(parent))){active.delete(key);changed=true}}
+ return LO_REG_PERMS.filter(k=>active.has(k));
+}
 // Padrões dos quatro perfis centralizados no Apps Script Testing.
 const LO_ROLE_DEFAULTS_PROP='LOUV_TESTING_ROLE_DEFAULTS_V2';
 function loRegDefaults_(){
  let stored={};try{stored=JSON.parse(PropertiesService.getScriptProperties().getProperty(LO_ROLE_DEFAULTS_PROP)||'{}')}catch{}
  const out={};for(const role in LO_REG_ROLES){
-  out[role]=Array.isArray(stored[role])?LO_REG_PERMS.filter(p=>stored[role].includes(p)):LO_REG_ROLES[role].slice();
+  out[role]=loRegNormalize_(Array.isArray(stored[role])?LO_REG_PERMS.filter(p=>stored[role].includes(p)):LO_REG_ROLES[role].slice());
  }return out;
 }
 function loRegDefaultsPublic_(){return {sucesso:true,padroes:loRegDefaults_()};}
@@ -190,7 +205,7 @@ function loRegUpdateDefaults_(b){
  if(!next||typeof next!=='object'||Array.isArray(next))throw Error('Padrões inválidos.');
  for(const role of Object.keys(LO_REG_ROLES)){
   if(!Array.isArray(next[role])||next[role].some(k=>!LO_REG_PERMS.includes(k)))throw Error('Permissões inválidas para '+role);
-  old[role]=LO_REG_PERMS.filter(p=>next[role].includes(p));
+  old[role]=loRegNormalize_(LO_REG_PERMS.filter(p=>next[role].includes(p)));
  }
  PropertiesService.getScriptProperties().setProperty(LO_ROLE_DEFAULTS_PROP,JSON.stringify(old));
  return loRegDefaultsPublic_();
@@ -212,7 +227,7 @@ function loRegExceptions_(r){
 function loRegEffective_(role,exceptions){
  const selected=new Set(loRegDefaults_()[role]||loRegDefaults_().member);
  for(const k of LO_REG_PERMS)if(typeof exceptions?.[k]==='boolean')exceptions[k]?selected.add(k):selected.delete(k);
- return LO_REG_PERMS.filter(k=>selected.has(k));
+ return loRegNormalize_(LO_REG_PERMS.filter(k=>selected.has(k)));
 }
 
 function loRegSheet_(){
@@ -434,7 +449,10 @@ function loRegApprove_(id,role,perms,personalizadas){
  const values=perms===undefined?base:perms;
  if(!Array.isArray(values)||values.some(p=>!LO_REG_PERMS.includes(p)))throw Error('Permissões inválidas.');
  if(personalizadas!==undefined&&(!Array.isArray(personalizadas)||personalizadas.some(p=>!LO_REG_PERMS.includes(p))))throw Error('Personalizações inválidas.');
- const selected=new Set(values),keys=personalizadas===undefined?LO_REG_PERMS.filter(p=>selected.has(p)!==base.includes(p)):personalizadas;
+ const normalized=loRegNormalize_(values),selected=new Set(normalized);
+ // Preserva exceções explícitas e inclui dependências que divergirem do perfil.
+ const keys=new Set(personalizadas===undefined?[]:personalizadas);
+ for(const p of LO_REG_PERMS)if(selected.has(p)!==base.includes(p))keys.add(p);
  const custom={};for(const p of keys)custom[p]=selected.has(p);
  const effective=loRegEffective_(role,custom);
  loRegSheet_().getRange(r.row,3).setValue(role); // Aprovação consome a solicitação pendente.
