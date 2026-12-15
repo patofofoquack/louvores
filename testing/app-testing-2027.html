@@ -260,7 +260,7 @@ html:not(.app-ready) .app{visibility:hidden}
 <label class="formlabel" for="myAreaProfile">Perfil desejado</label><select id="myAreaProfile" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select>
 <p class="hint" id="myAreaPermissionsNote">Alterar o perfil não concede novas permissões automaticamente.</p>
 <button id="myAreaSave" class="primary full" type="button">Salvar alterações</button><p class="status" id="myAreaStatus" role="status"></p><section id="registrationBox" class="registration-box hidden" aria-live="polite"><strong id="registrationTitle">Cadastro aguardando liberação</strong><p id="registrationDescription">Enquanto isso, você pode consultar o catálogo e o histórico.</p><details id="loRegistrationSecret"><summary>Tenho a senha da igreja</summary><div id="registrationUnlock"><input id="registrationPassword" type="password" autocomplete="off" placeholder="Senha de liberação"><button id="registrationUnlockButton" type="button" class="outline">Liberar com senha</button></div><p id="registrationMessage" class="registration-message"></p></details></section>
-<div id="loAdminNoticeSettings" class="lo-admin-notice-settings hidden"><strong>🔔 Avisos de novos cadastros</strong><p id="loAdminPendingSummary">Nenhuma solicitação aguardando aprovação.</p><button id="loAdminGoPending" type="button" class="outline full">Ver solicitações</button><button id="loAdminEnableNotices" type="button" class="outline full">Ativar notificações neste celular</button><p id="loAdminNoticesStatus" class="hint" role="status"></p></div>
+<section id="loFakeRegistrationBox" class="registration-box hidden" aria-live="polite"><strong>Cadastro fictício aguardando liberação</strong><p id="loFakeRegistrationDescription"></p><details><summary style="cursor:pointer;color:#315b93;font-weight:650">Tenho a senha da igreja (simulação)</summary><p>Este teste não verifica a senha verdadeira nem altera o Google.</p><button type="button" id="loFakePasswordApprove" class="outline full">Simular senha correta</button></details></section><div id="loAdminNoticeSettings" class="lo-admin-notice-settings hidden"><strong>🔔 Avisos de novos cadastros</strong><p id="loAdminPendingSummary">Nenhuma solicitação aguardando aprovação.</p><button id="loAdminGoPending" type="button" class="outline full">Ver solicitações</button><button id="loAdminEnableNotices" type="button" class="outline full">Ativar notificações neste celular</button><p id="loAdminNoticesStatus" class="hint" role="status"></p></div>
 <details class="lo-device-section"><summary>Identificação deste aparelho (Testing)</summary><p>Para autorizar este celular como administrador real, copie o ID e configure <code>LOUVORES_ADMIN_DEVICE_ID</code> nas propriedades do Apps Script Testing.</p>
 <div class="lo-device-field"><input id="loMyDeviceId" class="simpleinput" type="text" readonly aria-label="Identificador deste aparelho"><button type="button" id="loCopyDeviceId" class="outline">Copiar ID</button></div><small id="loDeviceIdFeedback" role="status"></small></details></div>
 <div id="realAdminArea" class="hidden"><details id="realAdminPanel" class="admin-fold"><summary>⚙ Administração <span class="admin-fold-subtitle">Perfis e permissões individuais</span></summary><div class="admin-fold-body"><section class="lo-admin-section"><h3>Permissões por perfil</h3><p class="lo-admin-desc">Padrões compartilhados entre aparelhos. As permissões personalizadas de uma pessoa permanecem independentes.</p><div class="lo-role-picker" aria-label="Escolher perfil para visualizar">
@@ -596,10 +596,22 @@ function loCopyTestingDeviceId(){
  if(navigator.clipboard?.writeText)navigator.clipboard.writeText(value).then(()=>$('loDeviceIdFeedback').textContent='ID copiado.').catch(()=>$('loDeviceIdFeedback').textContent='Selecione e copie o ID acima.');
  else $('loDeviceIdFeedback').textContent='Selecione e copie o ID acima.';
 }
+function loRenderFakeRegistration(){
+ const u=isSimulating()?labActiveUser():null;
+ const pending=!!u&&u.id!=='fake-admin'&&u.registrationPending===true;
+ $('loFakeRegistrationBox').classList.toggle('hidden',!pending);
+ if(pending)$('loFakeRegistrationDescription').textContent='Perfil solicitado: '+(loRoleLabels[u.requestedRole]||u.requestedRole)+'. Acesso atual: Membro.';
+}
+function loFakePasswordApprove(){
+ const u=labActiveUser();if(!isSimulating()||!u||u.id==='fake-admin'||!u.registrationPending)return;
+ u.approvedRole=u.requestedRole;u.registrationPending=false;u.permissions=[...loPreset(u.approvedRole)];u.personalizadas=[];delete u.requestSerial;
+ labPersistUsers();labSetPermissionBoxes(u.permissions);labApply();labRenderUsers();loUpdateAdminPendingUI();loRenderFakeRegistration();loRefreshHeaderRole();
+ $('myAreaStatus').textContent='Senha aceita na simulação: cadastro fictício liberado como '+(loRoleLabels[u.approvedRole]||u.approvedRole)+'. Nenhuma senha real foi verificada.';
+}
 function loFillMyArea(){
  $('myAreaName').value=isSimulating()?(labActiveUser()?.name||'Perfil fictício'):(storedName()||userName||'');
  $('myAreaProfile').value=isSimulating()?(labActiveUser()?.requestedRole||'member'):(loRegistration?.solicitado||storedProfile()||'member');
- $('myAreaSave').disabled=labAdminSimulated();
+ $('myAreaSave').disabled=labAdminSimulated();loRenderFakeRegistration();
  $('myAreaStatus').textContent=isSimulating()?'Simulação: nenhuma alteração é enviada ao Google.':'';
  $('labAdminArea').classList.toggle('hidden',!labAdminSimulated());
  $('realAdminArea').classList.toggle('hidden',isSimulating()||!loIsAdmin);
@@ -1392,6 +1404,7 @@ function labApply(){
  $('labStatus').textContent=(labAdminSimulated()?'Administrador · ':'')+testPerms.size+' permissões ativas · Simulação sem gravação no Google.';
  $('labAdminArea').classList.toggle('hidden',!labAdminSimulated());
  if(labAdminSimulated()&&!$('myArea').classList.contains('hidden'))labRenderAdminRequests();
+ if(!$('myArea').classList.contains('hidden'))loRenderFakeRegistration();
  $('save').textContent='Criar lista fictícia';
  loRefreshHeaderRole();loUpdateAdminPendingUI();
  labMarkPreset();labRefresh();
@@ -2710,6 +2723,7 @@ $('loMobileAdminExit').onclick=loExitMobileAdminPreview;
 $('loMobileAddPerson').onclick=loMobileAddPerson;
 $('loCopyDeviceId').onclick=loCopyTestingDeviceId;
 $('loAdminGoPending').onclick=()=>loSetAreaTab('people',true);
+$('loFakePasswordApprove').onclick=loFakePasswordApprove;
 $('loAdminEnableNotices').onclick=loEnableAdminNotices;
 $('realAdminRefresh').onclick=()=>loRenderAdminRequests().catch(console.warn);
 document.querySelectorAll('[data-lo-area-tab]').forEach(button=>button.onclick=()=>loSetAreaTab(button.dataset.loAreaTab,true));
