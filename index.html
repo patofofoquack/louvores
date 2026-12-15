@@ -294,20 +294,20 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 }
 .app #projectionEmptyState.hidden{display:none!important}
 
-/* Deslize de abas: curta animacao lateral, sem mover o cabecalho. */
-@media (prefers-reduced-motion: no-preference){
- ::view-transition-old(lo-tab-panel),::view-transition-new(lo-tab-panel){
-  animation-duration:210ms;animation-timing-function:ease-out;
- }
- body.lo-swipe-next::view-transition-old(lo-tab-panel){animation-name:lo-tab-out-left}
- body.lo-swipe-next::view-transition-new(lo-tab-panel){animation-name:lo-tab-in-right}
- body.lo-swipe-prev::view-transition-old(lo-tab-panel){animation-name:lo-tab-out-right}
- body.lo-swipe-prev::view-transition-new(lo-tab-panel){animation-name:lo-tab-in-left}
+/* Carrossel real: as duas abas acompanham o dedo, sempre a partir do topo. */
+.lo-tab-swipe-stage{
+ position:fixed;z-index:150;left:0;right:0;bottom:0;
+ overflow:hidden;background:#f5f6f8;pointer-events:none;
 }
-@keyframes lo-tab-out-left{to{transform:translateX(-28%);opacity:0}}
-@keyframes lo-tab-in-right{from{transform:translateX(28%);opacity:0}}
-@keyframes lo-tab-out-right{to{transform:translateX(28%);opacity:0}}
-@keyframes lo-tab-in-left{from{transform:translateX(-28%);opacity:0}}
+.lo-tab-swipe-track{height:100%;width:200%;display:flex;align-items:flex-start;will-change:transform}
+.lo-tab-swipe-track>.lo-tab-swipe-panel{
+ width:50%;flex:0 0 50%;max-width:none!important;
+ height:100%;overflow:hidden;box-sizing:border-box;
+ padding:0 14px;background:#f5f6f8;
+}
+@media(prefers-reduced-motion:reduce){
+ .lo-tab-swipe-track{transition:none!important}
+}
 </style>
 </head><body><main class="app">
 <header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="lo-profile-identity" id="connectivity" aria-live="polite"><span class="lo-profile-person"><span id="loConnectivityDot" class="lo-presence-dot hidden" aria-hidden="true"></span><strong id="loProfileName" class="lo-profile-name"></strong></span><span id="loConnectivityText" class="lo-profile-role">Conectando...</span></span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área"><svg class="lo-user-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1.5a7 7 0 0 1 14 0V20"/></svg><span id="loAdminPendingBadge" class="lo-presence-dot hidden" aria-hidden="true"></span></button></div></header>
@@ -2343,76 +2343,120 @@ function page(p){
  if(p==='history'){renderHistory();renderHistoryDetail();if(navigator.onLine)loadHistory().catch(()=>{})}
  window.scrollTo({top:0,behavior:'instant'});
 }
-// Deslize horizontal entre abas permitidas, com animacao curta e rolagem vertical normal.
+// Abas lado a lado: deslocamento fisico acompanha o dedo; ao trocar, sobe ao topo.
 (function installTabSwipe(){
  const order=['projection','editor','history','manage'];
- const containers=['projectionpage','editor','history','manage'];
- let origin=null,transitioning=false;
  const panel=id=>$(id==='projection'?'projectionpage':id);
- document.addEventListener('touchstart',event=>{
-  origin=null;
-  if(event.touches.length!==1||transitioning||!userProfile||loAreaIsOpen()||
-     $('mainNav').classList.contains('hidden')||!order.includes(state.page))return;
-  const target=event.target;
-  if(!(target instanceof Element)||!target.closest(containers.map(id=>'#'+id).join(',')))return;
-  // Nao navegar durante digitacao, selecao de texto ou sobre um controle deslizante.
-  if(target.closest('input,textarea,select,[contenteditable],[role="slider"],[role="textbox"]'))return;
-  const touch=event.touches[0];
-  if(touch.clientX<12||touch.clientX>window.innerWidth-12)return;
-  origin={x:touch.clientX,y:touch.clientY,page:state.page,at:Date.now()};
- },{passive:true});
- document.addEventListener('touchend',event=>{
-  if(!origin||event.changedTouches.length!==1){origin=null;return;}
-  const start=origin;origin=null;
-  if(state.page!==start.page||loAreaIsOpen()||Date.now()-start.at>1400)return;
-  const touch=event.changedTouches[0];
-  const dx=touch.clientX-start.x,dy=touch.clientY-start.y;
-  if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.15)return;
-  const available=order.filter(id=>{
-   const button=document.querySelector('#mainNav [data-page="'+id+'"]');
-   return button&&!button.classList.contains('hidden')&&!button.disabled;
+ let gesture=null,sliding=false;
+ const validTarget=target=>target instanceof Element&&
+  !!target.closest('#projectionpage,#editor,#history,#manage')&&
+  !target.closest('input,textarea,select,[contenteditable],[role="slider"],[role="textbox"]');
+ function available(){
+  return order.filter(id=>{
+   const el=document.querySelector('#mainNav [data-page="'+id+'"]');
+   return el&&!el.classList.contains('hidden')&&!el.disabled;
   });
-  const current=available.indexOf(start.page);
-  const next=available[current+(dx<0?1:-1)];
-  if(!next)return;
-  const outgoing=panel(start.page),incoming=panel(next);
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){
-   page(next);return;
-  }
-  if(typeof document.startViewTransition==='function'){
-   transitioning=true;
-   document.body.classList.add(dx<0?'lo-swipe-next':'lo-swipe-prev');
-   outgoing.style.viewTransitionName='lo-tab-panel';
-   let transition;
-   try{
-    transition=document.startViewTransition(()=>{
-     outgoing.style.viewTransitionName='';
-     page(next);
-     incoming.style.viewTransitionName='lo-tab-panel';
-    });
-   }catch(error){
-    outgoing.style.viewTransitionName='';
-    document.body.classList.remove('lo-swipe-next','lo-swipe-prev');
-    transitioning=false;
-    page(next);return;
-   }
-   transition.finished.catch(()=>{}).finally(()=>{
-    outgoing.style.viewTransitionName='';
-    incoming.style.viewTransitionName='';
-    document.body.classList.remove('lo-swipe-next','lo-swipe-prev');
-    transitioning=false;
-   });
-  }else{
-   page(next);
-   if(typeof incoming.animate==='function'){
-    incoming.animate([
-     {transform:'translateX('+(dx<0?'22%':'-22%')+')',opacity:.25},
-     {transform:'translateX(0)',opacity:1}
-    ],{duration:200,easing:'ease-out'});
-   }
-  }
+ }
+ function prepare(id){
+  // Prepara o conteudo do painel vizinho sem alterar a aba escolhida.
+  if(id==='projection')renderProjection();
+  if(id==='editor'){renderServiceOptions();refreshEditMode()}
+  if(id==='history'){renderHistory();renderHistoryDetail()}
+  if(id==='manage')renderManage();
+ }
+ function restore(g){
+  if(!g?.stage)return;
+  g.old.classList.remove('lo-tab-swipe-panel');
+  g.next.classList.remove('lo-tab-swipe-panel');
+  g.old.style.removeProperty('display');
+  g.next.style.removeProperty('display');
+  g.oldMarker.replaceWith(g.old);
+  g.nextMarker.replaceWith(g.next);
+  g.stage.remove();
+  g.stage=null;
+ }
+ function paint(g,x){
+  const offset=g.dir<0?0:-g.width;
+  g.track.style.transform='translate3d('+(offset+x)+'px,0,0)';
+ }
+ function begin(g){
+  if(g.stage)return;
+  const adjacent=available();
+  const idx=adjacent.indexOf(g.page);
+  const nextId=adjacent[idx+(g.dir<0?1:-1)];
+  if(!nextId)return false;
+  g.nextId=nextId;
+  g.old=panel(g.page);g.next=panel(nextId);
+  window.scrollTo({top:0,behavior:'instant'});
+  prepare(nextId);
+  const top=Math.max(0,g.old.getBoundingClientRect().top);
+  const stage=document.createElement('div'),track=document.createElement('div');
+  stage.className='lo-tab-swipe-stage';
+  track.className='lo-tab-swipe-track';
+  stage.style.top=top+'px';
+  g.width=Math.max(1,document.documentElement.clientWidth);
+  g.oldMarker=document.createComment('swipe-old');
+  g.nextMarker=document.createComment('swipe-next');
+  g.old.replaceWith(g.oldMarker);
+  g.next.replaceWith(g.nextMarker);
+  g.old.classList.add('lo-tab-swipe-panel');
+  g.next.classList.add('lo-tab-swipe-panel');
+  g.old.style.display='block';
+  g.next.style.display='block';
+  if(g.dir<0)track.append(g.old,g.next);
+  else track.append(g.next,g.old);
+  stage.append(track);document.body.append(stage);
+  g.stage=stage;g.track=track;
+  paint(g,0);
+  return true;
+ }
+ function settle(g,complete){
+  if(!g?.stage)return;
+  sliding=true;
+  const finish=()=>{
+   restore(g);
+   if(complete)page(g.nextId);
+   sliding=false;
+  };
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return;}
+  const destination=complete?g.dir*g.width:0;
+  g.track.style.transition='transform 190ms cubic-bezier(.2,.8,.2,1)';
+  paint(g,destination);
+  const timer=setTimeout(finish,270);
+  g.track.addEventListener('transitionend',()=>{clearTimeout(timer);finish()},{once:true});
+ }
+ document.addEventListener('touchstart',e=>{
+  gesture=null;
+  if(e.touches.length!==1||sliding||!userProfile||loAreaIsOpen()||
+     $('mainNav').classList.contains('hidden')||!order.includes(state.page)||
+     !validTarget(e.target))return;
+  const t=e.touches[0];
+  gesture={x:t.clientX,y:t.clientY,page:state.page,active:false,blocked:false,stage:null,dir:0};
  },{passive:true});
- document.addEventListener('touchcancel',()=>{origin=null},{passive:true});
+ document.addEventListener('touchmove',e=>{
+  const g=gesture;
+  if(!g||g.blocked||e.touches.length!==1||state.page!==g.page)return;
+  const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
+  if(!g.active){
+   if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)*1.1){g.blocked=true;return}
+   if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.1)return;
+   g.dir=dx<0?-1:1;
+   if(!begin(g)){g.blocked=true;return}
+   g.active=true;
+  }
+  if(e.cancelable)e.preventDefault();
+  paint(g,Math.max(-g.width,Math.min(g.width,dx)));
+ },{passive:false});
+ document.addEventListener('touchend',e=>{
+  const g=gesture;gesture=null;
+  if(!g?.active||e.changedTouches.length!==1)return;
+  const t=e.changedTouches[0],dx=t.clientX-g.x;
+  const complete=(dx*g.dir>0)&&(Math.abs(dx)>Math.min(65,g.width*.22));
+  settle(g,complete);
+ },{passive:true});
+ document.addEventListener('touchcancel',()=>{
+  const g=gesture;gesture=null;if(g?.stage)settle(g,false);
+ },{passive:true});
 })();
 function selected(){return state.slots.filter(validSlot)}
 const API_URL='https://script.google.com/macros/s/AKfycbz3zHDc2w_2ty5_KxnR4sLt7CyiIoRYl8_dfChsSJNcesUepkiJ8IGI88sJDv3ilU92/exec';
