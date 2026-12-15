@@ -24,7 +24,7 @@ O backend preparado é derivado da versão Testing consolidada, mas:
 
 Foi criada a branch **`release-live-2027`**, baseada diretamente no último commit da `main`, com **exatamente três mudanças**: `index.html`, `sw.js` e `catalogo-unificado-2027.json`. Commit candidato: **`7bb0c85b39ea2975b965f736382f0110e1b381f5`**. A comparação `main...release-live-2027` retorna 1 commit à frente e nenhum atrás. O rollback da versão anterior da PWA continua ancorado em `5853f506`.
 
-**A branch `main` não foi alterada.** Depois de confirmar a implantação do backend Live e os requisitos de cadastro administrativo, a promoção deste commit pode ser feita por atualização `fast-forward` do ref `main`, desde que o `main` continue no commit-base esperado. Não confundir branch pronta com site público atualizado.
+Criado também o **[PR #1 em modo rascunho](https://github.com/patofofoquack/louvores/pull/1)** com exatamente esse commit e esses três arquivos, para revisão sem atualização do site.\n\n**A branch `main` não foi alterada.** Depois de confirmar a implantação do backend Live e os requisitos de cadastro administrativo, a promoção deste commit pode ser feita por atualização `fast-forward` do ref `main`, desde que o `main` continue no commit-base esperado. Não confundir branch pronta com site público atualizado.
 
 ## Pré-publicação obrigatória (curta)
 
