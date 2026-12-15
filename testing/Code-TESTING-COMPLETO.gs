@@ -324,7 +324,6 @@ function loAdminLogin_(b){
   if(!devices.includes(id)){
    if(devices.length>=2)throw Error('Já existem dois aparelhos administrativos. Revogue um no Apps Script Testing antes de adicionar outro.');
    devices.push(id);
-   props.setProperty(LO_ADMIN_DEVICES_PROP,JSON.stringify(devices));
   }
   const first=loRegFind_(devices[0]);
   const name=String(props.getProperty('LOUV_TESTING_ADMIN_NAME')||first?.nome||'Administrador').trim().replace(/\s+/g,' ').slice(0,70);
@@ -336,6 +335,8 @@ function loAdminLogin_(b){
    if(r.status==='disabled')loRegSheet_().getRange(r.row,6).setValue('pending');
   }
   loRegApprove_(id,'instrument');
+  // Autoriza o novo aparelho apenas depois de confirmar o registro.
+  props.setProperty(LO_ADMIN_DEVICES_PROP,JSON.stringify(devices));
   const token=Utilities.getUuid()+'-'+Utilities.getUuid();
   CacheService.getScriptCache().put(loAdminCacheKey_('session',id,token),'authorized',21600);
   const answer={sucesso:true,estado:'aprovado',adminToken:token,nome:name,aparelhos:devices.length};
