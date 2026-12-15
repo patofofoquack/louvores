@@ -13,10 +13,12 @@ Atualizado em 14/12/2026. Ambiente de trabalho: **branch testing**, Apps Script 
 - [x] Sessão administrativa de até 6 horas; um ID de dispositivo não basta para ações administrativas.
 - [x] Uma identidade administrativa pode vincular até **dois aparelhos**; o painel a apresenta uma única vez.
 - [x] Desativado o bypass por `migracaoLegada` informado pelo navegador, que permitia elevar permissões.
-- [x] Checagem de sintaxe JavaScript e teste isolado do fluxo administrativo (senha errada, 1º/2º/3º aparelho, sessão e listagem).
+- [x] Checagem de sintaxe JavaScript e testes isolados do fluxo administrativo, prova de aparelho, recusa de credencial falsa, terceiro aparelho, cadastro pendente e liberação com PIN.
 - [ ] Instalar/implantar o backend atualizado no Apps Script Testing, configurar propriedades e testar pelo navegador.
 - [ ] Validar a comunicação real entre dois aparelhos e planilha Testing.
-- [ ] Reforçar a autenticação das operações **não administrativas**: o identificador do aparelho circula na URL da API e não deve ser tratado como credencial suficiente de escrita.
+- [x] Prova secreta de dispositivo para **todas as escritas** não administrativas, enviada somente via POST e verificada contra hash guardado na aba Registros (coluna 10).
+- [x] Fluxo de revalidação com senha da igreja para aparelhos antigos sem hash de credencial.
+- [ ] Validar essas proteções e a migração dos cadastros antigos em um Apps Script Testing implantado (ainda sem teste real).
 - [ ] Criar versão final sem módulos e exemplos de laboratório (em vez de apenas ocultar componentes).
 - [ ] Revisar catálogo unificado e registros excluídos/2018/2027.
 - [ ] Validar resolução de conflitos e versões de edição em dois aparelhos.
@@ -37,7 +39,8 @@ Atualizado em 14/12/2026. Ambiente de trabalho: **branch testing**, Apps Script 
 4. Executar `verificarTesting()` para confirmar isolamento e autorizar escopos. Atualizar a implantação Web App do **Testing** para nova versão.
 5. Acessar o Testing no celular e selecionar **Já sou o administrador**, informar a senha administrativa. Repetir no computador com a **mesma senha**. Confirmar que ambos mostram o mesmo nome e administração. As sessões expiram após 6 horas e requerem nova entrada.
 6. Fazer login com senha errada e em um terceiro navegador: o acesso deve ser recusado.
-7. Para revogar um aparelho, remover seu ID da propriedade `LOUV_TESTING_ADMIN_DEVICES_V1`; isso invalida as sessões dele no servidor. **Não compartilhar a propriedade nem tokens**.
+7. Uma aba antiga de Registros recebe automaticamente a coluna **credencial_hash**. Registros existentes sem essa credencial exigem revalidação com a senha da igreja; não apagar a aba para resolver isso.
+8. Para revogar um aparelho, remover seu ID da propriedade `LOUV_TESTING_ADMIN_DEVICES_V1`; isso invalida as sessões dele no servidor. **Não compartilhar a propriedade nem tokens**.
 
 ## Critérios de aprovação antes da main
 
