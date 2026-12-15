@@ -453,9 +453,9 @@ function loRefreshHeaderRole(){
  const sim=typeof isSimulating==='function'&&isSimulating();
  const person=sim&&typeof labActiveUser==='function'?labActiveUser():null;
  const approved=loRegistration?.status==='active';
- const role=sim?(person?.approvedRole||userProfile):(approved?loRegistration.perfil:loRegistration?'member':userProfile);
+ const role=sim?(person?.registrationPending?'member':person?.approvedRole||'member'):(approved?loRegistration.perfil:'member');
  const roles={instrument:'Instrumentista',projection:'Projeção',worker:'Obreiro',member:'Membro'};
- const pending= !sim&&!!loRegistration&&loRegistration.status==='pending';
+ const pending=!sim&&!!loRegistration&&loRegistration.status==='pending';
  const restricted= !sim&&approved&&Array.isArray(loRegistration.permissoes)&&
    loRegistration.permissoes.length<(loPreset(loRegistration.perfil)||[]).length;
  const profile=sim&&person?.id==='fake-admin'?'Administrador':
@@ -850,6 +850,17 @@ function labAdminSaveUser(){
  $('labAdminEditStatus').textContent='Perfil e permissões fictícias salvos neste navegador.';
 }
 function labRenderAdminRequests(){
+ // Visual final do Testing: contas fictícias da bancada não são cadastros pessoais.
+ // Não apresentar essas contas como se fossem pessoas reais.
+ const fakeHost=$('fakePersons');fakeHost.replaceChildren();
+ $('fakeCount').textContent='';
+ const note=document.createElement('p');note.className='lo-admin-desc';
+ note.textContent='Os cadastros reais aparecerão aqui quando a administração estiver conectada ao servidor. Nenhuma conta de teste é exibida.';
+ fakeHost.append(note);
+ // A simulação permanece isolada e não pode consultar ou alterar pessoas reais.
+ return;
+}
+function labRenderAdminRequestsLegacy(){
  loRenderPersonCards(true);
  const root=$('labAdminRequests');root.replaceChildren();
  const users=labUsers.filter(x=>x.id!=='fake-admin');
@@ -891,6 +902,8 @@ async function loFetchRolePresets(){
 }
 function loFakeEffective(person){
  if(!person||person.id==='fake-admin')return person?.permissions||[];
+ // Um cadastro ainda não aprovado só possui permissões de Membro.
+ if(person.registrationPending===true)return [...loPreset('member')];
  const initial=new Set(loPreset(person.approvedRole));
  const old=new Set(person.permissions||[]);
  let custom=person.personalizadas;
@@ -970,7 +983,7 @@ function loResetDefaults(){
  loRenderMatrix();loSaveDefaults();
 }
 function loCreatePerson(person,sim){
- const role=sim?person.approvedRole:(person.status==='active'?person.perfil:person.solicitado),perms=new Set(sim?loFakeEffective(person):person.status==='active'&&Array.isArray(person.permissoes)?person.permissoes:loPreset(role));
+ const role=sim?(person.registrationPending?'member':person.approvedRole):(person.status==='active'?person.perfil:'member'),perms=new Set(sim?loFakeEffective(person):person.status==='active'&&Array.isArray(person.permissoes)?person.permissoes:loPreset('member'));
  const customized=new Set(Array.isArray(person.personalizadas)?person.personalizadas:sim?LAB_PERMISSION_KEYS.filter(k=>perms.has(k)!==(LAB_PRESETS[role]||[]).includes(k)):[]);
  const card=document.createElement('details');card.className='lo-person';card.dataset.personId=person.id;
  const summary=document.createElement('summary'),title=document.createElement('strong'),subtitle=document.createElement('small');
@@ -1308,7 +1321,8 @@ async function loConfirmInitialProfile(){
  // O cadastro principal aparece no painel como opção de retorno, sem cópia fictícia.
  labRenderUsers();
  if(role==='projection'||role==='worker')askNotificationOnFirstListOpen();
- startProfile(role);
+ // O perfil pedido não é uma autorização. Acesso inicial: Membro.
+ startProfile('member');
  loSyncRegistration(true).catch(console.warn);
  button.disabled=false;
 }
@@ -2864,7 +2878,7 @@ try{const cached=JSON.parse(localStorage.getItem(LO_REG_CACHE_KEY)||'null');if(c
 const savedProfile=storedProfile();userName=storedName();
 const effectiveStartProfile=loRegistration?.status==='active'?loRegistration.perfil:
  loRegistration?'member':savedProfile;
-if(effectiveStartProfile&&userName){startProfile(effectiveStartProfile);loSyncRegistration(true).catch(console.warn)}else showProfileChoice();
+if(effectiveStartProfile&&userName){startProfile(loRegistration?.status==='active'?effectiveStartProfile:'member');loSyncRegistration(true).catch(console.warn)}else showProfileChoice();
 // TESTING: acesso administrativo de demonstração direto, sem backend nem senha.
 // Todas as ações administrativas desta sessão são locais/fictícias.
 labSelectUser('fake-admin');
