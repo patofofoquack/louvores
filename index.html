@@ -254,6 +254,18 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 
 /* Preparação Live: qualquer ferramenta simulada permanece invisível. */
 #testingRoleLab,#labPeopleDock,#labAdminArea,#loFakeRegistrationBox,#loMobileAdminStartWrap,#loMobileAdminBanner,#historyAuthorTest,#testVibration,#vibrationTestStatus,.lo-device-section{display:none!important}
+
+/* Live: alinhamento do cabecalho e das tres abas administrativas em telas pequenas. */
+#myArea > .row:first-child{align-items:center;min-height:44px}
+#myArea > .row:first-child .sectiontitle{margin-bottom:0}
+#myAreaClose{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;line-height:1.2;min-height:40px}
+#myAreaClose .lo-back-icon{display:block;flex:none}
+#loAreaTabs.lo-account-tabs{align-items:stretch;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#loAreaTabs.lo-account-tabs button{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;height:100%;padding:9px 5px;line-height:1.3;white-space:normal;overflow-wrap:normal;word-break:normal}
+#loAreaTabs #loPeopleUnreadDot{flex:none}
+@media(max-width:400px){
+ #loAreaTabs.lo-account-tabs button{font-size:10px;line-height:1.3;padding:9px 4px}
+}
 </style>
 </head><body><main class="app">
 <header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="lo-profile-identity" id="connectivity" aria-live="polite"><span class="lo-profile-person"><span id="loConnectivityDot" class="lo-presence-dot hidden" aria-hidden="true"></span><strong id="loProfileName" class="lo-profile-name"></strong></span><span id="loConnectivityText" class="lo-profile-role">Conectando...</span></span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área"><svg class="lo-user-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1.5a7 7 0 0 1 14 0V20"/></svg><span id="loAdminPendingBadge" class="lo-presence-dot hidden" aria-hidden="true"></span></button></div></header>
@@ -266,7 +278,7 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
   </div>
  </div></div>
 <section id="myArea" class="card hidden" aria-labelledby="myAreaHeading">
-<div class="row"><div class="sectiontitle" id="myAreaHeading">Minha área</div><button id="myAreaClose" type="button" class="outline">← Voltar</button></div>
+<div class="row"><div class="sectiontitle" id="myAreaHeading">Minha área</div><button id="myAreaClose" type="button" class="outline"><svg class="lo-back-icon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m7-7-7 7 7 7"/></svg><span>Voltar</span></button></div>
 <nav id="loAreaTabs" class="lo-account-tabs hidden" aria-label="Administração da conta">
 <button type="button" data-lo-area-tab="account" aria-selected="true" class="on">Minha área</button>
 <button type="button" data-lo-area-tab="profiles" aria-selected="false">Permissões por perfil</button>
