@@ -140,6 +140,17 @@ function doGet(e) {
   const p = (e && e.parameter) || {};
   try {
     loTestingGuard_();
+    // Revisor de Letras: mesma implantação Testing, rota isolada e dados próprios.
+    if (p.app === 'revisor') {
+      const source = DriveApp.getFileById(LO_REVISOR_HTML_FILE_ID).getBlob().getDataAsString('UTF-8');
+      if (!source || !source.includes('function cloudStart()') ||
+          !source.includes('AQUILO QUE FUI NÃO SOU MAIS')) {
+        throw new Error('HTML do Revisor ausente, incompleto ou inválido.');
+      }
+      return HtmlService.createHtmlOutput(source)
+        .setTitle('Revisor de Letras — Coletânea 2027')
+        .addMetaTag('viewport','width=device-width, initial-scale=1');
+    }
     if (p.action === 'registro') return loJson(loRegStatus_(p.deviceId,p.adminToken),p.callback);
     if (p.action === 'admin_login_result') return loJson(loAdminLoginResult_(p.deviceId,p.attemptId),p.callback);
     if (p.action === 'resultado_senha') return loJson(loRegUnlockResult_(p.deviceId,p.attemptId),p.callback);
@@ -1031,4 +1042,131 @@ function desinstalarLimpezaAnualTesting() {
     t.getHandlerFunction() === 'limparCultosAntigosTesting');
   triggers.forEach(t => ScriptApp.deleteTrigger(t));
   return {ambiente:'TESTING', removidos:triggers.length};
+}
+
+
+
+// Revisor de Letras — rota privada dentro do mesmo projeto Apps Script TESTING.
+// Não compartilha planilha nem JSON de catálogo/histórico do Louvores.
+const LO_REVISOR_HTML_FILE_ID = '1ha7eXp0A5TL4gxSCcvVtBoppHvQJ_HB4';
+const LO_REVISOR_FOLDER_ID = '1jnhqtPLiX9Xk3sQ42Ai80hTrLi6lfhOJ';
+const LO_REVISOR_DATA_NAME = 'revisoes-coletanea-2027-oficial.json';
+const LO_REVISOR_BACKUP_FOLDER = 'Backups — Revisor de Letras 2027';
+const LO_REVISOR_MAX_BYTES = 4500000;
+const LO_REVISOR_BACKUP_EVERY = 20;
+const LO_REVISOR_BACKUP_INTERVAL_MS = 30 * 60 * 1000;
+
+function loRevisorFolder_() {
+  return DriveApp.getFolderById(LO_REVISOR_FOLDER_ID);
+}
+function loRevisorFindDataFile_() {
+  const files = loRevisorFolder_().getFilesByName(LO_REVISOR_DATA_NAME);
+  if (!files.hasNext()) {
+    throw new Error('JSON oficial do Revisor não encontrado. Nada foi criado ou sobrescrito.');
+  }
+  const file = files.next();
+  if (files.hasNext()) {
+    throw new Error('Há mais de um JSON oficial do Revisor com o mesmo nome. Resolva a duplicidade antes de gravar.');
+  }
+  return file;
+}
+function loRevisorRead_() {
+  loTestingGuard_();
+  const file = loRevisorFindDataFile_();
+  const raw = file.getBlob().getDataAsString('UTF-8');
+  const data = JSON.parse(raw);
+  if (!data || data.formato !== 'revisor-letras-2027-v1' ||
+      !Number.isInteger(data.version) || data.version < 0 ||
+      !data.revisoes || typeof data.revisoes !== 'object' ||
+      Array.isArray(data.revisoes)) {
+    throw new Error('JSON oficial do Revisor inválido. Não grave até verificar o backup.');
+  }
+  return {file:file, raw:raw, data:data};
+}
+function getRevisions() {
+  const read = loRevisorRead_();
+  return {
+    version:read.data.version,
+    updatedAt:read.data.updatedAt || null,
+    revisoes:read.data.revisoes
+  };
+}
+function loRevisorBackupFolder_() {
+  const folders = loRevisorFolder_().getFoldersByName(LO_REVISOR_BACKUP_FOLDER);
+  if (folders.hasNext()) return folders.next();
+  return loRevisorFolder_().createFolder(LO_REVISOR_BACKUP_FOLDER);
+}
+function loRevisorSnapshot_(raw, tag, version) {
+  const date = Utilities.formatDate(new Date(), LO_TZ, 'yyyyMMdd-HHmmss');
+  const name = 'revisoes-' + date + '-v' + version + '-' + tag + '.json';
+  loRevisorBackupFolder_().createFile(name, raw, MimeType.PLAIN_TEXT);
+}
+function saveRevisions(request) {
+  loTestingGuard_();
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) throw new Error('Outra gravação está em andamento. Tente novamente.');
+  try {
+    if (!request || !Number.isInteger(request.expectedVersion) || request.expectedVersion < 0) {
+      throw new Error('Número de versão ausente ou inválido.');
+    }
+    if (!request.revisoes || typeof request.revisoes !== 'object' || Array.isArray(request.revisoes)) {
+      throw new Error('Revisões inválidas.');
+    }
+    const keys = Object.keys(request.revisoes);
+    if (keys.some(k => {
+      const validKey = k === '0' || /^[1-9]\\d{0,3}$/.test(k);
+      return !validKey || Number(k) > 827 || !request.revisoes[k] ||
+        typeof request.revisoes[k] !== 'object' || Array.isArray(request.revisoes[k]);
+    })) {
+      throw new Error('Há um registro de revisão com número ou formato inválido.');
+    }
+    const rawRevisions = JSON.stringify(request.revisoes);
+    if (rawRevisions.length > LO_REVISOR_MAX_BYTES) {
+      throw new Error('Dados grandes demais. Exporte um backup antes de prosseguir.');
+    }
+    const read = loRevisorRead_();
+    const previous = read.data;
+    if (request.expectedVersion !== previous.version) {
+      return {conflict:true, version:previous.version, updatedAt:previous.updatedAt || null};
+    }
+    const props = PropertiesService.getScriptProperties();
+    const saveCountKey = 'LO_REVISOR_SAVE_COUNT_V1';
+    const backupAtKey = 'LO_REVISOR_LAST_BACKUP_AT_V1';
+    const saves = Number(props.getProperty(saveCountKey) || 0);
+    const lastBackup = Number(props.getProperty(backupAtKey) || 0);
+    const now = Date.now();
+    const oldKeys = Object.keys(previous.revisoes || {});
+    const removed = oldKeys.filter(k => !(k in request.revisoes)).length;
+    const veryLargeChange = removed > 0 ||
+      (oldKeys.length > 0 && rawRevisions.length < JSON.stringify(previous.revisoes).length * 0.7);
+    const periodic = now - lastBackup > LO_REVISOR_BACKUP_INTERVAL_MS ||
+      saves % LO_REVISOR_BACKUP_EVERY === 0;
+    if (previous.version > 0 && (veryLargeChange || periodic)) {
+      loRevisorSnapshot_(read.raw, veryLargeChange ? 'antes-mudanca-grande' : 'periodico', previous.version);
+      props.setProperty(backupAtKey, String(now));
+    }
+    const next = {
+      formato:'revisor-letras-2027-v1',
+      version:previous.version + 1,
+      updatedAt:new Date().toISOString(),
+      revisoes:request.revisoes
+    };
+    read.file.setContent(JSON.stringify(next, null, 2));
+    props.setProperty(saveCountKey, String(saves + 1));
+    return {version:next.version, updatedAt:next.updatedAt, conflict:false};
+  } finally {
+    lock.releaseLock();
+  }
+}
+function backupNow() {
+  loTestingGuard_();
+  const lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    const read = loRevisorRead_();
+    loRevisorSnapshot_(read.raw, 'manual', read.data.version);
+    return {ok:true, version:read.data.version};
+  } finally {
+    lock.releaseLock();
+  }
 }
