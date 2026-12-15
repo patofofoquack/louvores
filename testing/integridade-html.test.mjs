@@ -23,3 +23,11 @@ test('o frontend conserva as áreas principais e a montagem', () => {
   assert.match(html, /<script\b/);
   assert.match(html, /<\/script\s*>/);
 });
+
+test('cabeçalho mantém o nome e perfil juntos com ícone de pessoa', () => {
+  assert.match(html, /\.lo-profile-identity\{[^}]*row-gap:4px/);
+  assert.match(html, /id="loProfileName"/);
+  assert.match(html, /id="loConnectivityText"/);
+  assert.match(html, /id="myAreaOpen"[^>]*><svg class="lo-user-icon"/);
+  assert.doesNotMatch(html, /id="myAreaOpen"[^>]*>♙/);
+});
