@@ -2328,6 +2328,41 @@ function page(p){
  if(p==='history'){renderHistory();renderHistoryDetail();if(navigator.onLine)loadHistory().catch(()=>{})}
  window.scrollTo({top:0,behavior:'instant'});
 }
+// Gestos horizontais entre abas visiveis: nao interferem com rolagem vertical nem campos.
+(function installTabSwipe(){
+ const order=['projection','editor','history','manage'];
+ const containers=['projectionpage','editor','history','manage'];
+ let origin=null;
+ document.addEventListener('touchstart',event=>{
+  origin=null;
+  if(event.touches.length!==1||!userProfile||loAreaIsOpen()||
+     $('mainNav').classList.contains('hidden')||!order.includes(state.page))return;
+  const target=event.target;
+  if(!(target instanceof Element))return;
+  if(!target.closest(containers.map(id=>'#'+id).join(',')))return;
+  if(target.closest('input,textarea,select,button,a,[contenteditable="true"],[role="slider"],[role="textbox"]'))return;
+  const touch=event.touches[0];
+  // Reservar as extremidades para o gesto Voltar do sistema.
+  if(touch.clientX<25||touch.clientX>window.innerWidth-25)return;
+  origin={x:touch.clientX,y:touch.clientY,page:state.page,at:Date.now()};
+ },{passive:true});
+ document.addEventListener('touchend',event=>{
+  if(!origin||event.changedTouches.length!==1){origin=null;return;}
+  const start=origin;origin=null;
+  if(state.page!==start.page||loAreaIsOpen()||Date.now()-start.at>1100)return;
+  const touch=event.changedTouches[0];
+  const dx=touch.clientX-start.x,dy=touch.clientY-start.y;
+  if(Math.abs(dx)<75||Math.abs(dx)<Math.abs(dy)*1.5)return;
+  const available=order.filter(id=>{
+   const button=document.querySelector('#mainNav [data-page="'+id+'"]');
+   return button&&!button.classList.contains('hidden')&&!button.disabled;
+  });
+  const current=available.indexOf(start.page);
+  const next=available[current+(dx<0?1:-1)];
+  if(next)page(next);
+ },{passive:true});
+ document.addEventListener('touchcancel',()=>{origin=null},{passive:true});
+})();
 function selected(){return state.slots.filter(validSlot)}
 const API_URL='https://script.google.com/macros/s/AKfycbz3zHDc2w_2ty5_KxnR4sLt7CyiIoRYl8_dfChsSJNcesUepkiJ8IGI88sJDv3ilU92/exec';
 let apiSequence=0;
