@@ -62,6 +62,20 @@ html:not(.app-ready) .app{visibility:hidden}
  #testingRoleLab .lab-hint{font-size:12px}
  .app{width:min(510px,calc(100vw - 655px));max-width:none;margin-left:calc(635px + (100vw - 655px - min(510px,100vw - 655px))/2);margin-right:0}
 }
+
+.admin-fold{border:1px solid #dce5f0;border-radius:13px;margin-top:17px;background:#f6f9fd;overflow:hidden}
+.admin-fold>summary{list-style:none;cursor:pointer;padding:15px 14px;font-size:14px;font-weight:750;color:#244d7b;display:flex;flex-direction:column;gap:4px;position:relative}
+.admin-fold>summary::-webkit-details-marker{display:none}
+.admin-fold>summary:after{content:'⌄';position:absolute;right:14px;font-size:20px}
+.admin-fold[open]>summary:after{content:'⌃'}
+.admin-fold-subtitle{font-size:11px;font-weight:450;color:#8492a3}
+.admin-fold-body{background:#fff;border-top:1px solid #e4eaf2;padding:13px}
+.admin-perms{display:grid;gap:7px;margin:12px 0}
+.admin-perm{display:flex;gap:9px;align-items:flex-start;padding:10px;border:1px solid #e3e9f1;border-radius:9px;font-size:12px;line-height:1.4}
+.admin-perm input{accent-color:#315b93}
+#labAdminRequests .row{flex-wrap:wrap;gap:6px}
+#labAdminRequests .row>span{flex-basis:100%;font-size:12px;font-weight:700}
+#realAdminPermissions .optionline{display:flex;gap:8px;align-items:flex-start;border:1px solid #e3e9f1;border-radius:9px;padding:9px}
 </style>
 </head><body><main class="app">
 <header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="muted" id="connectivity" aria-live="polite">Conectando...</span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área">♙</button></div></header>
@@ -74,12 +88,12 @@ html:not(.app-ready) .app{visibility:hidden}
   </div>
  </div></div>
 <section id="myArea" class="card hidden" aria-labelledby="myAreaHeading">
-<div class="row"><div class="sectiontitle" id="myAreaHeading">Minha área</div><button id="myAreaClose" type="button" class="outline">Fechar</button></div>
+<div class="row"><div class="sectiontitle" id="myAreaHeading">Minha área</div><button id="myAreaClose" type="button" class="outline">← Voltar</button></div>
 <label class="formlabel" for="myAreaName">Seu nome</label><input id="myAreaName" class="simpleinput" maxlength="70" autocomplete="name" placeholder="Seu nome">
 <label class="formlabel" for="myAreaProfile">Perfil desejado</label><select id="myAreaProfile" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select>
 <p class="hint" id="myAreaPermissionsNote">Alterar o perfil não concede novas permissões automaticamente.</p>
 <button id="myAreaSave" class="primary full" type="button">Salvar alterações</button><p class="status" id="myAreaStatus" role="status"></p>
-<div id="realAdminArea" class="hidden"><div class="sectiontitle">Administração</div><p class="hint">Solicitações de mudança de perfil e cadastros pendentes.</p><button class="outline full" id="realAdminRefresh" type="button">Atualizar solicitações</button><div id="realAdminRequests"></div>
+<div id="realAdminArea" class="hidden"><details id="realAdminPanel" class="admin-fold"><summary>⚙ Administração <span class="admin-fold-subtitle">Perfis e permissões individuais</span></summary><div class="admin-fold-body"><p class="hint">Cadastros, solicitações e permissões individuais.</p><button class="outline full" id="realAdminRefresh" type="button">Atualizar cadastros</button><div id="realAdminRequests"></div>
 <div id="realAdminEditor" class="hidden" style="border-top:1px solid #e8edf3;margin-top:12px;padding-top:12px">
 <div class="sectiontitle" id="realAdminEditorTitle">Editar permissões</div>
 <label class="formlabel" for="realAdminRole">Perfil autorizado</label>
@@ -92,7 +106,7 @@ html:not(.app-ready) .app{visibility:hidden}
 <button id="realAdminTransferButton" class="outline full" type="button">Transferir e desativar o anterior</button>
 <button id="realAdminCancel" class="outline full" style="margin-top:8px" type="button">Fechar edição</button>
 <p id="realAdminEditStatus" class="status" role="status"></p>
-</div></div><div id="labAdminArea" class="hidden"><div class="sectiontitle">🧪 Administração (simulação)</div><p class="hint">Aprovações fictícias, sem alterações no cadastro real.</p><div id="labAdminRequests"></div></div>
+</div></div></details></div><div id="labAdminArea" class="hidden"><details id="labAdminPanel" class="admin-fold"><summary>🧪 Administração <span class="admin-fold-subtitle">Gerenciar perfis fictícios</span></summary><div class="admin-fold-body"><p class="hint">Simule aprovações, perfis e permissões sem alterar dados reais.</p><div id="labAdminRequests"></div><div id="labAdminEditor" class="hidden"><div class="sectiontitle" id="labAdminEditorTitle">Permissões fictícias</div><label class="formlabel" for="labAdminRole">Perfil autorizado</label><select id="labAdminRole" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select><div id="labAdminPermissions" class="admin-perms"></div><button id="labAdminSave" class="primary full" type="button">Salvar permissões fictícias</button><button id="labAdminCancel" class="outline full" type="button" style="margin-top:8px">Fechar edição</button><p id="labAdminEditStatus" class="status" role="status"></p></div></div></details></div>
 </section>
 <section id="profileChoice" class="card hidden"><div class="profile-options"><label for="profileName" class="profile-name-label">Seu nome</label><input class="profile-name-field" id="profileName" type="text" autocomplete="name" maxlength="70" placeholder="Como você deseja aparecer nas listas" aria-describedby="profileNameError"><div id="profileNameError" class="profile-name-error" role="status" aria-live="polite"></div><p class="profile-identity-note">Escolha seu perfil abaixo. O nome e a escolha ficam salvos neste aparelho.</p><button class="outline full" id="chooseInstrument">♫ Instrumentista</button><button class="outline full" id="chooseProjection">▣ Projeção</button><button class="outline full" id="chooseWorker">◉ Obreiro</button><button class="outline full" id="chooseMember">♡ Membro</button></div></section>
 <section id="registrationBox" class="registration-box hidden" aria-live="polite"><strong id="registrationTitle">Cadastro aguardando liberação</strong><p id="registrationDescription">Enquanto isso, você pode consultar o catálogo e o histórico.</p><div id="registrationUnlock"><input id="registrationPassword" type="password" autocomplete="off" placeholder="Senha de liberação"><button id="registrationUnlockButton" type="button" class="outline">Liberar com senha</button></div><p id="registrationMessage" class="registration-message"></p></section><section id="projectionpage" class="hidden"><div id="projectionCard" class="preview"></div><div id="projectionEmptyState" class="card hidden" role="status" aria-live="polite"></div>
@@ -315,11 +329,41 @@ function loFillMyArea(){
   ?'Perfil autorizado: '+(roles[active]||'Membro')+'. Perfil solicitado: '+(roles[requested]||'Membro')+'. As permissões anteriores continuam valendo.'
   :'Alterar o perfil não concede novas permissões automaticamente. As permissões atuais ficam preservadas.';
 }
+let loAreaReturnPage=null;
+function loAreaIsOpen(){return !$('myArea').classList.contains('hidden')}
+function loAreaShow(){
+ if(!userProfile||loAreaIsOpen())return;
+ loAreaReturnPage=state.page;
+ loFillMyArea();
+ $('myAreaStatus').textContent='';
+ $('myArea').classList.remove('hidden');
+ $('mainNav').classList.add('hidden');
+ $('editionGlobal').classList.add('hidden');
+ $('registrationBox').classList.add('hidden');
+ ['projectionpage','editor','previewpage','history','manage','profileChoice'].forEach(id=>$(id).classList.add('hidden'));
+ $('myAreaOpen').setAttribute('aria-expanded','true');
+ window.scrollTo({top:0,behavior:'instant'});
+}
+function loAreaHide(){
+ if(!loAreaIsOpen())return;
+ $('myArea').classList.add('hidden');
+ $('myAreaOpen').setAttribute('aria-expanded','false');
+ $('mainNav').classList.remove('hidden');
+ const returning=loAreaReturnPage||state.page;
+ loAreaReturnPage=null;
+ page(returning);
+ loRenderRegistration();
+}
 function loOpenMyArea(){
  if(!userProfile)return;
- const area=$('myArea'),open=area.classList.contains('hidden');
- area.classList.toggle('hidden',!open);
- if(open){loFillMyArea();$('myAreaStatus').textContent='';area.scrollIntoView({behavior:'smooth',block:'start'});}
+ if(loAreaIsOpen()){loCloseMyArea();return;}
+ window.history.pushState({...window.history.state,louvoresMyArea:true},'',window.location.href);
+ loAreaShow();
+}
+function loCloseMyArea(){
+ if(!loAreaIsOpen())return;
+ if(window.history.state?.louvoresMyArea){window.history.back();return;}
+ loAreaHide();
 }
 async function loSaveMyArea(){
  if(isSimulating()){
@@ -458,6 +502,31 @@ async function loRenderAdminRequests(){
   }
  }catch(err){root.textContent=err.message||'Falha ao consultar cadastros.'}
 }
+let labAdminEditingId=null;
+function labAdminEditUser(id){
+ if(!labAdminSimulated())return;
+ const u=labUsers.find(x=>x.id===id&&x.id!=='fake-admin');if(!u)return;
+ labAdminEditingId=id;
+ $('labAdminEditor').classList.remove('hidden');
+ $('labAdminEditorTitle').textContent='Gerenciar: '+u.name;
+ $('labAdminRole').value=u.approvedRole;
+ const root=$('labAdminPermissions');root.replaceChildren();
+ for(const [key,label] of Object.entries(LO_PERMISSION_LABELS)){
+  const row=document.createElement('label');row.className='admin-perm';
+  const check=document.createElement('input');check.type='checkbox';check.value=key;check.checked=u.permissions.includes(key);
+  row.append(check,document.createTextNode(' '+label));root.append(row);
+ }
+ $('labAdminEditStatus').textContent='';
+ $('labAdminEditor').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function labAdminSaveUser(){
+ const u=labUsers.find(x=>x.id===labAdminEditingId);
+ if(!labAdminSimulated()||!u||u.id==='fake-admin')return;
+ u.approvedRole=$('labAdminRole').value;u.requestedRole=u.approvedRole;
+ u.permissions=[...$('labAdminPermissions').querySelectorAll('input:checked')].map(x=>x.value);
+ labPersistUsers();labRenderUsers();labRenderAdminRequests();
+ $('labAdminEditStatus').textContent='Perfil e permissões fictícias salvos neste navegador.';
+}
 function labRenderAdminRequests(){
  const root=$('labAdminRequests');root.replaceChildren();
  const users=labUsers.filter(x=>x.id!=='fake-admin');
@@ -473,7 +542,8 @@ function labRenderAdminRequests(){
    labPersistUsers();labRenderUsers();labRenderAdminRequests();
    $('myAreaStatus').textContent='Mudança de '+u.name+' aprovada na simulação. Nenhum registro real foi alterado.';
   };
-  item.append(label,btn);root.append(item);
+  const edit=document.createElement('button');edit.type='button';edit.className='outline';edit.textContent='Permissões';edit.onclick=()=>labAdminEditUser(u.id);
+  item.append(label,btn,edit);root.append(item);
  }
 }
 function loRenderRegistration(){
@@ -1235,6 +1305,13 @@ function renderResults(show=true){
  r.classList.add('show');
 }
 function page(p){
+ if(loAreaIsOpen()){
+  $('myArea').classList.add('hidden');
+  $('mainNav').classList.remove('hidden');
+  $('myAreaOpen').setAttribute('aria-expanded','false');
+  loAreaReturnPage=null;
+  if(window.history.state?.louvoresMyArea)window.history.replaceState(null,'',window.location.href);
+ }
  if(!isSimulating()&&isMemberOnly()&&!['history','manage'].includes(p))p='manage';
  if(isSimulating()&&({projection:'viewList',editor:'buildList',history:'viewHistory',manage:'viewCatalog'}[p])&&!hasPerm(({projection:'viewList',editor:'buildList',history:'viewHistory',manage:'viewCatalog'}[p])))return;
  state.page=p;
@@ -1730,6 +1807,8 @@ function openHistoryRecord(rec){
  window.scrollTo({top:0,behavior:'instant'});
 }
 window.addEventListener('popstate',event=>{
+ if(event.state?.louvoresMyArea){if(!loAreaIsOpen())loAreaShow();return;}
+ if(loAreaIsOpen())loAreaHide();
  const id=event.state?.louvoresHistoryDetail;
  if(id){
   const rec=state.history.find(r=>r.id===id);
@@ -1967,13 +2046,16 @@ $('chooseWorker').onclick=()=>startNamedProfile('worker');
 $('chooseMember').onclick=()=>startNamedProfile('member');
 $('registrationUnlockButton').onclick=loUnlockRegistration;
 $('myAreaOpen').onclick=loOpenMyArea;
-$('myAreaClose').onclick=()=>{$('myArea').classList.add('hidden')};
+$('myAreaClose').onclick=loCloseMyArea;
 $('myAreaSave').onclick=loSaveMyArea;
 $('realAdminRefresh').onclick=()=>loRenderAdminRequests().catch(console.warn);
 $('realAdminSave').onclick=loAdminSave;
 $('realAdminDisable').onclick=loAdminDisable;
 $('realAdminTransferButton').onclick=loAdminTransfer;
 $('realAdminCancel').onclick=()=>{$('realAdminEditor').classList.add('hidden');loAdminSelectedId=null;};
+$('labAdminSave').onclick=labAdminSaveUser;
+$('labAdminCancel').onclick=()=>{$('labAdminEditor').classList.add('hidden');labAdminEditingId=null;};
+$('labAdminRole').onchange=()=>{const set=new Set(LAB_PRESETS[$('labAdminRole').value]||[]);$('labAdminPermissions').querySelectorAll('input').forEach(x=>x.checked=set.has(x.value))};
 $('realAdminRole').onchange=()=>{
  const role=$('realAdminRole').value,perms=new Set(LAB_PRESETS[role]||[]);
  $('realAdminPermissions').querySelectorAll('input').forEach(x=>x.checked=perms.has(x.value));
