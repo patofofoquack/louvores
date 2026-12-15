@@ -12,7 +12,8 @@ Atualizado em 14/12/2026. Ambiente de trabalho: **branch testing**, Apps Script 
 - [x] Novo login administrativo com senha configurada **fora do código** no Apps Script Testing.
 - [x] Sessão administrativa de até 6 horas; um ID de dispositivo não basta para ações administrativas.
 - [x] Uma identidade administrativa pode vincular até **dois aparelhos**; o painel a apresenta uma única vez. Alterações de nome, perfil e permissões são replicadas nos dois vínculos.
-- [x] Desativado o bypass por `migracaoLegada` informado pelo navegador, que permitia elevar permissões.
+- [x] Restaurada a **migração automática intencional** de usuários antigos, com janela de transição configurada no servidor (`LOUV_TESTING_LEGACY_MIGRATION_UNTIL`). Os usuários novos, fora dela, aguardam autorização.
+- [ ] Antes da main, validar o recorte da migração: o sinal `migracaoLegada` vem do armazenamento local e pode ser falsificado. Uma janela aberta não prova que um usuário é antigo; para controle rigoroso, usar uma lista confiável dos aparelhos preexistentes ou um processo de importação pré-autorizado.
 - [x] Checagem de sintaxe JavaScript e testes isolados do fluxo administrativo, prova de aparelho, recusa de credencial falsa, terceiro aparelho, nome/perfil compartilhados, cadastro pendente e liberação com PIN.
 - [ ] Instalar/implantar o backend atualizado no Apps Script Testing, configurar propriedades e testar pelo navegador.
 - [ ] Validar a comunicação real entre dois aparelhos e planilha Testing.
@@ -35,6 +36,7 @@ Atualizado em 14/12/2026. Ambiente de trabalho: **branch testing**, Apps Script 
    - `LOUV_TESTING_ADMIN_SECRET`: senha administrativa **nova, exclusiva e com pelo menos 20 caracteres**. Não escrever a senha em chat, GitHub ou na página HTML.
    - `LOUV_TESTING_ADMIN_NAME`: nome que deve aparecer tanto no celular quanto no computador (mesmo nome/conta).
    - `LOUVORES_PIN`: senha da igreja para liberar o cadastro inicial, com pelo menos 12 caracteres (não é a senha do administrador).
+   - `LOUV_TESTING_LEGACY_MIGRATION_UNTIL`: **somente durante a transição**, data/hora de encerramento em UTC no formato `2026-12-31T23:59:59Z`. Sem essa propriedade, migração automática fica desabilitada. **Não deixe a janela aberta após cadastrar usuários antigos.**
    - `LOUV_TESTING_ADMIN_DEVICES_V1`: deixar ausente ou `[]` antes do primeiro vínculo; contém os IDs dos dois aparelhos autorizados. Não usar para testar dispositivos extras sem primeiro revogar uma autorização.
 4. Executar `verificarTesting()` para confirmar isolamento e autorizar escopos. Atualizar a implantação Web App do **Testing** para nova versão.
 5. Acessar o Testing no celular e selecionar **Já sou o administrador**, informar a senha administrativa. Repetir no computador com a **mesma senha**. Confirmar que ambos mostram o mesmo nome e administração. As sessões expiram após 6 horas e requerem nova entrada.
