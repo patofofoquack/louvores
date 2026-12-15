@@ -144,7 +144,6 @@ function doGet(e) {
     if (p.action === 'padroes_perfis') return loJson(loRegDefaultsPublic_(),p.callback);
     if (p.action === 'nome_disponivel') return loJson(loRegNameAvailable_(p.nome,p.deviceId),p.callback);
     if (p.action === 'admin_device_list') return loJson(loRegAdminDeviceList_(p.deviceId),p.callback);
-    if (p.action === 'registros_admin') return loJson(loRegAdminList_(p.token),p.callback);
     if (p.action === 'historico') return loJson({sucesso:true,historico:consultarHistorico()},p.callback);
     if (p.action === 'catalogo_manual') return loJson({sucesso:true,mudancas:loCatalogRows()},p.callback);
     // Somente a rota sem ?action exibe a interface Testing; as APIs continuam JSON/JSONP.
@@ -357,42 +356,6 @@ function loRegAdminDeviceTransfer_(b){
  loRegSheet_().getRange(source.row,8).setValue(new Date());
  return {sucesso:true,registro:loRegPublic_(loRegFind_(target.id))};
 }
-function loRegAdminPin_(pin){
- const expected=PropertiesService.getScriptProperties().getProperty('LOUVORES_ADMIN_PIN');
- if(!expected||expected.length<12)throw Error('Senha do administrador não configurada.');
- if(String(pin||'')!==expected)throw Error('Senha administrativa incorreta.');
-}
-function loRegAdminSession_(b){
- loRegAdminPin_(b.pin);
- const token=String(b.token||'');
- if(!/^adm_[A-Za-z0-9_-]{24,90}$/.test(token))throw Error('Token inválido.');
- CacheService.getScriptCache().put('lo-admin-'+token,'1',900);
- return {sucesso:true};
-}
-function loRegAdminList_(token){
- if(!CacheService.getScriptCache().get('lo-admin-'+String(token||'')))throw Error('Sessão expirada.');
- return {sucesso:true,registros:loRegAll_().map(loRegPublic_)};
-}
-function loRegAdminAction_(b){
- loRegAdminPin_(b.pin);
- const id=loRegId_(b.deviceId),r=loRegFind_(id);if(!r)throw Error('Cadastro não encontrado.');
- if(b.action==='admin_approve')return loRegApprove_(id,b.perfil||r.solicitado,b.permissoes);
- if(b.action==='admin_disable'){loRegSheet_().getRange(r.row,6).setValue('disabled');return {sucesso:true};}
- if(b.action==='admin_transfer'){
-  const old=loRegFind_(b.oldDeviceId);
-  if(!old||old.status!=='active'||old.id===id)throw Error('Registro antigo inválido.');
-  const result=loRegApprove_(id,old.perfil,loRegPerms_(old));
-  loRegSheet_().getRange(old.row,6).setValue('disabled');
-  return result;
- }
- throw Error('Ação administrativa inválida.');
-}
-
-function loVerifyPin(value) {
-  const expected = PropertiesService.getScriptProperties().getProperty('LOUVORES_PIN');
-  if (!expected || expected.length < 12) throw new Error('Senha de edição não configurada no Apps Script.');
-  if (typeof value !== 'string' || value !== expected) throw new Error('Senha de edição inválida.');
-}
 function loValidate(c) {
   if (!c || typeof c.id!=='string' || !/^[a-zA-Z0-9_-]{8,90}$/.test(c.id)) throw new Error('Identificador inválido.');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(c.data) || isNaN(Date.parse(c.data+'T12:00:00Z'))) throw new Error('Data inválida.');
@@ -411,7 +374,7 @@ function loValidate(c) {
   return clean;
 }
 function loRows(id,musicas) { return musicas.map((m,i)=>[id,i+1,m.catalogoId,m.numero,m.nome,m.personalizado,m.tom,!!m.aposPalavra,m.operacaoId||'']); }
-function loPerform(op,c,pin) {
+function loPerform(op,c) {
   const songs=loValidate(c), a=loCultosSheet(), b=loSongsSheet();
   // Nenhuma senha de edição: autorização vem das permissões do aparelho.
   const hoje=Utilities.formatDate(new Date(),LO_TZ,'yyyy-MM-dd');
@@ -642,7 +605,7 @@ function doPost(e) {
     loTestingGuard_();
     const body=JSON.parse((e && e.parameter && e.parameter.payload) || (e && e.postData && e.postData.contents) || '{}');
     const act=String(body.action||'');
-    const actions=['registrar','atualizar_identidade','admin_device_defaults','admin_device_approve','admin_device_disable','admin_device_transfer','liberar_senha','admin_session','admin_approve','admin_disable','admin_transfer','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
+    const actions=['registrar','atualizar_identidade','admin_device_defaults','admin_device_approve','admin_device_disable','admin_device_transfer','liberar_senha','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
     if(!actions.includes(act))throw Error('Ação desconhecida.');
     lock=LockService.getScriptLock();lock.waitLock(20000);
     if(act==='registrar')return loJson(loRegRegister_(body));
@@ -652,14 +615,12 @@ function doPost(e) {
     if(act==='admin_device_disable')return loJson(loRegAdminDeviceDisable_(body));
     if(act==='admin_device_transfer')return loJson(loRegAdminDeviceTransfer_(body));
     if(act==='liberar_senha')return loJson(loRegUnlock_(body));
-    if(act==='admin_session')return loJson(loRegAdminSession_(body));
-    if(act.startsWith('admin_'))return loJson(loRegAdminAction_(body));
     const perm=act==='salvar'?'buildList':act==='editar'||act==='excluir_culto'?'editHistory':
       ['criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica'].includes(act)?'editCatalog':
       ['encerrar_culto','cancelar_culto'].includes(act)?'closeService':'afterWord';
     const owner=loRegRequire_(body.deviceId,perm);
     if(act==='salvar'&&body.culto)body.culto.montadoPor=owner.nome;
-    return loJson(['salvar','editar'].includes(act)?loPerform(act,body.culto,''):['adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto'].includes(act)?loAfterWord(body):act==='cancelar_culto'?loCancelarCulto(body):act==='excluir_culto'?loExcluirCulto(body):loCatalogWrite(body));
+    return loJson(['salvar','editar'].includes(act)?loPerform(act,body.culto):['adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto'].includes(act)?loAfterWord(body):act==='cancelar_culto'?loCancelarCulto(body):act==='excluir_culto'?loExcluirCulto(body):loCatalogWrite(body));
   } catch(err) { return loJson({sucesso:false,erro:String(err.message||err)}); }
   finally {if(lock)lock.releaseLock();}
 }
