@@ -674,8 +674,10 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
  let gesture=null,active=null;
  const nav=()=> $('loAreaTabs');
  const enabled=()=>loAreaIsOpen()&&loAdminAreaAvailable()&&!nav().classList.contains('hidden');
- const validTarget=el=>el instanceof Element&&!!el.closest('#myArea')&&
-  !el.closest('#loAreaTabs,input,textarea,select,[contenteditable],[role="slider"],[role="textbox"],.lo-role-picker,.lo-matrix-scroll');
+ // Vale tambem no fundo fora do cartao branco: somente controles de
+ // digitacao e a barra de navegacao ficam fora do gesto.
+ const validTarget=el=>el instanceof Element&&
+  !el.closest('#loAreaTabs,.top,input,textarea,select,[contenteditable],[role="slider"],[role="textbox"]');
  function snapshot(tab){
   // Copias apenas visuais: os formularios e permissoes reais nunca sao movidos.
   const node=document.createElement('section');
@@ -777,8 +779,8 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
   if(!g||g.locked||e.touches.length!==1||!enabled()||loCurrentAreaTab!==g.from)return;
   const t=e.touches[0],dx=t.clientX-g.x,dy=t.clientY-g.y;
   if(!g.dragging){
-   if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)*1.1){g.locked=true;return}
-   if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.1)return;
+   if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*1.15){g.locked=true;return}
+   if(Math.abs(dx)<9||Math.abs(dx)<Math.abs(dy))return;
    g.dir=dx<0?-1:1;
    const toIndex=order.indexOf(g.from)+(g.dir<0?1:-1);
    if(toIndex<0||toIndex>=order.length){g.locked=true;return}
@@ -794,7 +796,7 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
   const g=gesture;gesture=null;
   if(!g?.dragging||!g.g||e.changedTouches.length!==1)return;
   const dx=e.changedTouches[0].clientX-g.x;
-  const complete=dx*g.dir>0&&Math.abs(dx)>Math.min(65,g.g.width*.22);
+  const complete=dx*g.dir>0&&Math.abs(dx)>Math.min(48,g.g.width*.16);
   const current=Math.max(-g.g.width,Math.min(g.g.width,dx));
   move(g.g,complete?g.to:null,{from:current,to:complete?g.dir*g.g.width:0},190);
  },{passive:true});
