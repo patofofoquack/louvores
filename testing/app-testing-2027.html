@@ -205,8 +205,6 @@ html:not(.app-ready) .app{visibility:hidden}
 #loAdminPendingBadge.lo-presence-unread{animation:lo-admin-pulse 1.8s ease-in-out infinite}
 .lo-account-tabs button{display:flex;align-items:center;justify-content:center;gap:4px}
 #loPeopleUnreadDot{width:9px;height:9px}
-.lo-person>summary.lo-person-has-online{padding-left:33px}
-.lo-person-online{position:absolute;left:15px;top:20px;width:11px;height:11px}
 @keyframes lo-admin-pulse{50%{box-shadow:0 0 0 7px #2589ef00}}
 @media(prefers-reduced-motion:reduce){#loAdminPendingBadge{animation:none}}
 #registrationBox{margin:17px 0 4px;background:#f9fbff;border-color:#e2e9f3}
@@ -899,10 +897,6 @@ function loCreatePerson(person,sim){
  const summary=document.createElement('summary'),title=document.createElement('strong'),subtitle=document.createElement('small');
  title.textContent=sim?person.name:person.nome;
  subtitle.textContent=(person.status==='pending'?'Aguardando liberação · ':person.status==='disabled'?'Desativado · ':'')+(loRoleLabels[role]||role)+(person.solicitado&&person.perfil!==person.solicitado?' · Mudança solicitada':'');
- if(!sim&&person.online){
-  const dot=document.createElement('span');dot.className='lo-presence-dot lo-person-online';dot.setAttribute('aria-label','Online');dot.title='Online agora';
-  summary.insertBefore(dot,title);summary.classList.add('lo-person-has-online');
- }
  summary.append(title,subtitle);card.append(summary);
  const content=document.createElement('div');content.className='lo-person-content';
  const roleLine=document.createElement('div');roleLine.className='lo-person-role';const roleName=document.createElement('span');roleName.textContent='Perfil principal';
@@ -965,7 +959,7 @@ function loRenderPersonCards(sim){
 const LO_ADMIN_NOTICES_PREF='louvores_testing_admin_notices_v1';
 const LO_ADMIN_NOTIFIED_IDS='louvores_testing_admin_notified_v1';
 const LO_ADMIN_READ_IDS='louvores_testing_admin_read_v1';
-let loAdminPendingIds=[],loAdminPolling=false,loLastPresenceAt=0;
+let loAdminPendingIds=[],loAdminPolling=false;
 function loPendingRecords(records){return (records||[]).filter(r=>r.status==='pending'||r.status==='active'&&r.solicitado!==r.perfil)}
 function loAdminReadIds(){try{const ids=JSON.parse(localStorage.getItem(LO_ADMIN_READ_IDS)||'[]');return Array.isArray(ids)?ids:[]}catch{return []}}
 function loAdminHasUnread(){return loIsAdmin&&!isSimulating()&&loAdminPendingIds.some(id=>!loAdminReadIds().includes(id))}
@@ -974,18 +968,11 @@ function loMarkAdminPendingRead(){
  try{localStorage.setItem(LO_ADMIN_READ_IDS,JSON.stringify(loAdminPendingIds))}catch{}
  loUpdateAdminPendingUI();
 }
-async function loSendPresence(){
- if(!loDeviceId||!userProfile||isSimulating()||!navigator.onLine||document.hidden)return;
- if(Date.now()-loLastPresenceAt<45000)return;
- loLastPresenceAt=Date.now();
- try{await loRegistrationPost({action:'presenca',deviceId:loDeviceId})}
- catch(e){loLastPresenceAt=0;console.warn('Presença não atualizada:',e)}
-}
 function loAdminNoticesEnabled(){try{return localStorage.getItem(LO_ADMIN_NOTICES_PREF)==='1'}catch{return false}}
 function loUpdateAdminPendingUI(){
  const count=loIsAdmin&&!isSimulating()?loAdminPendingIds.length:0,unread=loAdminHasUnread(),badge=$('loAdminPendingBadge');
  // Verde = aparelho online; azul = solicitação ainda não consultada na aba Permissões pessoais.
- const online=!!userProfile&&!isSimulating()&&navigator.onLine&&!document.hidden&&!!loRegistration&&loRegistration.status!=='disabled';
+ const online=!!userProfile&&!isSimulating()&&!!userProfile&&!isSimulating();
  badge.classList.toggle('hidden',!online&&!unread);
  badge.classList.toggle('lo-presence-unread',unread);
  badge.title=unread?'Há novas solicitações para analisar':online?'Online':'';
@@ -1072,7 +1059,7 @@ async function loSyncRegistration(create=false){
     if(response?.registro)break;
    }
   }
-  if(response?.registro){loIsAdmin=!!response.admin;loApplyRegistration(response.registro);loSendPresence().catch(console.warn);if(loIsAdmin)loCheckAdminPending().catch(console.warn);else loClearAdminPending();}
+  if(response?.registro){loIsAdmin=!!response.admin;loApplyRegistration(response.registro);if(loIsAdmin)loCheckAdminPending().catch(console.warn);else loClearAdminPending();}
   else if(create)throw Error('Cadastro enviado, mas ainda não confirmado. Tente novamente.');
  }catch(e){$('registrationMessage').textContent=e.message;loRenderRegistration()}
  finally{loRegisterBusy=false}
@@ -2688,7 +2675,7 @@ try{const cached=JSON.parse(localStorage.getItem(LO_REG_CACHE_KEY)||'null');if(c
 const savedProfile=storedProfile();userName=storedName();
 if(savedProfile&&userName){startProfile(savedProfile);loSyncRegistration(true).catch(console.warn)}else showProfileChoice();
 renderSlots();renderPreview();updateCount();refreshPending();loadCatalog();
-if(navigator.onLine&&!isReadOnlyProfile())syncPending().catch(console.warn);window.addEventListener('online',()=>{loSyncRegistration(true).catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn)});document.addEventListener('visibilitychange',()=>{loUpdateAdminPendingUI();if(!document.hidden){loSyncRegistration(false).catch(console.warn);loSendPresence().catch(console.warn);if(loIsAdmin)loCheckAdminPending().catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn);if(state.page==='projection')refreshProjection().catch(console.warn)}});
+if(navigator.onLine&&!isReadOnlyProfile())syncPending().catch(console.warn);window.addEventListener('online',()=>{loSyncRegistration(true).catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn)});document.addEventListener('visibilitychange',()=>{loUpdateAdminPendingUI();if(!document.hidden){loSyncRegistration(false).catch(console.warn);if(loIsAdmin)loCheckAdminPending().catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn);if(state.page==='projection')refreshProjection().catch(console.warn)}});
 // Durante o culto: atualizações rápidas. Antes do primeiro repertório do dia:
  // consulta leve a cada 30s; depois do encerramento (manual ou automático), para.
 setInterval(()=>{if(userProfile&&!document.hidden&&navigator.onLine){loSyncRegistration(false).catch(console.warn);loSendPresence().catch(console.warn)}},60000);
