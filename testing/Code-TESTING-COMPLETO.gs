@@ -272,11 +272,7 @@ function loRegRegister_(b){
  if(nome.length<2)throw Error('Informe seu nome.');
  const old=loRegFind_(id);
  if(!old||old.status==='pending')loRegAssertNameFree_(nome,[id]);
- // Migração única: só aparelhos com dados anteriores à versão de cadastro
- // podem ser liberados sem aprovação. Novas entradas ficam pendentes.
- // A elegibilidade é congelada no navegador antes de gravar novos dados.
- // Flag de migração enviada pelo cliente nunca é prova de autorização.
- const migracaoLegada=false;
+ // Todos os cadastros novos aguardam autorização (sem bypass enviado pelo navegador).
  if(old){
   if(old.status==='pending'){
    loRegSheet_().getRange(old.row,2,1,2).setValues([[nome,role]]);
@@ -286,7 +282,7 @@ function loRegRegister_(b){
   return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
  }
  loRegSheet_().appendRow([id,nome,role,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date()]);
- if(!migracaoLegada)loRegNotifyAdmin_('novo',nome,role);
+ loRegNotifyAdmin_('novo',nome,role);
  // Apenas administração autenticada ou senha válida libera o cadastro.
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
 }
@@ -331,7 +327,7 @@ function loAdminLogin_(b){
    props.setProperty(LO_ADMIN_DEVICES_PROP,JSON.stringify(devices));
   }
   const first=loRegFind_(devices[0]);
-  const name=String(props.getProperty('LOUV_TESTING_ADMIN_NAME')||first?.nome||'Administrador').trim().replace(/\\s+/g,' ').slice(0,70);
+  const name=String(props.getProperty('LOUV_TESTING_ADMIN_NAME')||first?.nome||'Administrador').trim().replace(/\s+/g,' ').slice(0,70);
   let r=loRegFind_(id);
   if(!r){
    loRegSheet_().appendRow([id,name,'instrument','member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date()]);
