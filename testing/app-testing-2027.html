@@ -1036,7 +1036,7 @@ function loPersonHasPending(p,sim){return sim?p.requestedRole!==p.approvedRole:p
 function loRenderPersonCards(sim){
  const host=$(sim?'fakePersons':'realPersons'),people=(sim?labUsers.filter(x=>x.id!=='fake-admin'):loAdminRecords).slice().sort((a,b)=>Number(loPersonHasPending(b,sim))-Number(loPersonHasPending(a,sim))||(sim?a.name:a.nome).localeCompare(sim?b.name:b.nome,'pt-BR')),opened=new Set([...host.querySelectorAll('details[open]')].map(x=>x.dataset.personId));host.replaceChildren();
  $(sim?'fakeCount':'realCount').textContent=people.length+' pessoa(s)';
- for(const person of people){const card=loCreatePerson(person,sim);card.open=opened.has(person.id);host.append(card)}
+ for(const person of people){const card=loCreatePerson(person,sim);card.open=opened.has(person.id)||loPersonHasPending(person,sim);host.append(card)}
  if(!people.length){const p=document.createElement('p');p.className='lo-admin-desc';p.textContent=sim?'Crie uma pessoa fictícia no botão +, ao lado.':'Nenhum cadastro encontrado. Atualize os cadastros.';host.append(p)}
 }
 const LO_ADMIN_NOTICES_PREF='louvores_testing_admin_notices_v1';
