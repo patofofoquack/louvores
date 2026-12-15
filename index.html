@@ -753,12 +753,18 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
    loSetAreaTab(loCurrentAreaTab,false);
   },2400);
   paint(g,0);
-  // A copia visual estava 15px abaixo do conteudo real: igualamos
-  // as coordenadas Y medidas, sem alterar o deslocamento horizontal.
-  const originalTop=source.getBoundingClientRect().top;
+  // Alinhar o primeiro elemento VISIVEL, nao a caixa externa.
+  // Na primeira aba a margem da label pode colapsar para fora do
+  // formulario, enquanto na copia inserida no carrossel ela nao colapsa.
+  // Comparar as caixas externas deixava o conteudo 10-15px deslocado.
   const currentCopy=track.children[ids.indexOf(from)]?.firstElementChild;
   if(currentCopy){
-   const deltaY=originalTop-currentCopy.getBoundingClientRect().top;
+   const selector=from==='account'?'label.formlabel':'.lo-admin-section h3';
+   const originalAnchor=source.querySelector(selector);
+   const copyAnchor=currentCopy.querySelector(selector);
+   const realTop=(originalAnchor||source).getBoundingClientRect().top;
+   const copyTop=(copyAnchor||currentCopy).getBoundingClientRect().top;
+   const deltaY=realTop-copyTop;
    if(Math.abs(deltaY)>.5){
     for(const item of track.children){
      const copy=item.firstElementChild;
