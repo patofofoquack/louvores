@@ -2359,7 +2359,7 @@ let loGoToTab=target=>page(target);
 (function installTabSwipe(){
  const order=['projection','editor','history','manage'];
  const panel=id=>$(id==='projection'?'projectionpage':id);
- let gesture=null,sliding=false;
+ let gesture=null,sliding=false,interruptTransition=null;
  const validTarget=target=>target instanceof Element&&
   !!target.closest('#projectionpage,#editor,#history,#manage')&&
   !target.closest('input,textarea,select,[contenteditable],[role="slider"],[role="textbox"]');
@@ -2434,12 +2434,17 @@ let loGoToTab=target=>page(target);
  function settle(g,target,distance,duration){
   if(!g?.stage)return;
   sliding=true;
-  let finished=false;
+  let finished=false,timer=null,animation=null;
   const finish=()=>{
    if(finished)return;
    finished=true;
+   if(timer!==null)clearTimeout(timer);
+   if(interruptTransition===finish)interruptTransition=null;
+   // Nao deixe uma animacao anterior interferir na proxima navegacao.
+   if(animation)animation.cancel();
    finishSwitch(g,target);
   };
+  interruptTransition=finish;
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return;}
   // A animacao deve ter dois quadros distintos. Uma transicao CSS criada
   // e disparada no mesmo frame pode ser otimizada pelo navegador e virar
@@ -2447,12 +2452,12 @@ let loGoToTab=target=>page(target);
   const from='translate3d('+g.startOffset+'px,0,0)';
   const to='translate3d('+(g.startOffset+distance)+'px,0,0)';
   if(typeof g.track.animate==='function'){
-   const animation=g.track.animate(
+   animation=g.track.animate(
     [{transform:from},{transform:to}],
     {duration,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}
    );
    animation.finished.then(finish,finish);
-   setTimeout(finish,duration+130);
+   timer=setTimeout(finish,duration+130);
   }else{
    // Fallback para navegadores sem Web Animations API: forcar layout
    // entre o estado inicial e o destino.
@@ -2465,12 +2470,15 @@ let loGoToTab=target=>page(target);
      paint(g,distance);
     });
    });
-   const timer=setTimeout(finish,duration+180);
+   timer=setTimeout(finish,duration+180);
    g.track.addEventListener('transitionend',()=>{clearTimeout(timer);finish()},{once:true});
   }
  }
  loGoToTab=target=>{
-  if(sliding||gesture?.active)return;
+  if(gesture?.active)return;
+  // Um novo toque encerra a animacao anterior imediatamente e inicia
+  // outra, em vez de ignorar o comando durante o movimento.
+  if(interruptTransition)interruptTransition();
   const tabs=available(),from=tabs.indexOf(state.page),to=tabs.indexOf(target);
   if(to<0)return;
   if(from<0||from===to||loAreaIsOpen()){
