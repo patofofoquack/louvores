@@ -317,6 +317,19 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 @media(prefers-reduced-motion:reduce){
  .lo-tab-swipe-track{transition:none!important}
 }
+/* 2026-12-15 — ações críticas separadas, tom à direita, nome alternativo e toast de saída */
+.cancel-service-zone{margin:38px 0 4px;padding:11px 0 1px;border-top:1px solid #edf0f4;text-align:center}
+.cancel-service-zone .cancel-service{display:inline-block;min-width:0;margin:0;padding:8px 12px;border:0;background:transparent;color:#987079;text-decoration:underline;text-underline-offset:3px;font-size:11px;font-weight:500}
+.cancel-service-zone .cancel-service:hover,.cancel-service-zone .cancel-service:focus-visible{color:#a33f3f;background:#fff4f4;outline-offset:2px}
+.end-service{margin-top:24px;margin-bottom:8px}
+.pvitem{grid-template-columns:86px minmax(0,1fr) auto;gap:11px;align-items:center}
+.pvitem .pvtext{min-width:0}
+.pvitem .pv-alternative{font-size:11px;font-weight:500;color:#78879a;line-height:1.35;margin-top:3px;overflow-wrap:anywhere}
+.pvitem .pv-tone{font-size:11px;color:#8694a5;min-width:47px;text-align:right;white-space:nowrap;align-self:center;margin-left:3px}
+.pvitem .pvnum{min-width:0;overflow-wrap:anywhere}
+#exitToast{position:fixed;bottom:max(44px,env(safe-area-inset-bottom,0px) + 20px);left:50%;transform:translateX(-50%);z-index:5000;border-radius:22px;background:#303840;color:white;padding:11px 18px;font-size:13px;white-space:nowrap;box-shadow:0 4px 19px #0004;pointer-events:none;max-width:calc(100vw - 25px);text-align:center}
+#exitToast[hidden]{display:none}
+@media(max-width:380px){.pvitem{grid-template-columns:70px minmax(0,1fr) auto;gap:9px}.pvitem .pv-tone{font-size:10px;min-width:40px}.pvname{font-size:13px}}
 </style>
 </head><body><main class="app">
 <header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="lo-profile-identity" id="connectivity" aria-live="polite"><span class="lo-profile-person"><span id="loConnectivityDot" class="lo-presence-dot hidden" aria-hidden="true"></span><strong id="loProfileName" class="lo-profile-name"></strong></span><span id="loConnectivityText" class="lo-profile-role">Conectando...</span></span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área"><svg class="lo-user-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1.5a7 7 0 0 1 14 0V20"/></svg><span id="loAdminPendingBadge" class="lo-presence-dot hidden" aria-hidden="true"></span></button></div></header>
@@ -393,12 +406,12 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 </div>
 <button id="afterWordUndo" type="button" class="after-word-undo hidden">Desfazer última adição</button>
 <button id="endService" type="button" class="end-service">Encerrar culto</button>
-<button id="cancelService" type="button" class="cancel-service">Cancelar culto</button>
 </div>
 <div id="projectionShareActions" class="actions hidden" style="margin-top:12px">
 <button id="projectionShare" class="primary full" type="button">Compartilhar imagem</button>
 <div id="projectionShareStatus" class="status"></div>
 </div>
+<div id="cancelServiceZone" class="cancel-service-zone"><button id="cancelService" type="button" class="cancel-service">Cancelar culto</button></div>
 <p id="projectionNotice" class="projection-notice hidden" role="status" aria-live="polite">Repertório atualizado</p><p id="projectionStatus" class="hint" style="text-align:center;margin-top:9px" aria-live="polite"></p>
 <button id="enableNotifications" class="outline hidden" type="button" style="display:block;margin:7px auto 0;padding:7px 12px;font-size:12px">Ativar avisos de atualização</button>
 <button id="testVibration" type="button" class="outline" style="display:block;margin:7px auto 0;padding:7px 12px;font-size:12px">Testar vibração</button>
@@ -462,6 +475,7 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 <div class="actions" style="margin-top:14px"><button id="songSave" class="primary full">Salvar louvor</button><button id="songDelete" class="outline full hidden">Excluir louvor</button><button id="songCancel" class="outline full">Cancelar</button></div><p id="manageStatus" class="status"></p></div></section>
 <div class="foot">Louvores • histórico via Google Sheets • geração de imagem offline </div>
 </main><aside id="testingRoleLab"><h2>🧪 Permissões da conta</h2><p class="lab-hint">Selecione um cartão de perfil ao lado para testar permissões. Nenhuma gravação no servidor.</p><section class="lab-presets" aria-label="Presets de permissões"><div class="lab-presets-title">⚡ Presets rápidos</div><div class="lab-preset-grid"><button type="button" class="lab-preset" data-lab-preset="instrument" aria-pressed="false">♫ Instrumentista</button><button type="button" class="lab-preset" data-lab-preset="projection" aria-pressed="false">▣ Projeção</button><button type="button" class="lab-preset" data-lab-preset="worker" aria-pressed="false">◉ Obreiro</button><button type="button" class="lab-preset" data-lab-preset="member" aria-pressed="false">♡ Membro</button></div></section><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="viewList"> Ver Lista</label><label class="lab-role"><input type="checkbox" data-lab-perm="buildList"> Montar lista</label><label class="lab-role"><input type="checkbox" data-lab-perm="viewHistory"> Ver Histórico</label><label class="lab-role"><input type="checkbox" data-lab-perm="viewCatalog"> Ver Catálogo</label><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="editHistory"> Editar Histórico</label><label class="lab-role"><input type="checkbox" data-lab-perm="editCatalog"> Editar Catálogo</label><label class="lab-role"><input type="checkbox" data-lab-perm="afterWord"> Adicionar/trocar Após a Palavra</label><label class="lab-role"><input type="checkbox" data-lab-perm="closeService"> Encerrar/cancelar culto</label><div class="lab-divider"></div><label class="lab-role"><input type="checkbox" data-lab-perm="showAfterWord"> Ver louvores Após a Palavra</label><label class="lab-role"><input type="checkbox" data-lab-perm="notifications"> Receber avisos</label><label class="lab-role"><input type="checkbox" data-lab-perm="share"> Compartilhar imagem</label><div class="lab-divider"></div><section class="lab-presets"><div class="lab-presets-title">♫ Lista de demonstração</div><p class="lab-hint">Crie uma lista na aba Montar e compare a visualização em outros presets, sem gravar no Google.</p><label class="lab-hint" for="labMockAuthor">Nome fictício de quem montou a lista</label><input id="labMockAuthor" maxlength="70" value="Pessoa de teste" placeholder="Nome para testar o rodapé"><p class="lab-hint" id="labMockStatus">Nenhuma lista fictícia criada.</p><button class="lab-preset" id="labClearMock" type="button">Limpar lista fictícia</button></section><div id="labStatus" role="status" aria-live="polite">Selecione uma combinação.</div><button class="outline full" id="labExit">Sair da simulação</button></aside><section id="labPeopleDock" aria-label="Perfis fictícios do Testing"><div class="lab-users-head"><div class="lab-presets-title" style="margin:0">👤 Contas de teste</div><button type="button" id="labNewUser" class="lab-icon" title="Criar perfil fictício" aria-label="Criar perfil fictício">＋</button></div><div id="labUsers" class="lab-users"></div><form id="labUserForm" class="lab-user-form hidden"><label for="labUserName">Nome da pessoa fictícia</label><input id="labUserName" maxlength="70" autocomplete="off" required placeholder="Ex.: João"><div id="labRequestedRoleWrap"><label for="labRequestedRole">Perfil solicitado no cadastro</label><select id="labRequestedRole" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select><p class="lab-hint" style="margin:3px 0 10px">O cadastro começará pendente, com acesso de Membro, até ser liberado.</p></div><div class="lab-user-form-actions"><button type="submit" class="primary" id="labUserSave">Salvar</button><button type="button" class="outline" id="labUserCancel">Cancelar</button></div></form><p class="lab-user-note" id="labUserHint">Seu perfil principal fica separado das contas fictícias. Selecione uma conta para testar permissões.</p></section>
+<div id="exitToast" role="status" aria-live="polite" hidden>Pressione Voltar novamente para sair</div>
 <script>
 (()=>{'use strict';
 // Amostra demonstrativa: conferir categoria e numeração antes de usar como catálogo oficial.
@@ -531,13 +545,16 @@ function applyCatalogChanges(){
 }
 async function loadCatalogChanges(){const r=await apiGet('catalogo_manual');if(!r.sucesso||!Array.isArray(r.mudancas))throw Error('Cadastro manual indisponível');catalogChanges=r.mudancas;try{localStorage.setItem('louvores_catalogo_manual_cache_v1',JSON.stringify(catalogChanges))}catch{}applyCatalogChanges();}
 
-const byKey=k=>k&&typeof k==='object'&&(k.custom||k.historical)?{id:String(k.id||'AVULSO').trim(),name:String(k.name||'').trim(),tom:k.tom||'',cat:'Personalizado',custom:!!k.custom}:catalog.find(x=>x.key===k)||sampleCatalog.find(x=>x.key===k);
+const byKey=k=>k&&typeof k==='object'&&(k.custom||k.historical)?{id:String(k.id||'AVULSO').trim(),name:String(k.name||'').trim(),tom:k.tom||'',cat:'Personalizado',custom:!!k.custom,key:k.catalogoId||'',alternative:k.alternative||'',legacyNumber:k.legacyNumber||''}:catalog.find(x=>x.key===k)||sampleCatalog.find(x=>x.key===k);
 // Separa apenas tons musicais no final do título; parênteses de subtítulos permanecem intactos.
 function songDisplay(m){
  if(!m)return null;
  const title=String(m.name||'');
  const tone=title.match(/\s*\(\s*([A-G](?:#|b)?(?:m|maj7|m7|7|sus2|sus4|add9)?(?:\/[A-G](?:#|b)?)?)\s*\)\s*$/i);
- return {...m,name:tone?title.slice(0,tone.index).trimEnd():title,tom:m.tom|| (tone?tone[1]:null)};
+ const primary=tone?title.slice(0,tone.index).trimEnd():title;
+ const parsed=primary.match(/^(.*?)\s+\(([^()]{4,85})\)\s*$/);
+ const alt=String(m.alternative||m.tituloAlternativo||m.nomeAlternativo||m.tituloSecundario||m.nomeSecundario||'').trim() || (parsed?parsed[2].trim():'') || (norm(primary)==='TEU SANTO FILHO'?'CORDEIRO DE DEUS':'');
+ return {...m,name:parsed?parsed[1].trim():primary,alternative:alt,tom:m.tom|| (tone?tone[1]:null)};
 }
 const $=id=>document.getElementById(id);
 // O texto do cabeçalho identifica o perfil. A bolinha só indica conectividade.
@@ -2781,8 +2798,10 @@ function historyToSlots(record,fixed=false){return record.musicas.map(m=>{
   if(!fixed)return loProjectHistorySong(m);
   const key=loResolveSongKey(m);
   const row=loUnified.find(r=>r.id===key);
-  const legacyNumber=record.catalogoEdicao==='2027'&&m.numero==='EXCLUÍDO'?(row?.edicao2018?.numero||''):'';
-  return {historical:true,id:m.numero,name:m.nome,tom:m.tom||'',catalogoId:key||m.catalogoId||'',personalizado:!!m.personalizado,aposPalavra:!!m.aposPalavra,operacaoId:m.operacaoId||'',legacyNumber};
+  const current=key?loCatalogById.get(key):null;
+  const shown=current? songDisplay(current):null;
+  const legacyNumber=shown?.id==='EXCLUÍDO'?(row?.edicao2018?.numero||''):'';
+  return {historical:true,id:shown?.id||m.numero,name:shown?.name||m.nome,tom:shown?.tom||m.tom||'',alternative:shown?.alternative||'',catalogoId:key||m.catalogoId||'',personalizado:!!m.personalizado,aposPalavra:!!m.aposPalavra,operacaoId:m.operacaoId||'',legacyNumber};
  });}
 function historyToPreview(record,fixed=false){return {...record,date:record.data,songs:historyToSlots(record,fixed)}}
 function matchSong(a,m){
@@ -2965,15 +2984,14 @@ async function save(){
 }
 function previewRecord(){if(state.page==='projection'){const rec=projectionToday();return rec&&isWorkerOnly()?{...rec,songs:rec.songs.filter(x=>!x?.aposPalavra)}:rec;}return state.historySelection?historyToPreview(state.historySelection,true):(state.temporary||state.latest)}
 function renderRepertoireCard(root,rec,emptyMessage){root.replaceChildren();if(!rec){const msg=document.createElement('p');msg.className='hint';msg.textContent=emptyMessage;root.append(msg);return;}const head=document.createElement('div');head.className='pvhead';const title=document.createElement('div');title.className='pvtitle';title.textContent=rec.especial&&rec.titulo?rec.titulo:'Louvores';const dr=document.createElement('div');dr.className='pvdate';dr.append(document.createTextNode(cap(day(rec.date))));const ds=document.createElement('span');ds.textContent=fmt(rec.date);dr.append(ds);if(rec.ebd){const e=document.createElement('span');e.textContent='EBD';dr.append(e)}if(rec.especial){const e=document.createElement('span');e.textContent='⭐ Culto especial';dr.append(e)}head.append(title,dr);root.append(head);
- if(root.id==='historyDetailCard'||(root.id==='previewCard'&&state.historySelection)){
-  const badge=document.createElement('div');badge.className='history-catalog-chip';badge.style.cssText='display:table;margin:10px 0 1px';
-  badge.textContent='Catálogo '+(rec.catalogoEdicao||'2018');root.append(badge);
- }const divider=document.createElement('div');divider.className='pvline';root.append(divider);let afterDivider=false;rec.songs.forEach(key=>{if(key&&typeof key==='object'&&key.aposPalavra&&!afterDivider){afterDivider=true;const d=document.createElement('div');d.className='after-word-title';d.textContent='Após a Palavra';root.append(d)}const m=byKey(key);if(!m)return;const r=document.createElement('div');r.className='pvitem';if(key&&typeof key==='object'&&key.aposPalavra)r.classList.add('after-word-highlight');const num=document.createElement('div');num.className='pvnum';num.textContent=m.id;
+const divider=document.createElement('div');divider.className='pvline';root.append(divider);let afterDivider=false;rec.songs.forEach(key=>{if(key&&typeof key==='object'&&key.aposPalavra&&!afterDivider){afterDivider=true;const d=document.createElement('div');d.className='after-word-title';d.textContent='Após a Palavra';root.append(d)}const m=byKey(key);if(!m)return;const r=document.createElement('div');r.className='pvitem';if(key&&typeof key==='object'&&key.aposPalavra)r.classList.add('after-word-highlight');const num=document.createElement('div');num.className='pvnum';num.textContent=m.id;
  const previousNumber=key&&typeof key==='object'?key.legacyNumber:m.legacyNumber;
  if(m.id==='EXCLUÍDO'&&previousNumber){
   const legacy=document.createElement('small');legacy.className='pv-old-number';legacy.textContent='('+previousNumber+')';num.append(legacy);
  }
- const txt=document.createElement('div');const name=document.createElement('div');name.className='pvname';const shown=songDisplay(m);name.textContent=shown.name;txt.append(name);if(shown.tom){const tone=document.createElement('div');tone.className='pvsub';tone.textContent=`Tom: ${shown.tom}`;txt.append(tone)}r.append(num,txt);
+ const txt=document.createElement('div');txt.className='pvtext';const name=document.createElement('div');name.className='pvname';const shown=songDisplay(m);name.textContent=shown.name;txt.append(name);
+ if(shown.alternative){const alt=document.createElement('div');alt.className='pv-alternative';alt.textContent=shown.alternative;txt.append(alt)}
+ if(shown.tom){const tone=document.createElement('div');tone.className='pv-tone';tone.textContent='Tom: '+shown.tom;r.append(num,txt,tone)}else r.append(num,txt);
  if(root.id==='historyDetailCard'){
   const song=document.createElement('button');song.type='button';song.className='history-song-open';song.setAttribute('aria-label','Consultar registro de '+shown.name);
   song.append(...Array.from(txt.childNodes));song.onclick=()=>openHistorySong(key);txt.append(song);
@@ -3062,7 +3080,7 @@ function loAsSong(r){
  const name=view.nome||other.nome||'';
  const cat=only2027?'Avulsos':excluded?'Excluídos':(p.categoria||view.categoria||other.categoria);
  const id=only2027?'AVULSO':excluded?'EXCLUÍDO':(view.numero|| (cat==='Coletânea'?'CC':'AVULSO'));
- return {key:r.id,id,name,cat,tom:view.tom||'',exclusive2027:only2027,legacyNumber:excluded?old.numero:'',original2018:old,original2027:updated};
+ return {key:r.id,id,name,cat,tom:view.tom||'',alternative:view.tituloAlternativo||view.nomeAlternativo||view.tituloSecundario||view.nomeSecundario||'',exclusive2027:only2027,legacyNumber:excluded?old.numero:'',original2018:old,original2027:updated};
 }
 function loEdition2018Missing(r){return !String(r?.edicao2018?.nome||'').trim()&&!String(r?.edicao2018?.numero||'').trim();}
 function loOnly2027HistoryMatch(m,r){
@@ -3104,7 +3122,7 @@ function loProjectHistorySong(m){
  const key=loResolveSongKey(m);
  const found=loCatalogById.get(key);
  // Sem vínculo inequívoco, preserva exatamente o registro original.
- return {historical:true,id:found?.id||m.numero,name:found?.name||m.nome,tom:m.tom||found?.tom||'',catalogoId:key||m.catalogoId,personalizado:false,aposPalavra:!!m.aposPalavra,operacaoId:m.operacaoId||'',legacyNumber:found?.legacyNumber||''};
+ return {historical:true,id:found?.id||m.numero,name:found?.name||m.nome,tom:found?.tom||m.tom||'',alternative:found?.alternative||'',catalogoId:key||m.catalogoId,personalizado:false,aposPalavra:!!m.aposPalavra,operacaoId:m.operacaoId||'',legacyNumber:found?.legacyNumber||''};
 }
 function loRestoreEditionAfterEdit(){
  if(loEditingPreviousEdition===null)return;
@@ -3113,10 +3131,7 @@ function loRestoreEditionAfterEdit(){
  else loEditionRender();
 }
 function loEditionRender(){
- const editing=!!state.editing;
- for(const btn of [document.getElementById('edicao2018'),document.getElementById('edicao2027')]){
-  if(btn){btn.disabled=editing;btn.title=editing?'A edição é fixa enquanto você edita um culto histórico.':'';}
- }
+ for(const btn of [document.getElementById('edicao2018'),document.getElementById('edicao2027')]){if(btn){btn.disabled=false;btn.title='A edição escolhida também define como o Histórico é exibido.';}}
  const showExcluded=loEdition==='2027';
  const excludedOption=document.querySelector('#songCat option[value="Excluídos"]');
  if(excludedOption)excludedOption.disabled=!showExcluded;
@@ -3292,9 +3307,6 @@ async function deleteHistoryRecord(){
 }
 function editHistoryRecord(rec){
  if(!hasPerm('editHistory'))return;
- if(loEditingPreviousEdition===null)loEditingPreviousEdition=loEdition;
- const storedEdition=rec.catalogoEdicao==='2027'?'2027':'2018';
- if(loEdition!==storedEdition){loEdition=storedEdition;loEditionRender();}
  if(window.history.state?.louvoresHistoryDetail)window.history.replaceState(null,'',window.location.href);
  state.historySelection=null;
  state.slots=[...historyToSlots(rec,true),null];
@@ -3697,4 +3709,24 @@ setInterval(()=>{
     });
   }
 })();
-</script></body></html>
+</script>
+<script>
+/* Confirmação de saída por duplo Voltar: toast discreto, sem modal. */
+(()=>{
+ const toast=document.getElementById('exitToast');
+ let lastBack=0,hideTimer=0,leaving=false;
+ const guard=()=>window.history.pushState({...window.history.state,louvoresExitGuard:true},'',window.location.href);
+ const show=()=>{toast.hidden=false;clearTimeout(hideTimer);hideTimer=setTimeout(()=>{toast.hidden=true;lastBack=0},2100)};
+ // Uma sentinela só: páginas internas (Histórico / Minha área) continuam navegando normalmente.
+ if(!window.history.state?.louvoresExitGuard)guard();
+ window.addEventListener('popstate',()=>{
+  if(leaving||window.history.state?.louvoresExitGuard)return;
+  if(document.getElementById('myArea')&&!document.getElementById('myArea').classList.contains('hidden')){guard();return}
+  if(document.getElementById('historyDetail')&&!document.getElementById('historyDetail').classList.contains('hidden')){guard();return}
+  const now=Date.now();
+  if(lastBack&&now-lastBack<=2100){leaving=true;toast.hidden=true;clearTimeout(hideTimer);window.history.back();return}
+  lastBack=now;show();guard();
+ });
+})();
+</script>
+</body></html>
