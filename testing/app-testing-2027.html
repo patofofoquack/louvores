@@ -184,6 +184,20 @@ html:not(.app-ready) .app{visibility:hidden}
 .lo-device-field input{min-width:0;font-size:10px;margin:0;flex:1}
 .lo-device-field button{font-size:11px;padding:11px 9px;flex-shrink:0}
 .lo-device-section small{color:#348565}
+
+/* Testing: ajustes de encaixe para telas de celular, 15/12/2026. */
+@media(max-width:1099px){
+ .app.choosing-profile{grid-template-rows:auto auto minmax(0,1fr)}
+ .app.choosing-profile #profileChoice{align-self:start;margin:18px 0 0}
+ .app.choosing-profile .foot{align-self:end;margin-top:16px}
+ #myArea .lo-matrix th:first-child,#myArea .lo-matrix td:first-child{width:64%}
+ #myArea .lo-matrix th:last-child,#myArea .lo-matrix td:last-child{width:36%}
+ #myArea .lo-matrix th{padding:12px 5px}
+ #myArea .lo-matrix th:first-child{padding-left:12px}
+ #myArea .lo-matrix th:last-child{font-size:11px;overflow-wrap:anywhere;word-break:normal}
+ #myArea .lo-matrix td{padding:12px 5px}
+ #myArea .lo-matrix td:first-child{padding-left:12px}
+}
 </style>
 </head><body><main class="app">
 <header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="muted" id="connectivity" aria-live="polite">Conectando...</span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área">♙</button></div></header>
