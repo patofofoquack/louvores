@@ -1,5 +1,18 @@
 # Apps Script: Stable e Testing sem risco para a igreja
 
+## 15/12/2026 — estado pós-publicação, migração de perfis e pendências reais
+
+**Esta seção é o estado atual; as seções de 13–14/12 abaixo são histórico de preparação.** A publicação do frontend Live na `main` foi executada após o responsável relatar que havia publicado o backend. A versão efetivamente servida pelo Apps Script Live não foi verificada por conector.
+
+1. **Frontend público:** `main/index.html`, `main/sw.js` e `main/catalogo-unificado-2027.json` foram promovidos pelo PR #1 (merge `a4d8813`). Ajustes posteriores no HTML: abas e Voltar, seleção de perfil e setas, textos de autorização impessoais, painel grande de espera/encerramento e fluxo de nome para perfis legados. Última alteração pertinente de frontend nesta etapa: `bda55bd`.
+2. **Novo critério de migração decidido expressamente:** um aparelho com `louvores_perfil_v1` pré-existente mantém o perfil ao informar seu nome. O frontend congela a classificação local em `louvores_live_migracao_legada_v1`; a primeira solicitação envia `migracaoLegada=true`. Um aparelho novo entra pendente e exige aprovação individual ou senha da igreja. Nesta escolha o responsável **dispensou** a lista de IDs confiáveis e o prazo de migração. A implementação backend preparada em `testing/release/Code-LIVE-PREPARADO.gs` removeu `LOUV_LIVE_LEGACY_DEVICE_IDS_V1` e `LOUV_LIVE_LEGACY_MIGRATION_UNTIL` como condições para aprovação automática. **Não confundir arquivo no GitHub com backend implantado.**
+3. **Etapa manual pendente e crítica:** comparar o script Live implantado com o backend preparado, atualizar o `Code.gs` do **projeto Apps Script Live existente**, executar `verificarLive()`, criar **Nova versão** da implantação `/exec` existente e verificar as rotas e o cadastro real. Não aplicar o código Testing puro; não colocar tokens/senhas no repositório. A liberação de perfis antigos descrita acima **não deve ser dada como ativa até esta publicação**.
+4. **Perfis e textos:** Diego permanece **Instrumentista**, com capacidade administrativa adicional invisível aos usuários comuns. Para um cadastro pendente, mostrar apenas **“Aguarde autorização.”** Evitar revelar quem concede a autorização. Administração não é um perfil ocupacional. Membro vê só Histórico/Catálogo; demais papéis seguem as permissões finais acordadas.
+5. **Qualidade da versão preparada:** workflow `Testing — regras do catálogo` falhou no commit `95351d7` porque a asserção de migração antiga não correspondia à nova decisão. O teste foi atualizado em `09062f7`, com execução posterior concluída com sucesso. Não houve confirmação independente da integração do Apps Script nem teste em vários dispositivos.
+6. **Observação prevista:** registros da mãe e do irmão em aparelhos reais (distinguir quem já tinha perfil anterior de quem não tinha) e uso durante um culto. Monitorar autorização, nome duplicado, montagem, encerramento, após a Palavra, Histórico e sincronização. A limpeza anual continua **desligada**; não editar registros anteriores durante a auditoria.
+
+
+
 ## Decisão (2026-12-13)
 
 **Dois projetos Apps Script, duas planilhas, um repositório de código.**
