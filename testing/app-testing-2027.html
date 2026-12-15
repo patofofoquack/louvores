@@ -422,6 +422,21 @@ function songDisplay(m){
  return {...m,name:tone?title.slice(0,tone.index).trimEnd():title,tom:m.tom|| (tone?tone[1]:null)};
 }
 const $=id=>document.getElementById(id);
+// O texto do cabeçalho identifica o perfil. A bolinha só indica conectividade.
+function loRefreshHeaderRole(){
+ const label=$('loConnectivityText'),dot=$('loConnectivityDot');
+ if(!label||!dot)return;
+ const sim=typeof isSimulating==='function'&&isSimulating();
+ const person=sim&&typeof labActiveUser==='function'?labActiveUser():null;
+ const role=sim?(person?.approvedRole||userProfile):userProfile;
+ const labels={instrument:'Instrumentista',projection:'Projeção',worker:'Obreiro',member:'Membro'};
+ const title=sim&&person?.id==='fake-admin'?'Administrador':labels[role]||'';
+ const connected=navigator.onLine;
+ label.textContent=title?(connected?title:title+' · offline'):(connected?'':'Modo offline');
+ dot.classList.toggle('hidden',!connected||!title);
+ $('connectivity').title=title?(connected?'Perfil: '+title+' · conectado':'Perfil: '+title+' · modo offline'):'';
+}
+
 // Rascunho local vale somente no dia em que foi montado; edição do histórico não é persistida.
 const PROFILE_KEY='louvores_perfil_v1',PROFILE_NAME_KEY='louvores_testing_nome_v1',PROJECTION_CACHE_KEY='louvores_projecao_historico_v1';
 const LO_DEVICE_KEY='louvores_testing_device_id_v1',LO_REG_CACHE_KEY='louvores_testing_registro_cache_v1';
@@ -468,6 +483,7 @@ function loApplyRegistration(reg){
  try{localStorage.setItem(LO_REG_CACHE_KEY,JSON.stringify({id:loDeviceId,registro:reg}))}catch{}
  loRenderRegistration();
  loUpdateAdminPendingUI();
+ loRefreshHeaderRole();
  if(!$('myArea').classList.contains('hidden')&&document.activeElement!==$('myAreaName')&&document.activeElement!==$('myAreaProfile'))loFillMyArea();
  if(changed&&userProfile&&!isSimulating()){
   const current=state.page;
@@ -1276,6 +1292,7 @@ function labApply(){
  $('labAdminArea').classList.toggle('hidden',!labAdminSimulated());
  if(labAdminSimulated()&&!$('myArea').classList.contains('hidden'))labRenderAdminRequests();
  $('save').textContent='Criar lista fictícia';
+ loRefreshHeaderRole();
  labMarkPreset();labRefresh();
 }
 let projectionLastChecked=null,projectionSeenSignature=null,projectionNoticeTimer=null;
@@ -1548,6 +1565,7 @@ function showProfileChoice(){
  ['projectionpage','editor','previewpage','history','manage'].forEach(id=>$(id).classList.add('hidden'));
  $('resetProfile').classList.add('hidden');$('editionGlobal').classList.add('hidden');
  $('myArea').classList.add('hidden');$('myAreaOpen').classList.add('hidden');
+ loRefreshHeaderRole();
  document.documentElement.classList.add('app-ready');
 }
 function activateProfile(p){
@@ -1555,7 +1573,7 @@ function activateProfile(p){
  if(!isSimulating())userName=storedName();
  if(!localStorage.getItem('louvores_testing_edicao_v1')){loEdition=p==='instrument'?'2018':'2027';if(!isSimulating())localStorage.setItem('louvores_testing_edicao_v1',loEdition);loEditionRender();}
  if(!isSimulating())try{localStorage.setItem(PROFILE_KEY,p)}catch{}
- userProfile=p;document.querySelector('.app').classList.remove('choosing-profile');
+ userProfile=p;loRefreshHeaderRole();document.querySelector('.app').classList.remove('choosing-profile');
  $('manage').classList.toggle('member-readonly',isReadOnlyProfile());
  document.querySelectorAll('#mainNav [data-page]').forEach(btn=>btn.classList.toggle('hidden',isMemberOnly()&&!['history','manage'].includes(btn.dataset.page)));
  $('manageHeading').textContent=isReadOnlyProfile()?'Catálogo de louvores':'Gerenciar louvores';
@@ -2695,12 +2713,8 @@ setInterval(()=>{
 </script>
 <script>
 (function () {
-  const status = document.getElementById('connectivity');
-  const statusText = document.getElementById('loConnectivityText');
-  const statusDot = document.getElementById('loConnectivityDot');
   function updateStatus() {
-    statusText.textContent = navigator.onLine ? 'Online' : 'Modo offline';
-    statusDot.classList.toggle('hidden', !navigator.onLine);
+    loRefreshHeaderRole();
     const save = document.getElementById('save');
     const note = document.getElementById('offlinenote');
     if (save) save.textContent = navigator.onLine ? (document.getElementById('editingnotice')?.classList.contains('hidden') ? 'Salvar e compartilhar' : 'Salvar alterações no histórico') : 'Guardar e gerar imagem';
