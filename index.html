@@ -1534,7 +1534,7 @@ function loProcessAdminPending(records){
  if(loAdminNoticesEnabled()){
   let already=[];try{already=JSON.parse(localStorage.getItem(LO_ADMIN_NOTIFIED_IDS)||'[]')}catch{}
   if(!Array.isArray(already))already=[];
-  const fresh=pending.filter(r=>!already.includes(r.id+'|'+r.status+'|'+r.solicitado));
+  const fresh=pending.filter(r=>!already.includes(r.id+'|'+r.status+'|'+r.solicitado+'|'+(r.atualizadoEm||r.criadoEm||'')));
   if(fresh.length)loSystemAdminNotice(fresh);
   try{localStorage.setItem(LO_ADMIN_NOTIFIED_IDS,JSON.stringify(current))}catch{}
  }
