@@ -141,6 +141,7 @@ function doGet(e) {
   try {
     loTestingGuard_();
     if (p.action === 'registro') return loJson(loRegStatus_(p.deviceId),p.callback);
+    if (p.action === 'resultado_senha') return loJson(loRegUnlockResult_(p.deviceId,p.attemptId),p.callback);
     if (p.action === 'padroes_perfis') return loJson(loRegDefaultsPublic_(),p.callback);
     if (p.action === 'nome_disponivel') return loJson(loRegNameAvailable_(p.nome,p.deviceId),p.callback);
     if (p.action === 'admin_device_list') return loJson(loRegAdminDeviceList_(p.deviceId),p.callback);
@@ -322,6 +323,34 @@ function loRegApprove_(id,role,perms,personalizadas){
  loRegSheet_().getRange(r.row,9).setValue(JSON.stringify(custom));
  loRegSheet_().getRange(r.row,8).setValue(new Date());
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
+}
+// O POST é no-cors no navegador, portanto suas respostas não ficam acessíveis.
+// Guardamos apenas o RESULTADO por tentativa (nunca a senha), por poucos minutos.
+function loRegUnlockKey_(deviceId,attemptId){
+ const id=loRegId_(deviceId),attempt=String(attemptId||'');
+ if(!/^[A-Za-z0-9_-]{20,100}$/.test(attempt))throw Error('Tentativa inválida.');
+ const digest=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,id+'|'+attempt);
+ return 'lo_unlock_'+Utilities.base64EncodeWebSafe(digest).replace(/=+$/,'');
+}
+function loRegUnlockResult_(deviceId,attemptId){
+ const key=loRegUnlockKey_(deviceId,attemptId);
+ const saved=CacheService.getScriptCache().get(key);
+ return saved?JSON.parse(saved):{sucesso:true,estado:'processando'};
+}
+function loRegUnlockWithResult_(body){
+ const key=loRegUnlockKey_(body.deviceId,body.attemptId);
+ let outcome;
+ try{
+  const result=loRegUnlock_(body);
+  outcome={sucesso:true,estado:'aprovado'};
+  CacheService.getScriptCache().put(key,JSON.stringify(outcome),180);
+  return result;
+ }catch(error){
+  // Mensagens operacionais, sem ecoar senha nem configuração sensível.
+  outcome={sucesso:false,estado:'recusado',erro:String(error.message||error)};
+  CacheService.getScriptCache().put(key,JSON.stringify(outcome),180);
+  return outcome;
+ }
 }
 function loRegUnlock_(b){
  const expected=PropertiesService.getScriptProperties().getProperty('LOUVORES_PIN');
@@ -629,7 +658,7 @@ function doPost(e) {
     if(act==='admin_device_approve')return loJson(loRegAdminDeviceUpdate_(body));
     if(act==='admin_device_disable')return loJson(loRegAdminDeviceDisable_(body));
     if(act==='admin_device_transfer')return loJson(loRegAdminDeviceTransfer_(body));
-    if(act==='liberar_senha')return loJson(loRegUnlock_(body));
+    if(act==='liberar_senha')return loJson(loRegUnlockWithResult_(body));
     const perm=act==='salvar'?'buildList':act==='editar'||act==='excluir_culto'?'editHistory':
       ['criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica'].includes(act)?'editCatalog':
       ['encerrar_culto','cancelar_culto'].includes(act)?'closeService':'afterWord';
