@@ -247,6 +247,9 @@ html:not(.app-ready) .app{visibility:hidden}
 #historylist .history-open strong{margin-bottom:3px}
 /* Remover o recuo da bancada desktop e centralizar o aplicativo como no celular. */
 @media(min-width:1100px){.app{width:auto;max-width:510px;margin-left:auto;margin-right:auto}}
+/* Entrada administrativa discreta: nao divulgar o login na interface comum. */
+body:not(.lo-admin-entry-revealed) #loAdminLoginInitial,
+body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 </style>
 </head><body><main class="app">
 <header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="lo-profile-identity" id="connectivity" aria-live="polite"><span class="lo-profile-person"><span id="loConnectivityDot" class="lo-presence-dot hidden" aria-hidden="true"></span><strong id="loProfileName" class="lo-profile-name"></strong></span><span id="loConnectivityText" class="lo-profile-role">Conectando...</span></span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área">♙<span id="loAdminPendingBadge" class="lo-presence-dot hidden" aria-hidden="true"></span></button></div></header>
@@ -3004,7 +3007,23 @@ $('songSave').onclick=saveSong;$('songDelete').onclick=deleteSong;$('songCancel'
 $('historyShare').onclick=()=>share();
 $('historyEdit').onclick=()=>{if(state.historySelection)editHistoryRecord(state.historySelection)};
 $('historyDelete').onclick=deleteHistoryRecord;
-$('historySongBack').onclick=closeHistorySong;$('historySongEdit').onclick=()=>{if(!historySelectedSong)return;const song=historySelectedSong;closeHistorySong();page('manage');openSongForm(song)};$('manageSongBack').onclick=closeManageSong;$('manageSongEdit').onclick=()=>{if(manageSelectedSong)openSongForm(manageSelectedSong)};$('historyBack').onclick=backToHistory;$('back').onclick=()=>{if(state.historySelection){state.historySelection=null;page('history')}else page('editor')};$('editFromPreview').onclick=()=>{if(state.historySelection)editHistoryRecord(state.historySelection)};restoreDraft();ensureBlank();loadCachedHistory();labLoadUsers();labRenderUsers();
+$('historySongBack').onclick=closeHistorySong;$('historySongEdit').onclick=()=>{if(!historySelectedSong)return;const song=historySelectedSong;closeHistorySong();page('manage');openSongForm(song)};$('manageSongBack').onclick=closeManageSong;$('manageSongEdit').onclick=()=>{if(manageSelectedSong)openSongForm(manageSelectedSong)};$('historyBack').onclick=backToHistory;$('back').onclick=()=>{if(state.historySelection){state.historySelection=null;page('history')}else page('editor')};$('editFromPreview').onclick=()=>{if(state.historySelection)editHistoryRecord(state.historySelection)};// Cinco toques rapidos no titulo revelam o acesso administrativo neste carregamento.
+let loAdminTitleTaps=0,loAdminTitleLastTap=0;
+document.querySelector('.top h1').addEventListener('click',()=>{
+ const now=Date.now();
+ loAdminTitleTaps=now-loAdminTitleLastTap<900?loAdminTitleTaps+1:1;
+ loAdminTitleLastTap=now;
+ if(loAdminTitleTaps<5)return;
+ loAdminTitleTaps=0;
+ document.body.classList.add('lo-admin-entry-revealed');
+ if(!$('profileChoice').classList.contains('hidden')){
+  $('loAdminLoginInitial').open=true;
+  $('loAdminPasswordInitial').focus();
+ }else if(loAreaIsOpen()&&!loIsAdmin){
+  $('loAdminPasswordArea').focus();
+ }
+});
+restoreDraft();ensureBlank();loadCachedHistory();labLoadUsers();labRenderUsers();
 loDeviceId=loGetDeviceId();loDeviceSecret=loGetDeviceSecret();
 try{const cached=JSON.parse(localStorage.getItem(LO_REG_CACHE_KEY)||'null');if(cached?.id===loDeviceId&&cached.registro){loRegistration=cached.registro;loRemotePerms=new Set(cached.registro.status==='active'?cached.registro.permissoes:LAB_PRESETS.member)}}catch{}
 const savedProfile=storedProfile();userName=storedName();
