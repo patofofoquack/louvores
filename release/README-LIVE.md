@@ -1,0 +1,41 @@
+# Louvores — pacote de promoção para Live (15/12/2026)
+
+**Situação:** artefatos Live preparados na branch `testing`, ainda **NÃO implantados**. Nada foi alterado em `main`, no Apps Script Live ou nos dados da planilha oficial.
+
+## Artefatos preparados
+
+| Arquivo | Uso na publicação | Estado |
+| --- | --- | --- |
+| [`Code-LIVE-PREPARADO.gs`](Code-LIVE-PREPARADO.gs) | Substitui o backend, **depois de comparar com o Code.gs Live instalado**; estritamente vinculado ao ID do Apps Script Live e à planilha Live | Sintaxe validada, implantação real pendente |
+| [`index-LIVE-PREPARADO.html`](index-LIVE-PREPARADO.html) | Copiar para `main/index.html` depois de implantar backend e testar endpoints | Sintaxe validada, não publicado |
+| [`sw-LIVE-PREPARADO.js`](sw-LIVE-PREPARADO.js) | Copiar para `main/sw.js`; novo cache contempla catálogo 2027 | Sintaxe validada, não publicado |
+| [`testing/catalogo-unificado-2027.json`](../testing/catalogo-unificado-2027.json) | Copiar inalterado para `main/catalogo-unificado-2027.json` junto com o HTML e SW | Catálogo existente, não publicado na raiz main |
+
+A interface preparada mantém o endereço de API Live atual (`AKfycbz3zHDc2w_2ty5_KxnR4sLt7CyiIoRYl8_dfChsSJNcesUepkiJ8IGI88sJDv3ilU92`), altera a URL do catálogo 2027 para arquivo da própria PWA, registra service worker e deixa controles de laboratório invisíveis. **As funções internas de simulação ainda estão presentes por compatibilidade com a inicialização; isso é dívida técnica, não limpeza definitiva.** Não dizer que foram removidas.
+
+O backend preparado é derivado da versão Testing consolidada, mas:
+- valida estritamente o ID do projeto Live e abre **somente** a planilha Live;
+- tem chaves de propriedades de produção com prefixo `LOUV_LIVE_`;
+- não permite que o navegador, sozinho, valide uma migração legada;
+- mantém a limpeza automática desabilitada;
+- **não carrega HTML de teste do Drive** ao abrir o Apps Script sem `action`; a interface pública fica no GitHub Pages.
+
+## Pré-publicação obrigatória (curta)
+
+1. **Backup já criado:** [planilha Live de 15/12/2026](https://docs.google.com/spreadsheets/d/1KHmhttDrfrIV-hiylPqEf_h3D7VRpTQ7ukIm32e4tm8/edit). Contagem/primeiro e último ID da aba Cultos conferidos (26 registros). A versão original do site está no commit `5853f506539be4bfe49fcd973faab4b4d7c4f932` da main.
+2. **Única lacuna crítica:** obter uma cópia segura do `Code.gs` **realmente instalado no Apps Script Live** e anotar a versão atual da implantação. Ainda não temos acesso de leitura ao projeto Apps Script Live via conector. Não substituir sem comparar, pois pode haver mudanças desde a base de 14/12.
+3. Conferir propriedades do **script Live**, sem trazer senhas de Testing: `LOUV_LIVE_ADMIN_SECRET` (segredo novo, mínimo 20 caracteres), `LOUV_LIVE_ADMIN_NAME`, `LOUVORES_PIN` (mínimo 12 caracteres) e, se usado, `LOUV_LIVE_ADMIN_DEVICES_V1` com até dois aparelhos. **Nunca publicar as senhas, IDs de sessão ou tokens no GitHub.** Padrões do perfil no servidor usam `LOUV_LIVE_ROLE_DEFAULTS_V2`. Deixar `LOUV_LIVE_LEGACY_MIGRATION_UNTIL` AUSENTE inicialmente; eventual migração automática só se houver lista confiável `LOUV_LIVE_LEGACY_DEVICE_IDS_V1`. Aparelhos que usavam o Live antigo podem precisar de **aprovação inicial do administrador/senha da igreja**; o ID antigo do navegador, sozinho, não garante autorização.
+4. Substituir o backend **só no Apps Script Live**, executar `verificarLive()` (leitura) e atualizar **a implantação existente** para nova versão. Verificar o endpoint Live atual com `?action=historico` e `?action=catalogo_manual` antes de mudar a interface.
+5. Publicar **na mesma alteração** `index.html`, `sw.js` e `catalogo-unificado-2027.json` para a raiz `main`. **Não copiar** a planilha Testing, seus registros, e nem `Code-TESTING-COMPLETO.gs` diretamente. Confirmar o HTML público, catálogo, dados históricos e uma gravação controlada em conta autorizada.
+6. Se houver falha, restaurar o GitHub anterior e apontar a implantação Apps Script para a versão anotada; seguir [rollback de um comando](../rollback/README.md) somente depois que `prepare`/`check` forem armados com autenticação real. A planilha é preservada.
+
+## Limites verificáveis
+
+- Os testes automáticos `node --test release/release-preflight.test.mjs` validam sintaxe JavaScript e invariantes estáticas, não navegação em celulares, Google Sheets nem funcionamento real do Apps Script.
+- O backend ainda não foi comparado ao `Code.gs` Live implantado. O teste isolado do Testing **não prova compatibilidade** com dados reais de todos os perfis.
+- PWA estática não consegue trocar a implantação do Apps Script sozinha. Não publicar a interface nova antes de atualizar e conferir o backend.
+- Reversão do aplicativo não deve sobrescrever a planilha oficial: novos cultos precisam sobreviver.
+
+## Status de edição
+
+Última preparação: 15/12/2026. Branch `testing`. Sem Live deploy.
