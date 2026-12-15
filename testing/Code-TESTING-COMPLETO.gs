@@ -216,7 +216,7 @@ function loRegEffective_(role,exceptions){
 
 function loRegSheet_(){
  const ss=loSpreadsheet_();let sh=ss.getSheetByName('Registros');
- if(!sh){sh=ss.insertSheet('Registros');sh.getRange(1,1,1,9).setValues([['id','nome','perfil_solicitado','perfil_liberado','permissoes','status','criado_em','atualizado_em','permissoes_excecoes','credencial_hash']]);sh.setFrozenRows(1)}
+ if(!sh){sh=ss.insertSheet('Registros');sh.getRange(1,1,1,10).setValues([['id','nome','perfil_solicitado','perfil_liberado','permissoes','status','criado_em','atualizado_em','permissoes_excecoes','credencial_hash']]);sh.setFrozenRows(1)}
  loEnsureColumns(sh,['id','nome','perfil_solicitado','perfil_liberado','permissoes','status','criado_em','atualizado_em','permissoes_excecoes','credencial_hash']);
  return sh;
 }
