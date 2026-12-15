@@ -1,0 +1,58 @@
+name: Publicar imagens da Coletânea 2027
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'paginas_coletanea_2027.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar-paginas-coletanea
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Extrair e verificar as páginas
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f paginas_coletanea_2027.zip
+          mkdir -p paginas-coletanea-2027
+          python3 - <<'PY'
+          import zipfile, pathlib, re
+          archive=pathlib.Path('paginas_coletanea_2027.zip')
+          target=pathlib.Path('paginas-coletanea-2027')
+          with zipfile.ZipFile(archive) as z:
+              entries=[x for x in z.infolist() if x.filename.endswith('.webp')]
+              assert len(entries)==196, f'Esperadas 196 páginas; encontradas {len(entries)}'
+              ids=set()
+              for item in entries:
+                  filename=pathlib.PurePosixPath(item.filename).name
+                  assert re.fullmatch(r'pagina-\d{3}\.webp',filename), filename
+                  number=int(filename[7:10]); assert 5<=number<=200 and number not in ids, filename
+                  ids.add(number)
+                  assert item.file_size < 1_000_000, filename
+                  (target/filename).write_bytes(z.read(item))
+              assert ids==set(range(5,201)), 'Há páginas ausentes.'
+          print('196 páginas validadas e extraídas.')
+          PY
+      - name: Publicar imagens na branch main
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add paginas-coletanea-2027/
+          if git diff --cached --quiet; then
+            echo "Imagens já publicadas."
+          else
+            git commit -m "Publicar 196 páginas WebP da Coletânea 2027"
+            git push
+          fi
