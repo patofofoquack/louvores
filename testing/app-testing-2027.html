@@ -548,6 +548,10 @@ function loApplyRegistration(reg){
   JSON.stringify(prev.permissoes||[])!==JSON.stringify(reg?.permissoes||[]);
  loRegistration=reg;
  // O perfil mostrado e a navegação refletem a autorização real, não o último preset de teste.
+ if(reg?.nome&&typeof reg.nome==='string'){
+  userName=reg.nome;
+  try{localStorage.setItem(PROFILE_NAME_KEY,reg.nome)}catch{}
+ }
  if(reg?.status==='active'&&['instrument','projection','worker','member'].includes(reg.perfil))userProfile=reg.perfil;
  else if(reg&&reg.status!=='active')userProfile='member';
  loRemotePerms=new Set(reg?.status==='active'&&Array.isArray(reg.permissoes)?reg.permissoes:LAB_PRESETS.member);
@@ -661,7 +665,7 @@ function loFakePasswordApprove(){
 }
 function loFillMyArea(){
  $('loAdminLoginArea').classList.toggle('hidden',loIsAdmin||isSimulating());
- $('myAreaName').value=isSimulating()?(labAdminSimulated()?(storedName()||userName||'Administrador'):(labActiveUser()?.name||'Perfil fictício')):(storedName()||userName||'');
+ $('myAreaName').value=isSimulating()?(labAdminSimulated()?(storedName()||userName||'Administrador'):(labActiveUser()?.name||'Perfil fictício')):(loRegistration?.nome||storedName()||userName||'');
  $('myAreaProfile').value=isSimulating()?(labActiveUser()?.requestedRole||'member'):(loRegistration?.solicitado||storedProfile()||'member');
  $('myAreaSave').disabled=labAdminSimulated();loRenderFakeRegistration();
  $('myAreaStatus').textContent=isSimulating()?'Simulação: nenhuma alteração é enviada ao Google.':'';
@@ -744,11 +748,17 @@ async function loSaveMyArea(){
   for(let i=0;i<6;i++){
    await new Promise(resolve=>setTimeout(resolve,550*(i+1)));
    const response=await apiGet('registro',{deviceId:loDeviceId});
-   if(response?.registro?.nome===nome&&response.registro.solicitado===perfil){
+   // Nome confirmado não depende da aprovação do perfil solicitado.
+   if(response?.registro?.nome===nome){
     try{localStorage.setItem(PROFILE_NAME_KEY,nome)}catch{}
     userName=nome;loApplyRegistration(response.registro);
-    $('myAreaStatus').textContent=perfil===response.registro.perfil
-     ?'Alterações salvas.':'Nome salvo. Mudança de perfil aguardando aprovação do administrador.';
+    const roleSaved=response.registro.solicitado===perfil;
+    const rolePending=roleSaved&&response.registro.perfil!==perfil;
+    $('myAreaStatus').textContent=!roleSaved
+     ?'Nome salvo. A solicitação de perfil ainda não foi confirmada; confira novamente.'
+     :rolePending
+       ?'Nome atualizado! Novo perfil solicitado, aguardando aprovação.'
+       :'Nome e dados atualizados.';
     checked=true;break;
    }
   }
