@@ -554,17 +554,10 @@ try{
  loLegacyRole=localStorage.getItem(PROFILE_KEY);
  if(!['instrument','projection','worker','member'].includes(loLegacyRole))loLegacyRole=null;
  const mark=localStorage.getItem(LO_LEGACY_MARKER);
- if(mark==='eligible')loLegacyEligible=true;
- else if(mark==='new')loLegacyEligible=false;
- else{
-  loLegacyEligible=[
-   PROFILE_KEY,'louvores_live_edicao_v1','louvores_rascunho_diario_v1',
-   'louvores_cultos_pendentes_v1','louvores_projecao_historico_v1',
-   'louvores_catalogo_manual_cache_v1','louvores_lista_acompanhamento_v1',
-   'louvores_notificacao_solicitada_v1'
-  ].some(key=>localStorage.getItem(key)!==null);
-  localStorage.setItem(LO_LEGACY_MARKER,loLegacyEligible?'eligible':'new');
- }
+ // Usuario antigo: perfil ja guardado no aparelho antes do primeiro cadastro.
+ // O marcador de primeira entrada fica congelado para os usuarios novos.
+ loLegacyEligible=!!loLegacyRole&&mark!=='new';
+ if(mark!=='eligible'&&mark!=='new')localStorage.setItem(LO_LEGACY_MARKER,loLegacyEligible?'eligible':'new');
 }catch{}
 
 // Somente celulares com dados anteriores migram com liberação automática.
@@ -1526,6 +1519,7 @@ function loChooseInitialRole(role){
  loUpdateProfileChoice();
 }
 function loChangeInitialRole(){
+ if(loLegacyEligible&&loLegacyRole&&!loRegistration)return;
  loPendingInitialRole=null;
  loUpdateProfileChoice();
 }
@@ -1964,8 +1958,9 @@ function loadCachedHistory(){
 }
 function showProfileChoice(){
  userProfile=null;
- loPendingInitialRole=null;
+ loPendingInitialRole=loLegacyEligible&&loLegacyRole&&!loRegistration?loLegacyRole:null;
  loUpdateProfileChoice();
+ $('profileChangeRole').classList.toggle('hidden',!!(loLegacyEligible&&loLegacyRole&&!loRegistration));
  $('profileName').value=userName||storedName();
  $('profileNameError').textContent='';
  document.querySelectorAll('#mainNav [data-page]').forEach(btn=>btn.classList.remove('hidden'));
