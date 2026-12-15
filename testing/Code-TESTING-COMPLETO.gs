@@ -311,7 +311,15 @@ function loRegRegister_(b){
  const until=props.getProperty('LOUV_TESTING_LEGACY_MIGRATION_UNTIL')||'';
  const untilMs=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(until)?Date.parse(until):NaN;
  const legacyWindow=Number.isFinite(untilMs)&&Date.now()<untilMs;
- const legacyCandidate=b.migracaoLegada===true;
+ // A marca enviada pelo navegador não é prova de uso anterior.
+ // Apenas IDs pré-autorizados pelo administrador no servidor podem migrar automaticamente.
+ // Sem lista confiável, todo novo aparelho começa pendente, mesmo durante a janela.
+ let legacyTrusted=[];
+ try {
+  const raw=JSON.parse(props.getProperty('LOUV_TESTING_LEGACY_DEVICE_IDS_V1')||'[]');
+  if(Array.isArray(raw))legacyTrusted=raw.filter(v=>/^dev_[A-Za-z0-9_-]{18,90}$/.test(String(v)));
+ } catch(error) { console.warn('Lista de migração legada inválida; migração automática desabilitada.',error); }
+ const legacyCandidate=b.migracaoLegada===true&&legacyTrusted.includes(id);
  if(old){
   if(!old.chaveHash)throw Error('Cadastro antigo sem credencial. Use a senha da igreja para revalidar o aparelho.');
   if(old.chaveHash!==hash)throw Error('Credencial incompatível: outro navegador não pode assumir este cadastro.');
