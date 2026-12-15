@@ -2678,7 +2678,7 @@ renderSlots();renderPreview();updateCount();refreshPending();loadCatalog();
 if(navigator.onLine&&!isReadOnlyProfile())syncPending().catch(console.warn);window.addEventListener('online',()=>{loSyncRegistration(true).catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn)});document.addEventListener('visibilitychange',()=>{loUpdateAdminPendingUI();if(!document.hidden){loSyncRegistration(false).catch(console.warn);if(loIsAdmin)loCheckAdminPending().catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn);if(state.page==='projection')refreshProjection().catch(console.warn)}});
 // Durante o culto: atualizações rápidas. Antes do primeiro repertório do dia:
  // consulta leve a cada 30s; depois do encerramento (manual ou automático), para.
-setInterval(()=>{if(userProfile&&!document.hidden&&navigator.onLine){loSyncRegistration(false).catch(console.warn);loSendPresence().catch(console.warn)}},60000);
+setInterval(()=>{if(userProfile&&!document.hidden&&navigator.onLine)loSyncRegistration(false).catch(console.warn)},60000);
 setInterval(()=>{if(userProfile&&loIsAdmin&&!isSimulating()&&navigator.onLine)loCheckAdminPending().catch(console.warn)},60000);
 setInterval(()=>{
  if(state.page!=='projection'||document.hidden)return;
