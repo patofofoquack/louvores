@@ -2441,10 +2441,33 @@ let loGoToTab=target=>page(target);
    finishSwitch(g,target);
   };
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){finish();return;}
-  g.track.style.transition='transform '+duration+'ms cubic-bezier(.2,.8,.2,1)';
-  paint(g,distance);
-  const timer=setTimeout(finish,duration+100);
-  g.track.addEventListener('transitionend',()=>{clearTimeout(timer);finish()},{once:true});
+  // A animacao deve ter dois quadros distintos. Uma transicao CSS criada
+  // e disparada no mesmo frame pode ser otimizada pelo navegador e virar
+  // apenas uma espera seguida de troca instantanea.
+  const from='translate3d('+g.startOffset+'px,0,0)';
+  const to='translate3d('+(g.startOffset+distance)+'px,0,0)';
+  if(typeof g.track.animate==='function'){
+   const animation=g.track.animate(
+    [{transform:from},{transform:to}],
+    {duration,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'}
+   );
+   animation.finished.then(finish,finish);
+   setTimeout(finish,duration+130);
+  }else{
+   // Fallback para navegadores sem Web Animations API: forcar layout
+   // entre o estado inicial e o destino.
+   paint(g,0);
+   g.track.getBoundingClientRect();
+   requestAnimationFrame(()=>{
+    requestAnimationFrame(()=>{
+     if(finished)return;
+     g.track.style.transition='transform '+duration+'ms cubic-bezier(.2,.8,.2,1)';
+     paint(g,distance);
+    });
+   });
+   const timer=setTimeout(finish,duration+180);
+   g.track.addEventListener('transitionend',()=>{clearTimeout(timer);finish()},{once:true});
+  }
  }
  loGoToTab=target=>{
   if(sliding||gesture?.active)return;
