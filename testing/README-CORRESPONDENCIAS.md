@@ -1,3 +1,13 @@
+## Estado atual — 15/12/2026: associações concluídas
+
+As associações entre a Coletânea 2027 e o catálogo antigo foram encerradas. O JSON oficial contém **732 registros**, sendo **710 vínculos confirmados** e **22 marcados como sem correspondência**. Esses 22 também são resultados concluídos, não uma fila pendente.
+
+O editor de correspondências, as sugestões e o filtro de associações foram removidos do Revisor. Os vínculos já salvos no JSON foram preservados sem alterações; a numeração antiga continua aparecendo apenas como referência de leitura na lista. Não retomar o trabalho de associação nem reintroduzir os controles sem solicitação expressa.
+
+O Revisor volta a ter como foco a **revisão das letras**. Cifras permanecem como etapa futura.
+
+---
+
 # Testing — correspondências entre coletâneas
 
 Atualizado em 2026-12-13.
