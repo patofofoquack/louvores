@@ -143,6 +143,7 @@ function doGet(e) {
     if (p.action === 'registro') return loJson(loRegStatus_(p.deviceId,p.adminToken),p.callback);
     if (p.action === 'admin_login_result') return loJson(loAdminLoginResult_(p.deviceId,p.attemptId),p.callback);
     if (p.action === 'resultado_senha') return loJson(loRegUnlockResult_(p.deviceId,p.attemptId),p.callback);
+    if (p.action === 'resultado_salvamento') return loJson(loSaveAttemptResult_(p.deviceId,p.cultoId),p.callback);
     if (p.action === 'padroes_perfis') return loJson(loRegDefaultsPublic_(),p.callback);
     if (p.action === 'nome_disponivel') return loJson(loRegNameAvailable_(p.nome,p.deviceId),p.callback);
     if (p.action === 'admin_device_list') return loJson(loRegAdminDeviceList_(p.deviceId,p.adminToken),p.callback);
@@ -784,11 +785,28 @@ function instalarLimpezaAnual(){
  if(!existing.length)ScriptApp.newTrigger('limparCultosAntigos').timeBased().everyDays(1).atHour(3).create();
  */
 }
+// Resultado da escrita: o POST no-cors não permite ao navegador ler erros HTTP.
+// Chave composta por ID aleatório do culto + aparelho, nunca credenciais em URL.
+function loSaveAttemptKey_(deviceId,cultoId){
+ const id=loRegId_(deviceId),culto=String(cultoId||'');
+ if(!/^r[A-Za-z0-9_-]{20,100}$/.test(culto))throw Error('Identificador do culto inválido.');
+ const digest=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,id+'|'+culto);
+ return 'lo_save_'+Utilities.base64EncodeWebSafe(digest).replace(/=+$/,'');
+}
+function loSaveAttemptResult_(deviceId,cultoId){
+ const key=loSaveAttemptKey_(deviceId,cultoId),stored=CacheService.getScriptCache().get(key);
+ return stored?JSON.parse(stored):{sucesso:true,estado:'desconhecido'};
+}
+function loSaveAttemptRemember_(body,outcome){
+ if(body?.action!=='salvar'||!body.culto?.id)return;
+ try{CacheService.getScriptCache().put(loSaveAttemptKey_(body.deviceId,body.culto.id),JSON.stringify(outcome),21600)}
+ catch(error){console.warn('Não foi possível registrar confirmação de salvamento:',error)}
+}
 function doPost(e) {
-  let lock;
+  let lock,body=null;
   try {
     loTestingGuard_();
-    const body=JSON.parse((e && e.parameter && e.parameter.payload) || (e && e.postData && e.postData.contents) || '{}');
+    body=JSON.parse((e && e.parameter && e.parameter.payload) || (e && e.postData && e.postData.contents) || '{}');
     const act=String(body.action||'');
     const actions=['admin_login','admin_resume','registrar','atualizar_identidade','admin_device_defaults','admin_device_approve','admin_device_disable','admin_device_delete','admin_device_transfer','liberar_senha','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
     if(!actions.includes(act))throw Error('Ação desconhecida.');
@@ -808,8 +826,14 @@ function doPost(e) {
       ['encerrar_culto','cancelar_culto'].includes(act)?'closeService':'afterWord';
     const owner=loRegRequire_(body.deviceId,perm,body.deviceSecret);
     if(act==='salvar'&&body.culto)body.culto.montadoPor=owner.nome;
-    return loJson(['salvar','editar'].includes(act)?loPerform(act,body.culto):['adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto'].includes(act)?loAfterWord(body):act==='cancelar_culto'?loCancelarCulto(body):act==='excluir_culto'?loExcluirCulto(body):loCatalogWrite(body));
-  } catch(err) { return loJson({sucesso:false,erro:String(err.message||err)}); }
+    const result=['salvar','editar'].includes(act)?loPerform(act,body.culto):['adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto'].includes(act)?loAfterWord(body):act==='cancelar_culto'?loCancelarCulto(body):act==='excluir_culto'?loExcluirCulto(body):loCatalogWrite(body);
+    loSaveAttemptRemember_(body,{sucesso:true,estado:'aprovado'});
+    return loJson(result);
+  } catch(err) {
+    const message=String(err.message||err);
+    loSaveAttemptRemember_(body,{sucesso:false,estado:'recusado',erro:message});
+    return loJson({sucesso:false,erro:message});
+  }
   finally {if(lock)lock.releaseLock();}
 }
 
