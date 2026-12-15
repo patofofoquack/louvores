@@ -1114,7 +1114,7 @@ function saveRevisions(request) {
     }
     const keys = Object.keys(request.revisoes);
     if (keys.some(k => {
-      const validKey = k === '0' || /^[1-9]\\d{0,3}$/.test(k);
+      const validKey = k === '0' || /^[1-9]\d{0,3}$/.test(k);
       return !validKey || Number(k) > 827 || !request.revisoes[k] ||
         typeof request.revisoes[k] !== 'object' || Array.isArray(request.revisoes[k]);
     })) {
