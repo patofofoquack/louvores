@@ -460,7 +460,7 @@ function loRefreshHeaderRole(){
    loRegistration.permissoes.length<(loPreset(loRegistration.perfil)||[]).length;
  const profile=sim&&person?.id==='fake-admin'?'Administrador':
    (roles[role]||'')+(pending?' · aguardando liberação':restricted?' · acesso personalizado':'');
- const name=(sim?(person?.name||userName||storedName()):(loRegistration?.nome||storedName()||userName||'')).trim();
+ const name=(sim&&person?.id==='fake-admin'?(storedName()||userName||'Administrador'):sim?(person?.name||userName||storedName()):(loRegistration?.nome||storedName()||userName||'')).trim();
  const connected=navigator.onLine;
  nameEl.textContent=name||'';
  nameEl.title=name;
@@ -623,7 +623,7 @@ function loFakePasswordApprove(){
  $('myAreaStatus').textContent='Senha aceita na simulação: cadastro fictício liberado como '+(loRoleLabels[u.approvedRole]||u.approvedRole)+'. Nenhuma senha real foi verificada.';
 }
 function loFillMyArea(){
- $('myAreaName').value=isSimulating()?(labActiveUser()?.name||'Perfil fictício'):(storedName()||userName||'');
+ $('myAreaName').value=isSimulating()?(labAdminSimulated()?(storedName()||userName||'Administrador'):(labActiveUser()?.name||'Perfil fictício')):(storedName()||userName||'');
  $('myAreaProfile').value=isSimulating()?(labActiveUser()?.requestedRole||'member'):(loRegistration?.solicitado||storedProfile()||'member');
  $('myAreaSave').disabled=labAdminSimulated();loRenderFakeRegistration();
  $('myAreaStatus').textContent=isSimulating()?'Simulação: nenhuma alteração é enviada ao Google.':'';
@@ -2865,6 +2865,9 @@ const savedProfile=storedProfile();userName=storedName();
 const effectiveStartProfile=loRegistration?.status==='active'?loRegistration.perfil:
  loRegistration?'member':savedProfile;
 if(effectiveStartProfile&&userName){startProfile(effectiveStartProfile);loSyncRegistration(true).catch(console.warn)}else showProfileChoice();
+// TESTING: acesso administrativo de demonstração direto, sem backend nem senha.
+// Todas as ações administrativas desta sessão são locais/fictícias.
+labSelectUser('fake-admin');
 renderSlots();renderPreview();updateCount();refreshPending();loadCatalog();
 if(navigator.onLine&&!isReadOnlyProfile())syncPending().catch(console.warn);window.addEventListener('online',()=>{loSyncRegistration(true).catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn)});document.addEventListener('visibilitychange',()=>{loUpdateAdminPendingUI();if(!document.hidden){loSyncRegistration(false).catch(console.warn);if(loIsAdmin)loCheckAdminPending().catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn);if(state.page==='projection')refreshProjection().catch(console.warn)}});
 // Durante o culto: atualizações rápidas. Antes do primeiro repertório do dia:
