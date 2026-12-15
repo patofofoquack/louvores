@@ -1,3 +1,13 @@
+## Atualização — contracapa incluída no Revisor (15/12/2026)
+
+O Revisor de Letras passou a incluir **AQUILO QUE FUI NÃO SOU MAIS** como registro especial **CC** (contracapa), além dos 732 hinos numerados: agora são **733 registros da Coletânea 2027**. A transcrição foi feita diretamente do PowerPoint oficial, não do OCR do PDF.
+
+Sequência aplicada conforme a projeção: **estrofe 1 → coro → estrofe 2 → estrofe 3**. Os coros repetidos nos slides posteriores foram ignorados. A apresentação usa o código interno 00; a interface do Revisor exibe CC e o coloca antes do nº 001. O tom não foi preenchido a partir do PDF, pois esta inclusão foi baseada no texto do PPTX.
+
+As 732 entradas numeradas e suas revisões anteriores foram preservadas. O JSON oficial passou para a versão 71. Backups anteriores à alteração: BACKUP antes da remoção de associações - Revisor 2027 - 15-12-2026 e BACKUP antes da inclusão da contracapa CC - Revisões 2027 - 15-12-2026.
+
+---
+
 # Migração da Coletânea 2027 — decisões e situação (14/12/2026)
 
 ## Numeração da edição 2027
