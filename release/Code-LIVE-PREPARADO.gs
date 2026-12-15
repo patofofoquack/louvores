@@ -187,7 +187,8 @@ function loRegRole_(role){if(!LO_REG_ROLES[role])throw Error('Perfil inválido.'
 function loRegAll_(){
  return loRegSheet_().getDataRange().getValues().slice(1).map((r,i)=>({
   row:i+2,id:String(r[0]||''),nome:String(r[1]||''),solicitado:String(r[2]||'member'),
-  perfil:String(r[3]||'member'),permissoes:String(r[4]||'[]'),status:String(r[5]||'pending'),excecoes:String(r[8]||''),chaveHash:String(r[9]||'')
+  perfil:String(r[3]||'member'),permissoes:String(r[4]||'[]'),status:String(r[5]||'pending'),
+  criadoEm:r[6]||null,atualizadoEm:r[7]||null,excecoes:String(r[8]||''),chaveHash:String(r[9]||'')
  })).filter(x=>x.id);
 }
 function loRegFind_(id){return loRegAll_().find(r=>r.id===loRegId_(id))}
@@ -209,7 +210,13 @@ function loRegPerms_(r){
  if(!r||r.status!=='active')return loRegDefaults_().member.slice();
  return loRegEffective_(r.perfil,loRegExceptions_(r));
 }
-function loRegPublic_(r){return r?{id:r.id,nome:r.nome,solicitado:r.solicitado,perfil:r.status==='active'?r.perfil:'member',status:r.status,autorizado:r.status==='active',permissoes:loRegPerms_(r),personalizadas:Object.keys(loRegExceptions_(r)),deviceBound:!!r.chaveHash}:null}
+function loRegPublic_(r){
+ const iso=value=>value instanceof Date?value.toISOString():value?String(value):null;
+ return r?{id:r.id,nome:r.nome,solicitado:r.solicitado,perfil:r.status==='active'?r.perfil:'member',
+  status:r.status,autorizado:r.status==='active',permissoes:loRegPerms_(r),
+  personalizadas:Object.keys(loRegExceptions_(r)),deviceBound:!!r.chaveHash,
+  criadoEm:iso(r.criadoEm),atualizadoEm:iso(r.atualizadoEm)}:null;
+}
 /** Mesma identidade nominal independentemente de caixa, acentos e espaços. */
 function loRegNameKey_(value){
  return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toLowerCase();
@@ -247,27 +254,31 @@ function loRegRegister_(b){
  const hash=loRegDeviceHash_(b.deviceSecret);
  const id=loRegId_(b.deviceId),nome=String(b.nome||'').trim().replace(/\s+/g,' ').slice(0,70),role=loRegRole_(b.perfil);
  if(nome.length<2)throw Error('Informe seu nome.');
- const old=loRegFind_(id);
+ const old=loRegFind_(id),legacyCandidate=b.migracaoLegada===true;
  if(!old||old.status==='pending')loRegAssertNameFree_(nome,[id]);
- // Se havia um perfil anterior neste aparelho, a primeira entrada conserva
- // esse perfil sem exigir aprovacao. Novos cadastros continuam pendentes.
- const legacyCandidate=b.migracaoLegada===true;
  if(old){
-  if(!old.chaveHash)throw Error('Cadastro antigo sem credencial. Use a senha da igreja para revalidar o aparelho.');
-  if(old.chaveHash!==hash)throw Error('Credencial incompatível: outro navegador não pode assumir este cadastro.');
+  // Cadastro anterior sem segredo: vincula a credencial atual só na migração
+  // de um perfil local reconhecido como existente antes da atualização.
+  if(!old.chaveHash){
+   if(!legacyCandidate)throw Error('Cadastro antigo sem credencial. Use a senha da igreja para revalidar o aparelho.');
+   loRegSheet_().getRange(old.row,10).setValue(hash);
+   old.chaveHash=hash;
+  }else if(old.chaveHash!==hash){
+   throw Error('Credencial incompatível: outro navegador não pode assumir este cadastro.');
+  }
   if(old.status==='pending'){
    loRegSheet_().getRange(old.row,2,1,2).setValues([[nome,role]]);
    loRegSheet_().getRange(old.row,8).setValue(new Date());
-   // Apenas durante a transição explicitamente aberta no servidor.
    if(legacyCandidate)return loRegApprove_(id,role);
+   loRegNotifyAdmin_('novo',nome,role);
+  }else if(old.status==='active'&&legacyCandidate){
+   loRegSheet_().getRange(old.row,8).setValue(new Date());
   }
   return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
  }
  loRegSheet_().appendRow([id,nome,role,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date(),'',hash]);
- // Migração única de perfis anteriores, sem exigir nova liberação.
  if(legacyCandidate)return loRegApprove_(id,role);
  loRegNotifyAdmin_('novo',nome,role);
- // Novos usuários continuam aguardando liberação.
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
 }
 // Conta administrativa única com até dois aparelhos autorizados.
