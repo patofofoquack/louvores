@@ -1,0 +1,4 @@
+rollback/.live-rollback-state.json
+rollback/private/
+.env
+.env.*
