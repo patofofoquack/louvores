@@ -1322,7 +1322,7 @@ async function loConfirmInitialProfile(){
  labRenderUsers();
  if(role==='projection'||role==='worker')askNotificationOnFirstListOpen();
  // O perfil pedido não é uma autorização. Acesso inicial: Membro.
- startProfile('member');
+ startProfile(role);
  loSyncRegistration(true).catch(console.warn);
  button.disabled=false;
 }
@@ -2878,7 +2878,7 @@ try{const cached=JSON.parse(localStorage.getItem(LO_REG_CACHE_KEY)||'null');if(c
 const savedProfile=storedProfile();userName=storedName();
 const effectiveStartProfile=loRegistration?.status==='active'?loRegistration.perfil:
  loRegistration?'member':savedProfile;
-if(effectiveStartProfile&&userName){startProfile(loRegistration?.status==='active'?effectiveStartProfile:'member');loSyncRegistration(true).catch(console.warn)}else showProfileChoice();
+if(effectiveStartProfile&&userName){startProfile(effectiveStartProfile);loSyncRegistration(true).catch(console.warn)}else showProfileChoice();
 // TESTING: acesso administrativo de demonstração direto, sem backend nem senha.
 // Todas as ações administrativas desta sessão são locais/fictícias.
 labSelectUser('fake-admin');
