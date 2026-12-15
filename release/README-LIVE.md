@@ -20,6 +20,12 @@ O backend preparado é derivado da versão Testing consolidada, mas:
 - mantém a limpeza automática desabilitada;
 - **não carrega HTML de teste do Drive** ao abrir o Apps Script sem `action`; a interface pública fica no GitHub Pages.
 
+## Lote de GitHub pronto, sem publicação
+
+Foi criada a branch **`release-live-2027`**, baseada diretamente no último commit da `main`, com **exatamente três mudanças**: `index.html`, `sw.js` e `catalogo-unificado-2027.json`. Commit candidato: **`7bb0c85b39ea2975b965f736382f0110e1b381f5`**. A comparação `main...release-live-2027` retorna 1 commit à frente e nenhum atrás. O rollback da versão anterior da PWA continua ancorado em `5853f506`.
+
+**A branch `main` não foi alterada.** Depois de confirmar a implantação do backend Live e os requisitos de cadastro administrativo, a promoção deste commit pode ser feita por atualização `fast-forward` do ref `main`, desde que o `main` continue no commit-base esperado. Não confundir branch pronta com site público atualizado.
+
 ## Pré-publicação obrigatória (curta)
 
 1. **Backup já criado:** [planilha Live de 15/12/2026](https://docs.google.com/spreadsheets/d/1KHmhttDrfrIV-hiylPqEf_h3D7VRpTQ7ukIm32e4tm8/edit). Contagem/primeiro e último ID da aba Cultos conferidos (26 registros). A versão original do site está no commit `5853f506539be4bfe49fcd973faab4b4d7c4f932` da main.
