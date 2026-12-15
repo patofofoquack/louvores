@@ -26,6 +26,12 @@ Foi criada a branch **`release-live-2027`**, baseada diretamente no último comm
 
 Criado também o **[PR #1 em modo rascunho](https://github.com/patofofoquack/louvores/pull/1)** com exatamente esse commit e esses três arquivos, para revisão sem atualização do site.\n\n**A branch `main` não foi alterada.** Depois de confirmar a implantação do backend Live e os requisitos de cadastro administrativo, a promoção deste commit pode ser feita por atualização `fast-forward` do ref `main`, desde que o `main` continue no commit-base esperado. Não confundir branch pronta com site público atualizado.
 
+## Publicação do frontend — 15/12/2026
+
+**Executada mediante autorização do responsável, após ele informar que publicou o backend Live.** PR #1 mesclado na `main` em commit `a4d88131e7c53224aefafe30083914dae240757c`. Conferimos via GitHub que a main contém exatamente os três arquivos previstos: `index.html`, `sw.js` e `catalogo-unificado-2027.json`, sem alterar os dados do Sheets. O commit anterior `5853f506539be4bfe49fcd973faab4b4d7c4f932` segue como referência para reverter o frontend.
+
+**Limitação:** publicação do backend Live foi relatada pelo responsável, não conferida pela API; acessos ao endpoint do Apps Script falharam nas ferramentas de leitura. GitHub confirma os arquivos na main, mas não prova a distribuição atual do GitHub Pages, nem a integração da API ou a visualização no navegador. Fazer teste de leitura (histórico/catálogo), login como administrador e cadastro de membro, antes do primeiro uso real.
+
 ## Código Live recebido — implantação versão 13
 
 Em 15/12/2026, o responsável informou que a **implantação Live atual é a versão 13** e forneceu a cópia de seu `Code.gs` (323 linhas; recebido como anexo na conversa). **Ainda não foi comprovado pelo endpoint/API que v13 é a versão associada à implantação Live existente**; confirmar no painel antes de publicar. Preservar a versão 13 como alvo inicial de rollback.
