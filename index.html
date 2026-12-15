@@ -405,13 +405,13 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 <div id="afterWordMessage" class="status"></div>
 </div>
 <button id="afterWordUndo" type="button" class="after-word-undo hidden">Desfazer última adição</button>
-<button id="endService" type="button" class="end-service">Encerrar culto</button>
 </div>
 <div id="projectionShareActions" class="actions hidden" style="margin-top:12px">
 <button id="projectionShare" class="primary full" type="button">Compartilhar imagem</button>
 <div id="projectionShareStatus" class="status"></div>
 </div>
-<div id="cancelServiceZone" class="cancel-service-zone"><button id="cancelService" type="button" class="cancel-service">Cancelar culto</button></div>
+<button id="endService" type="button" class="end-service hidden">Encerrar culto</button>
+<div id="cancelServiceZone" class="cancel-service-zone hidden"><button id="cancelService" type="button" class="cancel-service">Cancelar culto</button></div>
 <p id="projectionNotice" class="projection-notice hidden" role="status" aria-live="polite">Repertório atualizado</p><p id="projectionStatus" class="hint" style="text-align:center;margin-top:9px" aria-live="polite"></p>
 <button id="enableNotifications" class="outline hidden" type="button" style="display:block;margin:7px auto 0;padding:7px 12px;font-size:12px">Ativar avisos de atualização</button>
 <button id="testVibration" type="button" class="outline" style="display:block;margin:7px auto 0;padding:7px 12px;font-size:12px">Testar vibração</button>
@@ -2002,9 +2002,6 @@ function refreshAfterWordActions(){
  if(!canView){afterWordExpanded=false;afterWordEditingId=null;return;}
  $('afterWordAdd').classList.toggle('hidden',closed||(isSimulating()&&!hasPerm('afterWord')));
  $('afterWordAdd').disabled=afterWordBusy||(!isSimulating()&&!navigator.onLine);
- $('endService').classList.toggle('hidden',closed||(isSimulating()&&!hasPerm('closeService')));
- $('endService').disabled=afterWordBusy||(!isSimulating()&&!navigator.onLine);
- $('cancelService').classList.toggle('hidden',isSimulating()&&!hasPerm('closeService'));$('cancelService').disabled=afterWordBusy||!navigator.onLine;
  $('afterWordPicker').classList.toggle('hidden',closed||!afterWordExpanded);
  $('afterWordPicker').querySelector('.sectiontitle').textContent=afterWordEditingId?'Trocar louvor após a Palavra':'Após a Palavra';
  const last=lastAfterWord(),songs=rec.songs||[],end=songs.at(-1);
@@ -3040,6 +3037,14 @@ function renderProjection(){
  }
  if(rec)renderRepertoireCard($('projectionCard'),display,'Nenhum repertório registrado para hoje.');
  $('projectionShareActions').classList.toggle('hidden',!rec||!hasPerm('share'));
+ // As ações de encerramento/cancelamento só existem para um culto ativo.
+ // Aplicar fora de refreshAfterWordActions: essa função retorna cedo sem culto.
+ const canManageActive=!!rec&&!rec.encerrado&&(canInstrument()||(isSimulating()&&hasPerm('closeService')));
+ $('endService').classList.toggle('hidden',!canManageActive);
+ $('endService').disabled=afterWordBusy||(!isSimulating()&&!navigator.onLine);
+ $('cancelServiceZone').classList.toggle('hidden',!canManageActive);
+ $('cancelService').classList.toggle('hidden',!canManageActive);
+ $('cancelService').disabled=afterWordBusy||!navigator.onLine;
 
  refreshNotificationOption();
  refreshAfterWordActions();
