@@ -985,7 +985,7 @@ function loAdminNoticesEnabled(){try{return localStorage.getItem(LO_ADMIN_NOTICE
 function loUpdateAdminPendingUI(){
  const count=loIsAdmin&&!isSimulating()?loAdminPendingIds.length:0,unread=loAdminHasUnread(),badge=$('loAdminPendingBadge');
  // Verde = aparelho online; azul = solicitação ainda não consultada na aba Permissões pessoais.
- const online=!!userProfile&&!isSimulating()&&navigator.onLine&&!document.hidden&&loRegistration?.status==='active';
+ const online=!!userProfile&&!isSimulating()&&navigator.onLine&&!document.hidden&&!!loRegistration&&loRegistration.status!=='disabled';
  badge.classList.toggle('hidden',!online&&!unread);
  badge.classList.toggle('lo-presence-unread',unread);
  badge.title=unread?'Há novas solicitações para analisar':online?'Online':'';
@@ -996,7 +996,7 @@ function loUpdateAdminPendingUI(){
  const supported='Notification' in window&&window.isSecureContext&&!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),enabled=loAdminNoticesEnabled();
  $('loAdminEnableNotices').textContent=enabled?'Desativar avisos deste celular':'Ativar notificações neste celular';
  $('loAdminEnableNotices').classList.toggle('hidden',!supported);
- $('loAdminNoticesStatus').textContent=!supported?'O aviso visual funciona aqui. Para avisos com o app fechado, configure o e-mail do administrador no Apps Script Testing.':enabled?'Avisos deste navegador ativados enquanto o aplicativo estiver aberto.':'Avisos locais opcionais, enquanto o aplicativo estiver aberto. Para celular com o app fechado, use a notificação por e-mail.';
+ $('loAdminNoticesStatus').textContent=!supported?'O aviso visual funciona aqui. Para avisos com o app fechado, o e-mail do administrador já foi configurado no código Testing; falta implantar e autorizar o Apps Script.':enabled?'Avisos deste navegador ativados enquanto o aplicativo estiver aberto.':'Avisos locais opcionais, enquanto o aplicativo estiver aberto. Para celular com o app fechado, use a notificação por e-mail.';
 }
 function loClearAdminPending(){loAdminPendingIds=[];loUpdateAdminPendingUI()}
 async function loEnableAdminNotices(){
