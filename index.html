@@ -742,7 +742,7 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
   stage.append(track);
   document.querySelector('.app').append(stage);
   const width=Math.max(1,rect.width);
-  const g={stage,track,width,startOffset:-ids.indexOf(from)*width,from,to,timer:null,animation:null,watchdog:null};
+  const g={stage,track,ids,width,startOffset:-ids.indexOf(from)*width,from,to,timer:null,animation:null,watchdog:null};
   active=g;
   // Se o Android/WebView perder touchend ou touchcancel, o painel
   // temporario nao pode ficar cobrindo a tela indefinidamente.
@@ -753,32 +753,32 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
    loSetAreaTab(loCurrentAreaTab,false);
   },2400);
   paint(g,0);
-  // Alinhar o primeiro elemento VISIVEL, nao a caixa externa.
-  // Na primeira aba a margem da label pode colapsar para fora do
-  // formulario, enquanto na copia inserida no carrossel ela nao colapsa.
-  // Comparar as caixas externas deixava o conteudo 10-15px deslocado.
-  const currentCopy=track.children[ids.indexOf(from)]?.firstElementChild;
-  if(currentCopy){
-   const selector=from==='account'?'label.formlabel':'.lo-admin-section h3';
-   const originalAnchor=source.querySelector(selector);
-   const copyAnchor=currentCopy.querySelector(selector);
-   const realTop=(originalAnchor||source).getBoundingClientRect().top;
-   const copyTop=(copyAnchor||currentCopy).getBoundingClientRect().top;
-   const deltaY=realTop-copyTop;
-   if(Math.abs(deltaY)>.5){
-    for(const item of track.children){
-     const copy=item.firstElementChild;
-     if(copy)copy.style.transform='translateY('+deltaY+'px)';
-    }
-   }
-  }
+  alignCopy(g,from);
   return g;
+ }
+ function alignCopy(g,tab){
+  // Cada aba tem margens internas diferentes. Alinhar todas pelo
+  // deslocamento da aba de origem cria um salto na chegada, sobretudo
+  // de Permissoes por perfil para Minha area.
+  const idx=g.ids.indexOf(tab);
+  if(idx<0)return;
+  const source=tab==='account'?$('loAccountTab'):(labAdminSimulated()?$('labAdminArea'):$('realAdminArea'));
+  const copy=g.track.children[idx]?.firstElementChild;
+  if(!copy)return;
+  const selector=tab==='account'?'label.formlabel':'.lo-admin-section h3';
+  const liveAnchor=source.querySelector(selector)||source;
+  const copyAnchor=copy.querySelector(selector)||copy;
+  const offset=liveAnchor.getBoundingClientRect().top-copyAnchor.getBoundingClientRect().top;
+  if(Number.isFinite(offset))copy.style.transform='translateY('+offset+'px)';
  }
  function move(g,to,dx,duration){
   if(!g||active!==g)return;
-  if(to)loSetAreaTab(to,true);
+  if(to){
+   loSetAreaTab(to,true);
+   alignCopy(g,to);
+  }
   if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-   clear();if(to)window.scrollTo({top:0,behavior:'instant'});return
+   clear();return
   }
   const from='translate3d('+(g.startOffset+dx.from)+'px,0,0)';
   const end='translate3d('+(g.startOffset+dx.to)+'px,0,0)';
@@ -786,7 +786,7 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
    g.animation=g.track.animate([{transform:from},{transform:end}],{
     duration,easing:'cubic-bezier(.2,.8,.2,1)',fill:'forwards'
    });
-   const done=()=>{if(active!==g)return;clear();if(to)window.scrollTo({top:0,behavior:'instant'});};
+   const done=()=>{if(active!==g)return;clear();};
    g.animation.finished.then(done,()=>{});
    g.timer=setTimeout(done,duration+120);
   }else{
@@ -797,7 +797,7 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
     g.track.style.transition='transform '+duration+'ms ease-out';
     paint(g,dx.to);
    }));
-   g.timer=setTimeout(()=>{if(active===g){clear();if(to)window.scrollTo({top:0,behavior:'instant'});}},duration+120);
+   g.timer=setTimeout(()=>{if(active===g)clear();},duration+120);
   }
  }
  loGoToAdminTab=tab=>{
