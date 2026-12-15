@@ -716,7 +716,7 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
   track.className='lo-tab-swipe-track';
   stage.style.top=Math.max(0,nav().getBoundingClientRect().bottom)+'px';
   track.style.width=ids.length*100+'%';
-  const width=Math.max(1,stage.getBoundingClientRect().width||document.documentElement.clientWidth);
+  // Medir apenas depois de inserir o palco no DOM (antes disso a largura e zero).
   ids.forEach(id=>{
    const child=snapshot(id);
    child.style.flex='0 0 '+100/ids.length+'%';
@@ -725,6 +725,7 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
   });
   stage.append(track);
   document.querySelector('.app').append(stage);
+  const width=Math.max(1,stage.getBoundingClientRect().width);
   const g={stage,track,width,startOffset:-ids.indexOf(from)*width,from,to,timer:null,animation:null};
   active=g;
   paint(g,0);
@@ -766,7 +767,7 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
   if(!g){loSetAreaTab(tab,true);return}
   // O destaque superior muda imediatamente; apenas o conteudo desliza.
   move(g,tab,{from:0,to:(order.indexOf(from)-order.indexOf(tab))*g.width},
-   Math.min(430,190+Math.abs(order.indexOf(tab)-order.indexOf(from))*75));
+   Math.min(380,175+Math.abs(order.indexOf(tab)-order.indexOf(from))*70));
  };
  document.addEventListener('touchstart',e=>{
   gesture=null;
@@ -796,9 +797,11 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
   const g=gesture;gesture=null;
   if(!g?.dragging||!g.g||e.changedTouches.length!==1)return;
   const dx=e.changedTouches[0].clientX-g.x;
-  const complete=dx*g.dir>0&&Math.abs(dx)>Math.min(48,g.g.width*.16);
+  // Um gesto horizontal deliberado conclui a troca: o limite anterior
+  // fazia deslizes curtos parecerem uma tela que sai e volta sozinha.
+  const complete=dx*g.dir>0&&Math.abs(dx)>Math.min(25,g.g.width*.08);
   const current=Math.max(-g.g.width,Math.min(g.g.width,dx));
-  move(g.g,complete?g.to:null,{from:current,to:complete?g.dir*g.g.width:0},190);
+  move(g.g,complete?g.to:null,{from:current,to:complete?g.dir*g.g.width:0},165);
  },{passive:true});
  document.addEventListener('touchcancel',()=>{
   const g=gesture;gesture=null;
