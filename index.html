@@ -2591,11 +2591,18 @@ let loGoToTab=target=>page(target);
   for(const id of ids)if(id!==g.page)prepare(id);
   const current=panel(g.page);
   const top=Math.max(0,current.getBoundingClientRect().top);
+  const app=document.querySelector('.app');
+  const appRect=app.getBoundingClientRect();
   const stage=document.createElement('div'),track=document.createElement('div');
   stage.className='lo-tab-swipe-stage';
   track.className='lo-tab-swipe-track';
+  // A camada de transição acompanha a largura real do aplicativo,
+  // não a largura inteira da janela em telas desktop.
   stage.style.top=top+'px';
-  g.width=Math.max(1,document.documentElement.clientWidth);
+  stage.style.left=appRect.left+'px';
+  stage.style.right='auto';
+  stage.style.width=appRect.width+'px';
+  g.width=Math.max(1,appRect.width);
   g.startOffset=-ids.indexOf(g.page)*g.width;
   track.style.width=(ids.length*100)+'%';
   g.items=ids.map(id=>{
