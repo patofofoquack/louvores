@@ -1945,7 +1945,7 @@ function pendingList(){
  }catch{return []}
 }
 function refreshPending(){
- const q=pendingList(),btn=$('pendingSync'),error=q.find(x=>x.error),uncertain=q.some(x=>x.confirmationPending&&!x.rejected),rejected=q.some(x=>x.rejected);
+ const q=pendingList(),btn=$('pendingSync'),error=q.find(x=>x.error),uncertain=q.some(x=>x.confirmationPending&&!x.rejected),rejected=q.some(x=>x.rejected||x.recoverable);
  btn.classList.toggle('hidden',q.length===0);
  if(q.length){btn.textContent=(error?'⚠ ':'↻ ')+q.length+(q.length===1?' culto pendente':' cultos pendentes')+(rejected?' · Restaurar rascunho':uncertain?' · Verificar confirmação':error?' · Verificar':' · Sincronizar');btn.title=rejected?'O servidor recusou a gravação; o repertório está guardado para recuperação.':uncertain?'O envio pode ter sido recebido pelo Google; apenas a confirmação será consultada.':error?error.error:'Envio automático quando voltar a internet';}
 }
@@ -1992,7 +1992,7 @@ function confirmedLocal(rec){
 }
 // A escrita recusada fica preservada até o usuário recuperar o rascunho.
 function loRestoreRejectedDraft(){
- const item=pendingList().find(x=>x.rejected);if(!item)return false;
+ const item=pendingList().find(x=>x.rejected||x.recoverable);if(!item)return false;
  if(!hasPerm('buildList')){alert('Aguarde a liberação de Montar listas. O repertório continua guardado neste aparelho.');return true}
  const otherDraft=selected().length>0||!!state.editing;
  if(otherDraft&&!confirm('Existe uma montagem em andamento. Substituir pelo repertório recuperado?'))return true;
@@ -3094,7 +3094,27 @@ document.querySelectorAll('#manageCategoryFilters button').forEach(button=>butto
 $('songSave').onclick=saveSong;$('songDelete').onclick=deleteSong;$('songCancel').onclick=hideSongForm;$('remove').onclick=()=>{state.slots[state.active]=null;persist();renderSlots()};$('clearDraft').onclick=()=>{if(!confirm('Limpar todas as músicas desta montagem? O histórico não será alterado.'))return;resetDraft(false);page('editor')};$('search').oninput=e=>{state.search=e.target.value;resultsShown=80;renderResults(true)};$('search').onfocus=()=>renderResults(true);$('search').onkeydown=e=>{if(e.key==='Escape')renderResults(false);if(e.key==='Enter'&&filtered().length){e.preventDefault();$('results').querySelector('.result')?.click()}};document.addEventListener('click',e=>{if(!e.target.closest('.searchwrap'))renderResults(false)});document.querySelectorAll('#filters button').forEach(b=>b.onclick=()=>{state.cat=b.dataset.cat;resultsShown=80;document.querySelectorAll('#filters button').forEach(x=>x.classList.toggle('on',x===b));renderResults(false)});document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{
  if(window.history.state?.louvoresHistoryDetail)window.history.replaceState(null,'',window.location.href);
  if(b.dataset.page==='projection')askNotificationOnFirstListOpen();
- state.historySelection=null;if(state.editing && b.dataset.page!=='preview')resetDraft(true);page(b.dataset.page)});$('newRepertoire').onclick=()=>{resetDraft(true);page('editor')};$('save').onclick=save;$('pendingSync').onclick=()=>{if(loRestoreRejectedDraft())return;if(!navigator.onLine){alert('O culto está guardado neste aparelho até voltar a internet.');return}syncPending().then(()=>{const x=pendingList().find(x=>x.error);if(x)alert('Pendente: '+x.error)}).catch(console.warn)};$('share').onclick=()=>share();
+ state.historySelection=null;if(state.editing && b.dataset.page!=='preview')resetDraft(true);page(b.dataset.page)});$('newRepertoire').onclick=()=>{resetDraft(true);page('editor')};$('save').onclick=save;$('pendingSync').onclick=async()=>{
+ if(loRestoreRejectedDraft())return;
+ if(!navigator.onLine){alert('O culto está guardado neste aparelho até voltar a internet.');return}
+ try{
+  await syncPending();
+  const unresolved=pendingList().find(x=>x.confirmationPending&&!x.rejected);
+  if(unresolved){
+   // Cópias geradas antes do endpoint de resultado não têm recibo no servidor.
+   const check=await apiGet('historico');
+   if(!check?.sucesso||!Array.isArray(check.historico))throw Error('Não foi possível conferir o histórico. A pendência continua protegida.');
+   const found=check.historico.some(x=>x.id===unresolved.payload.culto.id||sameRepertoire(x,unresolved.payload.culto));
+   if(found){await syncPending();return}
+   if(confirm('O envio não foi confirmado, e a lista não apareceu no histórico. Recuperar como rascunho SEM reenviar ao servidor? Confira o histórico antes de salvar novamente.')){
+    const items=pendingList(),entry=items.find(x=>x.payload.culto.id===unresolved.payload.culto.id);
+    if(entry){entry.recoverable=true;entry.confirmationPending=false;entry.error='Recuperação manual escolhida; nada foi reenviado.';setPending(items)}
+    loRestoreRejectedDraft();return;
+   }
+  }
+  const x=pendingList().find(x=>x.error);if(x)alert('Pendente: '+x.error);
+ }catch(e){alert('Não foi possível verificar a confirmação: '+(e.message||e))}
+};$('share').onclick=()=>share();
 $('historyShare').onclick=()=>share();
 $('historyEdit').onclick=()=>{if(state.historySelection)editHistoryRecord(state.historySelection)};
 $('historyDelete').onclick=deleteHistoryRecord;
