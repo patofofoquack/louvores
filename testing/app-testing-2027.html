@@ -565,7 +565,7 @@ function loApplyRegistration(reg){
  loUpdateAdminPendingUI();
  loRefreshHeaderRole();
  if(typeof labRenderUsers==='function')labRenderUsers();
- if(!$('myArea').classList.contains('hidden')&&document.activeElement!==$('myAreaName')&&document.activeElement!==$('myAreaProfile'))loFillMyArea();
+ if(changed&&!$('myArea').classList.contains('hidden')&&document.activeElement!==$('myAreaName')&&document.activeElement!==$('myAreaProfile'))loFillMyArea();
  if(changed&&userProfile&&!isSimulating()){
   // Sincronizar o cadastro nao deve fechar Minha area ao salvar o nome ou pedir perfil.
   // A navegacao so e atualizada quando a pessoa decidir sair da tela.
@@ -683,7 +683,8 @@ function loFillMyArea(){
  $('labAdminArea').classList.toggle('hidden',!labAdminSimulated());
  $('realAdminArea').classList.toggle('hidden',isSimulating()||!loIsAdmin);
  if(labAdminSimulated())labRenderAdminRequests();
- if(!isSimulating()&&loIsAdmin)loRenderAdminRequests().catch(console.warn);
+ // Cadastros são consultados ao abrir a aba pessoal, sem reconstruções em cada atualização de perfil.
+ if(!isSimulating()&&loIsAdmin&&loCurrentAreaTab==='people')loRenderAdminRequests().catch(console.warn);
  loRenderMatrix();
  loSetAreaTab(loAdminAreaAvailable()?loCurrentAreaTab:'account');
  loRefreshMobileAdminControls();
@@ -1036,8 +1037,12 @@ function loRenderMatrix(){
    check.onchange=()=>{
     const changed=new Set(loPreset(role));
     loCustomPresets[role]=loCascadePerms(changed,key,check.checked);
-    loRenderMatrix();
-    // As dependências são atualizadas imediatamente na tabela.
+    // Atualizar só os switches, sem reconstruir a tabela nem perder o foco.
+    const applied=new Set(loPreset(role));
+    for(const tableHost of [$('realMatrix'),$('fakeMatrix')]){
+     const inputs=tableHost.querySelectorAll('tbody input[type="checkbox"]');
+     LO_UI_KEYS.forEach((permission,index)=>{if(inputs[index])inputs[index].checked=applied.has(permission)});
+    }
    };
    permissionCell.append(check);row.append(permissionCell);body.append(row);
   }
@@ -1134,6 +1139,7 @@ function loCreatePerson(person,sim){
   const row=document.createElement('div');row.className='lo-person-permission';const name=document.createElement('span');name.textContent=LO_UI_LABELS[key][0];const small=document.createElement('small');small.textContent=LO_UI_LABELS[key][1];name.append(small);
   const label=document.createElement('label');label.className='lo-toggle';const input=document.createElement('input');input.type='checkbox';input.checked=perms.has(key);input.setAttribute('aria-label',LO_UI_LABELS[key][0]);
   input.onchange=()=>{
+   card.dataset.dirty='1';
    const before=new Set(perms),next=loCascadePerms(perms,key,input.checked);
    perms.clear();next.forEach(k=>perms.add(k));
    for(const k of LAB_PERMISSION_KEYS)if(before.has(k)!==perms.has(k))customized.add(k);
@@ -1141,9 +1147,9 @@ function loCreatePerson(person,sim){
   };
   const track=document.createElement('span');track.className='lo-track';label.append(input,track);row.append(name,label);rows.append(row);
  }}
- draw();select.onchange=()=>{perms.clear();customized.clear();loPreset(select.value).forEach(k=>perms.add(k));draw()};content.append(rows);
+ draw();select.onchange=()=>{card.dataset.dirty='1';perms.clear();customized.clear();loPreset(select.value).forEach(k=>perms.add(k));draw()};content.append(rows);
  const resetPerson=document.createElement('button');resetPerson.type='button';resetPerson.className='outline full';resetPerson.textContent='Restaurar todas as permissões do perfil';resetPerson.style.marginTop='10px';
- resetPerson.onclick=()=>{customized.clear();perms.clear();loPreset(select.value).forEach(k=>perms.add(k));draw();msg.textContent='Padrões restaurados. Salve para aplicar.';};
+ resetPerson.onclick=()=>{card.dataset.dirty='1';customized.clear();perms.clear();loPreset(select.value).forEach(k=>perms.add(k));draw();msg.textContent='Padrões restaurados. Salve para aplicar.';};
  content.append(resetPerson);
  const save=document.createElement('button');save.type='button';save.className='primary full lo-person-save';save.textContent='Salvar perfil e permissões';
  const msg=document.createElement('p');msg.className='lo-person-feedback';msg.setAttribute('role','status');
@@ -1158,6 +1164,7 @@ function loCreatePerson(person,sim){
     let ok=false;
     for(let i=0;i<6;i++){await new Promise(done=>setTimeout(done,650*(i+1)));const result=await apiGet('admin_device_list',{deviceId:loDeviceId});const rec=result?.registros?.find(x=>x.id===person.id);if(rec?.status==='active'&&rec.perfil===nextRole&&rec.permissoes?.length===nextPerms.length&&nextPerms.every(k=>rec.permissoes.includes(k))&&rec.personalizadas?.length===customized.size&&[...customized].every(k=>rec.personalizadas.includes(k))){loAdminRecords=result.registros;ok=true;break}}
     msg.textContent=ok?'Alteração confirmada.':'Enviado, sem confirmação ainda. Atualize os cadastros antes de repetir.';
+     if(ok){card.dataset.dirty='0';card.dataset.fingerprint='';}
    }
   }catch(e){msg.textContent=e.message||'Falha ao salvar.'}finally{save.disabled=false}
  };content.append(save,msg);
@@ -1197,9 +1204,17 @@ function loClosePersonCards(){
  document.querySelectorAll('#realPersons details[open],#fakePersons details[open]').forEach(card=>card.open=false);
 }
 function loRenderPersonCards(sim){
- const host=$(sim?'fakePersons':'realPersons'),people=(sim?labUsers.filter(x=>x.id!=='fake-admin'):loAdminRecords).slice().sort((a,b)=>Number(loPersonHasPending(b,sim))-Number(loPersonHasPending(a,sim))||(sim?a.name:a.nome).localeCompare(sim?b.name:b.nome,'pt-BR')),opened=new Set([...host.querySelectorAll('details[open]')].map(x=>x.dataset.personId));host.replaceChildren();
+ const host=$(sim?'fakePersons':'realPersons'),people=(sim?labUsers.filter(x=>x.id!=='fake-admin'):loAdminRecords).slice().sort((a,b)=>Number(loPersonHasPending(b,sim))-Number(loPersonHasPending(a,sim))||(sim?a.name:a.nome).localeCompare(sim?b.name:b.nome,'pt-BR'));
+ // Preservar o cartão enquanto há mudanças locais não salvas.
+ const existing=new Map([...host.querySelectorAll(':scope > details.lo-person')].map(card=>[card.dataset.personId,card]));
+ const fragment=document.createDocumentFragment();
+ for(const person of people){
+  const old=existing.get(person.id),fingerprint=JSON.stringify([person.nome||person.name,person.perfil||person.approvedRole,person.solicitado||person.requestedRole,person.status,person.permissoes||person.permissions,person.personalizadas]);
+  if(old&&(old.dataset.dirty==='1'||old.dataset.fingerprint===fingerprint)){fragment.append(old);continue}
+  const card=loCreatePerson(person,sim);card.open=!!old?.open;card.dataset.fingerprint=fingerprint;fragment.append(card);
+ }
+ host.replaceChildren(fragment);
  $(sim?'fakeCount':'realCount').textContent=people.length+' pessoa(s)';
- for(const person of people){const card=loCreatePerson(person,sim);card.open=opened.has(person.id);host.append(card)}
  if(!people.length){const p=document.createElement('p');p.className='lo-admin-desc';p.textContent=sim?'Crie uma pessoa fictícia no botão +, ao lado.':'Nenhum cadastro encontrado. Atualize os cadastros.';host.append(p)}
 }
 const LO_ADMIN_NOTICES_PREF='louvores_testing_admin_notices_v1';
