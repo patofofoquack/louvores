@@ -1945,9 +1945,9 @@ function pendingList(){
  }catch{return []}
 }
 function refreshPending(){
- const q=pendingList(),btn=$('pendingSync'),error=q.find(x=>x.error),uncertain=q.some(x=>x.confirmationPending);
+ const q=pendingList(),btn=$('pendingSync'),error=q.find(x=>x.error),uncertain=q.some(x=>x.confirmationPending&&!x.rejected),rejected=q.some(x=>x.rejected);
  btn.classList.toggle('hidden',q.length===0);
- if(q.length){btn.textContent=(error?'⚠ ':'↻ ')+q.length+(q.length===1?' culto pendente':' cultos pendentes')+(uncertain?' · Verificar confirmação':error?' · Verificar':' · Sincronizar');btn.title=uncertain?'O envio pode ter sido recebido pelo Google; apenas a confirmação será consultada.':error?error.error:'Envio automático quando voltar a internet';}
+ if(q.length){btn.textContent=(error?'⚠ ':'↻ ')+q.length+(q.length===1?' culto pendente':' cultos pendentes')+(rejected?' · Restaurar rascunho':uncertain?' · Verificar confirmação':error?' · Verificar':' · Sincronizar');btn.title=rejected?'O servidor recusou a gravação; o repertório está guardado para recuperação.':uncertain?'O envio pode ter sido recebido pelo Google; apenas a confirmação será consultada.':error?error.error:'Envio automático quando voltar a internet';}
 }
 function setPending(q){localStorage.setItem(OFFLINE_QUEUE_KEY,JSON.stringify(q));refreshPending()}
 function addPending(payload){
@@ -1990,6 +1990,23 @@ function confirmedLocal(rec){
  if(state.temporary?.id===rec.id){state.temporary=null;state.latest=historyToPreview(rec);if(state.page==='preview')renderPreview()}
  refreshLastDates();if(state.page==='history')renderHistory();if(state.page==='projection')renderProjection();
 }
+// A escrita recusada fica preservada até o usuário recuperar o rascunho.
+function loRestoreRejectedDraft(){
+ const item=pendingList().find(x=>x.rejected);if(!item)return false;
+ if(!hasPerm('buildList')){alert('Aguarde a liberação de Montar listas. O repertório continua guardado neste aparelho.');return true}
+ const otherDraft=selected().length>0||!!state.editing;
+ if(otherDraft&&!confirm('Existe uma montagem em andamento. Substituir pelo repertório recuperado?'))return true;
+ const c=item.payload.culto;
+ const slots=(c.musicas||[]).map(m=>({historical:true,id:String(m.numero||'AVULSO'),name:String(m.nome||''),tom:String(m.tom||''),catalogoId:m.catalogoId||'',personalizado:!!m.personalizado,aposPalavra:!!m.aposPalavra}));
+ if(!slots.length){alert('Nenhum louvor encontrado. A pendência foi mantida.');return true}
+ state.editing=null;state.editingVersion=null;state.slots=[...slots,null];state.active=slots.length;state.date=c.data||localISO(new Date());state.ebd=!!c.ebd;state.especial=!!c.especial;state.titulo=c.titulo||'';state.pending=null;
+ $('date').value=state.date;persist();renderSlots();renderServiceOptions();refreshEditMode();
+ const stored=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');
+ if(!stored||!Array.isArray(stored.slots)||stored.slots.length!==state.slots.length){alert('Não foi possível guardar o rascunho. A pendência foi mantida.');return true}
+ setPending(pendingList().filter(x=>x.payload.culto.id!==c.id));page('editor');
+ $('status').textContent='Rascunho recuperado. Confira os louvores antes de salvar novamente.';
+ return true;
+}
 async function syncPending(){
  if(isSimulating())return;
  // O rascunho offline permanece guardado, mas não deve ser transmitido sem autorização.
@@ -1999,6 +2016,7 @@ async function syncPending(){
  try{
   for(const item of pendingList()){
    if(!navigator.onLine)break;
+   if(item.rejected)continue;
    const p=item.payload,c=p.culto;
    try{
     // Consulta antes do POST: evita duplicação se o registro já foi recebido pelo servidor.
@@ -2020,7 +2038,13 @@ async function syncPending(){
       }
       if(item.confirmationPending){
        // O POST anterior pode ter sido aceito. Não reenviar automaticamente.
-       throw Error('Envio aguardando confirmação; apenas consultando o Histórico.');
+       const outcome=await apiGet('resultado_salvamento',{deviceId:loDeviceId,cultoId:c.id}).catch(()=>null);
+       if(outcome?.estado==='recusado'){
+        const queue=pendingList(),entry=queue.find(x=>x.payload.culto.id===c.id);
+        if(entry){entry.rejected=true;entry.confirmationPending=false;entry.error=outcome.erro||'Envio recusado pelo servidor.';setPending(queue)}
+        continue;
+       }
+       throw Error('Envio ainda sem confirmação. Nenhuma nova cópia foi enviada.');
       }
       confirmed=await sendWrite(p);
      }
@@ -2346,6 +2370,10 @@ async function sendWrite(payload){
   const history=await apiGet('historico').then(x=>x.historico||[]).catch(()=>[]);
   const rec=history.find(r=>r.id===payload.culto.id);
   if(rec && rec.data===payload.culto.data && rec.ebd===!!payload.culto.ebd && rec.especial===!!payload.culto.especial && rec.titulo===(payload.culto.titulo||'') && equalSongList(rec.musicas,payload.culto.musicas))return rec;
+  const outcome=await apiGet('resultado_salvamento',{deviceId:loDeviceId,cultoId:payload.culto.id}).catch(()=>null);
+  if(outcome?.estado==='recusado'){
+   const err=new Error(outcome.erro||'O servidor recusou a gravação.');err.rejected=true;throw err;
+  }
   await new Promise(resolve=>setTimeout(resolve,750*(i+1)));
  }
  const err=new Error('O envio pode ter sido concluído, mas a confirmação ainda não chegou.');err.confirmationPending=true;throw err;
@@ -2411,12 +2439,12 @@ async function save(){
   loadHistory().catch(err=>console.warn('Reconsulta falhou, mantendo o registro confirmado.',err));
   syncPending().catch(console.warn);
  }catch(err){
-   if(err.confirmationPending&&!state.editing){
+   if((err.confirmationPending||err.rejected)&&!state.editing){
     try{
      addPending(payload);
      const q=pendingList(),item=q.find(x=>x.payload.culto.id===recordId);
-     if(item){item.confirmationPending=true;item.error='Aguardando confirmação do Google';setPending(q)}
-     $('status').textContent='Envio ainda não confirmado. Registro preservado neste aparelho; use Verificar confirmação. Não envie uma nova cópia.';
+     if(item){item.confirmationPending=!err.rejected;item.rejected=!!err.rejected;item.error=err.rejected?err.message:'Aguardando confirmação do Google';setPending(q)}
+     $('status').textContent=err.rejected?'O servidor recusou o salvamento: '+err.message+' O repertório foi guardado para recuperação.':'Envio ainda não confirmado. Registro preservado neste aparelho; use Verificar confirmação. Não envie uma nova cópia.';
     }catch(storageError){$('status').textContent='Envio sem confirmação; não foi possível guardar uma cópia local. Consulte o Histórico antes de tentar novamente.';console.warn(storageError)}
    }else $('status').textContent=err.message||'Não foi possível confirmar a operação. Confira o Histórico.';
   }
@@ -3066,7 +3094,7 @@ document.querySelectorAll('#manageCategoryFilters button').forEach(button=>butto
 $('songSave').onclick=saveSong;$('songDelete').onclick=deleteSong;$('songCancel').onclick=hideSongForm;$('remove').onclick=()=>{state.slots[state.active]=null;persist();renderSlots()};$('clearDraft').onclick=()=>{if(!confirm('Limpar todas as músicas desta montagem? O histórico não será alterado.'))return;resetDraft(false);page('editor')};$('search').oninput=e=>{state.search=e.target.value;resultsShown=80;renderResults(true)};$('search').onfocus=()=>renderResults(true);$('search').onkeydown=e=>{if(e.key==='Escape')renderResults(false);if(e.key==='Enter'&&filtered().length){e.preventDefault();$('results').querySelector('.result')?.click()}};document.addEventListener('click',e=>{if(!e.target.closest('.searchwrap'))renderResults(false)});document.querySelectorAll('#filters button').forEach(b=>b.onclick=()=>{state.cat=b.dataset.cat;resultsShown=80;document.querySelectorAll('#filters button').forEach(x=>x.classList.toggle('on',x===b));renderResults(false)});document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{
  if(window.history.state?.louvoresHistoryDetail)window.history.replaceState(null,'',window.location.href);
  if(b.dataset.page==='projection')askNotificationOnFirstListOpen();
- state.historySelection=null;if(state.editing && b.dataset.page!=='preview')resetDraft(true);page(b.dataset.page)});$('newRepertoire').onclick=()=>{resetDraft(true);page('editor')};$('save').onclick=save;$('pendingSync').onclick=()=>{if(!navigator.onLine){alert('O culto está guardado neste aparelho até voltar a internet.');return}syncPending().then(()=>{const x=pendingList().find(x=>x.error);if(x)alert('Pendente: '+x.error)}).catch(console.warn)};$('share').onclick=()=>share();
+ state.historySelection=null;if(state.editing && b.dataset.page!=='preview')resetDraft(true);page(b.dataset.page)});$('newRepertoire').onclick=()=>{resetDraft(true);page('editor')};$('save').onclick=save;$('pendingSync').onclick=()=>{if(loRestoreRejectedDraft())return;if(!navigator.onLine){alert('O culto está guardado neste aparelho até voltar a internet.');return}syncPending().then(()=>{const x=pendingList().find(x=>x.error);if(x)alert('Pendente: '+x.error)}).catch(console.warn)};$('share').onclick=()=>share();
 $('historyShare').onclick=()=>share();
 $('historyEdit').onclick=()=>{if(state.historySelection)editHistoryRecord(state.historySelection)};
 $('historyDelete').onclick=deleteHistoryRecord;
