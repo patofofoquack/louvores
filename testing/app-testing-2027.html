@@ -562,10 +562,15 @@ function loApplyRegistration(reg){
  if(typeof labRenderUsers==='function')labRenderUsers();
  if(!$('myArea').classList.contains('hidden')&&document.activeElement!==$('myAreaName')&&document.activeElement!==$('myAreaProfile'))loFillMyArea();
  if(changed&&userProfile&&!isSimulating()){
-  const current=state.page;
-  activateProfile(userProfile);
-  const access={projection:'viewList',editor:'buildList',history:'viewHistory',manage:'viewCatalog'};
-  if(access[current]&&hasPerm(access[current]))page(current);
+  // Sincronizar o cadastro nao deve fechar Minha area ao salvar o nome ou pedir perfil.
+  // A navegacao so e atualizada quando a pessoa decidir sair da tela.
+  if(loAreaIsOpen())loDeferredProfileRefresh=true;
+  else{
+   const current=state.page;
+   activateProfile(userProfile);
+   const access={projection:'viewList',editor:'buildList',history:'viewHistory',manage:'viewCatalog'};
+   if(access[current]&&hasPerm(access[current]))page(current);
+  }
  }
 }
 let loCurrentAreaTab='account';
@@ -685,7 +690,7 @@ function loFillMyArea(){
   ?'Perfil autorizado: '+(roles[active]||'Membro')+'. Perfil solicitado: '+(roles[requested]||'Membro')+'. As permissões anteriores continuam valendo.'
   :'Alterar o perfil não concede novas permissões automaticamente. As permissões atuais ficam preservadas.';
 }
-let loAreaReturnPage=null;
+let loAreaReturnPage=null,loDeferredProfileRefresh=false;
 function loAreaIsOpen(){return !$('myArea').classList.contains('hidden')}
 function loAreaShow(){
  if(!userProfile||loAreaIsOpen())return;
@@ -707,6 +712,10 @@ function loAreaHide(){
  $('mainNav').classList.remove('hidden');
  const returning=loAreaReturnPage||state.page;
  loAreaReturnPage=null;
+ if(loDeferredProfileRefresh){
+  loDeferredProfileRefresh=false;
+  activateProfile(userProfile);
+ }
  page(returning);
  loRenderRegistration();
 }
