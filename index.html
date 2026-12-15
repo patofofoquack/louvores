@@ -295,10 +295,11 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 .app #projectionEmptyState.hidden{display:none!important}
 
 /* Carrossel administrativo, independente do carrossel principal. */
-.lo-admin-swipe-stage{max-width:510px;margin:auto;background:#fff}
+/* Espelhar exatamente as dimensoes do conteudo real; nada de caixa extra. */
+.lo-admin-swipe-stage{max-width:none!important;margin:0!important;background:#fff}
 .lo-admin-swipe-stage .lo-tab-swipe-panel{
  background:white!important;border:0!important;border-radius:0!important;
- box-shadow:none!important;padding:15px!important;margin:0!important;
+ box-shadow:none!important;padding:0!important;margin:0!important;
  overflow:hidden!important;
 }
 .lo-admin-swipe-stage .lo-tab-swipe-panel .admin-fold>summary{display:none}
@@ -683,7 +684,7 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
   const node=document.createElement('section');
   node.id='myArea';
   node.dataset.loTab=tab;
-  node.className='card lo-tab-swipe-panel';
+  node.className='lo-tab-swipe-panel';
   let source=tab==='account'?$('loAccountTab'):(labAdminSimulated()?$('labAdminArea'):$('realAdminArea'));
   let copy=source.cloneNode(true);
   copy.classList.remove('hidden');
@@ -715,9 +716,14 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
   const stage=document.createElement('div'),track=document.createElement('div');
   stage.className='lo-tab-swipe-stage lo-admin-swipe-stage';
   track.className='lo-tab-swipe-track';
-  // O painel real comeca depois do espacamento inferior da barra.
-  const navBottom=nav().getBoundingClientRect().bottom;
-  stage.style.top=Math.max(0,navBottom+15)+'px';
+  // Posicionar sobre o conteudo REAL, evitando o salto vertical e a
+  // mudanca de largura que pareciam zoom ao iniciar o arraste.
+  const source=from==='account'?$('loAccountTab'):(labAdminSimulated()?$('labAdminArea'):$('realAdminArea'));
+  const rect=source.getBoundingClientRect();
+  stage.style.top=Math.max(0,rect.top)+'px';
+  stage.style.left=rect.left+'px';
+  stage.style.right='auto';
+  stage.style.width=rect.width+'px';
   track.style.width=ids.length*100+'%';
   // Medir apenas depois de inserir o palco no DOM (antes disso a largura e zero).
   ids.forEach(id=>{
@@ -728,7 +734,7 @@ let loGoToAdminTab=(tab)=>loSetAreaTab(tab,true);
   });
   stage.append(track);
   document.querySelector('.app').append(stage);
-  const width=Math.max(1,stage.getBoundingClientRect().width);
+  const width=Math.max(1,rect.width);
   const g={stage,track,width,startOffset:-ids.indexOf(from)*width,from,to,timer:null,animation:null};
   active=g;
   paint(g,0);
