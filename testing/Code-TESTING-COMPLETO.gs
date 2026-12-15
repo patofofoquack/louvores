@@ -257,10 +257,10 @@ function loRegNameAvailable_(nome,deviceId){
  */
 function loRegNotifyAdmin_(kind,nome,role){
  const email=String(PropertiesService.getScriptProperties().getProperty('LOUV_TESTING_ADMIN_NOTIFY_EMAIL')||'').trim();
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return;
+ if(!email.includes('@')||!email.split('@')[1].includes('.')||email.includes(' '))return;
  const roles={instrument:'Instrumentista',projection:'Projetor',worker:'Obreiro',member:'Membro'};
  const action=kind==='novo'?'Novo cadastro aguardando liberação':'Pedido de mudança de perfil';
- const message='Louvores (Testing)\\n\\n'+action+'\\nPessoa: '+String(nome||'').slice(0,70)+'\\nPerfil: '+(roles[role]||role)+'\\n\\nAbra Minha área > Permissões pessoais para analisar o pedido.';
+ const message=['Louvores (Testing)','',action,'Pessoa: '+String(nome||'').slice(0,70),'Perfil: '+(roles[role]||role),'','Abra Minha área > Permissões pessoais para analisar o pedido.'].join(String.fromCharCode(10));
  try{MailApp.sendEmail(email,'Louvores Testing — '+action,message)}catch(e){console.warn('Aviso por e-mail não enviado:',String(e))}
 }
 function loRegRegister_(b){
