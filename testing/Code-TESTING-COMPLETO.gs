@@ -516,6 +516,16 @@ function loRegAdminDeviceDisable_(b){
  loRegSheet_().getRange(r.row,8).setValue(new Date());
  return {sucesso:true};
 }
+// Exclusao permanente de cadastro comum, sem permitir excluir administradores.
+function loRegAdminDeviceDelete_(b){
+ loRegAssertAdmin_(b.actorId,b.adminToken);
+ const id=loRegId_(b.targetId);
+ if(id===loRegId_(b.actorId)||loRegAdminDevice_(id))throw Error('Não é possível excluir um aparelho administrador.');
+ const r=loRegFind_(id);
+ if(!r)return {sucesso:true,excluido:true};
+ loRegSheet_().deleteRow(r.row);
+ return {sucesso:true,excluido:true};
+}
 function loRegAdminDeviceTransfer_(b){
  loRegAssertAdmin_(b.actorId,b.adminToken);
  const source=loRegFind_(b.sourceId),target=loRegFind_(b.targetId);
@@ -780,7 +790,7 @@ function doPost(e) {
     loTestingGuard_();
     const body=JSON.parse((e && e.parameter && e.parameter.payload) || (e && e.postData && e.postData.contents) || '{}');
     const act=String(body.action||'');
-    const actions=['admin_login','admin_resume','registrar','atualizar_identidade','admin_device_defaults','admin_device_approve','admin_device_disable','admin_device_transfer','liberar_senha','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
+    const actions=['admin_login','admin_resume','registrar','atualizar_identidade','admin_device_defaults','admin_device_approve','admin_device_disable','admin_device_delete','admin_device_transfer','liberar_senha','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
     if(!actions.includes(act))throw Error('Ação desconhecida.');
     lock=LockService.getScriptLock();lock.waitLock(20000);
     if(act==='admin_login')return loJson(loAdminLogin_(body));
@@ -790,6 +800,7 @@ function doPost(e) {
     if(act==='admin_device_defaults')return loJson(loRegUpdateDefaults_(body));
     if(act==='admin_device_approve')return loJson(loRegAdminDeviceUpdate_(body));
     if(act==='admin_device_disable')return loJson(loRegAdminDeviceDisable_(body));
+    if(act==='admin_device_delete')return loJson(loRegAdminDeviceDelete_(body));
     if(act==='admin_device_transfer')return loJson(loRegAdminDeviceTransfer_(body));
     if(act==='liberar_senha')return loJson(loRegUnlockWithResult_(body));
     const perm=act==='salvar'?'buildList':act==='editar'||act==='excluir_culto'?'editHistory':
