@@ -298,7 +298,7 @@ function loRegRegister_(b){
   }
   return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
  }
- loRegSheet_().appendRow([id,nome,role,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date(),' ',hash]);
+ loRegSheet_().appendRow([id,nome,role,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date(),'',hash]);
  loRegNotifyAdmin_('novo',nome,role);
  // Apenas administração autenticada ou senha válida libera o cadastro.
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
@@ -348,7 +348,7 @@ function loAdminLogin_(b){
   const hash=loRegDeviceHash_(b.deviceSecret);
   let r=loRegFind_(id);
   if(!r){
-   loRegSheet_().appendRow([id,name,initialRole,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date(),' ',hash]);
+   loRegSheet_().appendRow([id,name,initialRole,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date(),'',hash]);
   }else{
    if(r.chaveHash&&r.chaveHash!==hash)throw Error('Credencial do aparelho não corresponde à autorização anterior.');
    if(!r.chaveHash)loRegSheet_().getRange(r.row,10).setValue(hash);
