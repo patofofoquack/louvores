@@ -11,9 +11,9 @@ Atualizado em 14/12/2026. Ambiente de trabalho: **branch testing**, Apps Script 
 - [x] Prévia fictícia de autor não aparece mais na interface (código de teste ainda retido).
 - [x] Novo login administrativo com senha configurada **fora do código** no Apps Script Testing.
 - [x] Sessão administrativa de até 6 horas; um ID de dispositivo não basta para ações administrativas.
-- [x] Uma identidade administrativa pode vincular até **dois aparelhos**; o painel a apresenta uma única vez.
+- [x] Uma identidade administrativa pode vincular até **dois aparelhos**; o painel a apresenta uma única vez. Alterações de nome, perfil e permissões são replicadas nos dois vínculos.
 - [x] Desativado o bypass por `migracaoLegada` informado pelo navegador, que permitia elevar permissões.
-- [x] Checagem de sintaxe JavaScript e testes isolados do fluxo administrativo, prova de aparelho, recusa de credencial falsa, terceiro aparelho, cadastro pendente e liberação com PIN.
+- [x] Checagem de sintaxe JavaScript e testes isolados do fluxo administrativo, prova de aparelho, recusa de credencial falsa, terceiro aparelho, nome/perfil compartilhados, cadastro pendente e liberação com PIN.
 - [ ] Instalar/implantar o backend atualizado no Apps Script Testing, configurar propriedades e testar pelo navegador.
 - [ ] Validar a comunicação real entre dois aparelhos e planilha Testing.
 - [x] Prova secreta de dispositivo para **todas as escritas** não administrativas, enviada somente via POST e verificada contra hash guardado na aba Registros (coluna 10).
