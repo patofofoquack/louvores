@@ -1,5 +1,16 @@
 # Louvores — pacote de promoção para Live (15/12/2026)
 
+## Nota de situação — 15/12/2026, após publicação e ajustes
+
+**O status “não implantado” do início deste arquivo é histórico da preparação**, não se aplica ao frontend atual. O PR #1 foi mesclado na `main` (`a4d8813`) e vários ajustes posteriores de interface também foram publicados no GitHub. O responsável informou ter publicado o backend Live original dessa rodada; **a atualização posterior do backend de migração automática ainda não foi confirmada como implantada**.
+
+- Frontend Live verificado no GitHub até `bda55bd`: mensagens públicas sem menção a administrador (“Aguarde autorização”), aperfeiçoamentos visuais das setas/abas e cartão branco ampliado para “Aguardando repertório” e “Culto encerrado”.
+- Decisão final de migração: aparelhos com perfil previamente salvo escolhem **apenas nome** e mantêm seu perfil automaticamente; aparelhos novos escolhem nome e perfil, aguardando autorização. Frontend correspondente está na `main`; backend ajustado em `testing/release/Code-LIVE-PREPARADO.gs` (`95351d7`) **aguarda substituição e nova versão da implantação Apps Script Live**. As antigas propriedades `LOUV_LIVE_LEGACY_MIGRATION_UNTIL` e `LOUV_LIVE_LEGACY_DEVICE_IDS_V1` não são exigidas por esta versão preparada.
+- CI: `95351d7` disparou falha de asserção desatualizada; `09062f7` corrigiu o teste e o workflow correspondente passou. **CI não substitui teste em navegador com backend Live.**
+- Próxima checagem manual: cadastro dos familiares (distinguindo perfis preexistentes), depois repertório durante culto, histórico, sincronização e permissões. A versão 13 do Apps Script permanece a referência relatada de rollback; limpeza anual segue desligada. Não reescrever histórico nem acessar dados Live apenas para atualizar documentação.
+
+
+
 **Situação:** artefatos Live preparados na branch `testing`, ainda **NÃO implantados**. Nada foi alterado em `main`, no Apps Script Live ou nos dados da planilha oficial.
 
 ## Artefatos preparados
