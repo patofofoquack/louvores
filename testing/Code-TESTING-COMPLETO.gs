@@ -216,8 +216,8 @@ function loRegEffective_(role,exceptions){
 
 function loRegSheet_(){
  const ss=loSpreadsheet_();let sh=ss.getSheetByName('Registros');
- if(!sh){sh=ss.insertSheet('Registros');sh.getRange(1,1,1,9).setValues([['id','nome','perfil_solicitado','perfil_liberado','permissoes','status','criado_em','atualizado_em','permissoes_excecoes']]);sh.setFrozenRows(1)}
- loEnsureColumns(sh,['id','nome','perfil_solicitado','perfil_liberado','permissoes','status','criado_em','atualizado_em','permissoes_excecoes']);
+ if(!sh){sh=ss.insertSheet('Registros');sh.getRange(1,1,1,9).setValues([['id','nome','perfil_solicitado','perfil_liberado','permissoes','status','criado_em','atualizado_em','permissoes_excecoes','credencial_hash']]);sh.setFrozenRows(1)}
+ loEnsureColumns(sh,['id','nome','perfil_solicitado','perfil_liberado','permissoes','status','criado_em','atualizado_em','permissoes_excecoes','credencial_hash']);
  return sh;
 }
 function loRegId_(id){id=String(id||'');if(!/^dev_[a-zA-Z0-9_-]{18,90}$/.test(id))throw Error('ID do celular inválido.');return id}
@@ -225,15 +225,29 @@ function loRegRole_(role){if(!LO_REG_ROLES[role])throw Error('Perfil inválido.'
 function loRegAll_(){
  return loRegSheet_().getDataRange().getValues().slice(1).map((r,i)=>({
   row:i+2,id:String(r[0]||''),nome:String(r[1]||''),solicitado:String(r[2]||'member'),
-  perfil:String(r[3]||'member'),permissoes:String(r[4]||'[]'),status:String(r[5]||'pending'),excecoes:String(r[8]||'')
+  perfil:String(r[3]||'member'),permissoes:String(r[4]||'[]'),status:String(r[5]||'pending'),excecoes:String(r[8]||''),chaveHash:String(r[9]||'')
  })).filter(x=>x.id);
 }
 function loRegFind_(id){return loRegAll_().find(r=>r.id===loRegId_(id))}
+// Segredo de dispositivo: somente via POST TLS; nunca colocado em URL ou HTML.
+function loRegDeviceHash_(secret){
+ const raw=String(secret||'');
+ if(!/^[a-f0-9]{64}$/i.test(raw))throw Error('Credencial deste aparelho ausente ou inválida. Atualize o aplicativo.');
+ const bytes=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,'louvores-device-v1:'+raw);
+ return Utilities.base64EncodeWebSafe(bytes).replace(/=+$/,'');
+}
+function loRegDeviceAssert_(id,secret){
+ const r=loRegFind_(id);
+ if(!r)throw Error('Aparelho não cadastrado.');
+ if(!r.chaveHash)throw Error('Aparelho antigo sem credencial. Revalide-o com a senha da igreja ou entre como administrador.');
+ if(loRegDeviceHash_(secret)!==r.chaveHash)throw Error('Credencial deste aparelho não corresponde ao cadastro. Acesso negado.');
+ return r;
+}
 function loRegPerms_(r){
  if(!r||r.status!=='active')return loRegDefaults_().member.slice();
  return loRegEffective_(r.perfil,loRegExceptions_(r));
 }
-function loRegPublic_(r){return r?{id:r.id,nome:r.nome,solicitado:r.solicitado,perfil:r.status==='active'?r.perfil:'member',status:r.status,autorizado:r.status==='active',permissoes:loRegPerms_(r),personalizadas:Object.keys(loRegExceptions_(r))}:null}
+function loRegPublic_(r){return r?{id:r.id,nome:r.nome,solicitado:r.solicitado,perfil:r.status==='active'?r.perfil:'member',status:r.status,autorizado:r.status==='active',permissoes:loRegPerms_(r),personalizadas:Object.keys(loRegExceptions_(r)),deviceBound:!!r.chaveHash}:null}
 /** Mesma identidade nominal independentemente de caixa, acentos e espaços. */
 function loRegNameKey_(value){
  return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toLowerCase();
@@ -268,12 +282,15 @@ function loRegNotifyAdmin_(kind,nome,role){
  try{MailApp.sendEmail(email,'Louvores Testing — '+action,message)}catch(e){console.warn('Aviso por e-mail não enviado:',String(e))}
 }
 function loRegRegister_(b){
+ const hash=loRegDeviceHash_(b.deviceSecret);
  const id=loRegId_(b.deviceId),nome=String(b.nome||'').trim().replace(/\s+/g,' ').slice(0,70),role=loRegRole_(b.perfil);
  if(nome.length<2)throw Error('Informe seu nome.');
  const old=loRegFind_(id);
  if(!old||old.status==='pending')loRegAssertNameFree_(nome,[id]);
  // Todos os cadastros novos aguardam autorização (sem bypass enviado pelo navegador).
  if(old){
+  if(!old.chaveHash)throw Error('Cadastro antigo sem credencial. Use a senha da igreja para revalidar o aparelho.');
+  if(old.chaveHash!==hash)throw Error('Credencial incompatível: outro navegador não pode assumir este cadastro.');
   if(old.status==='pending'){
    loRegSheet_().getRange(old.row,2,1,2).setValues([[nome,role]]);
    loRegSheet_().getRange(old.row,8).setValue(new Date());
@@ -281,7 +298,7 @@ function loRegRegister_(b){
   }
   return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
  }
- loRegSheet_().appendRow([id,nome,role,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date()]);
+ loRegSheet_().appendRow([id,nome,role,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date(),' ',hash]);
  loRegNotifyAdmin_('novo',nome,role);
  // Apenas administração autenticada ou senha válida libera o cadastro.
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
@@ -327,10 +344,13 @@ function loAdminLogin_(b){
   }
   const first=loRegFind_(devices[0]);
   const name=String(props.getProperty('LOUV_TESTING_ADMIN_NAME')||first?.nome||'Administrador').trim().replace(/\s+/g,' ').slice(0,70);
+  const hash=loRegDeviceHash_(b.deviceSecret);
   let r=loRegFind_(id);
   if(!r){
-   loRegSheet_().appendRow([id,name,'instrument','member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date()]);
+   loRegSheet_().appendRow([id,name,'instrument','member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date(),' ',hash]);
   }else{
+   if(r.chaveHash&&r.chaveHash!==hash)throw Error('Credencial do aparelho não corresponde à autorização anterior.');
+   if(!r.chaveHash)loRegSheet_().getRange(r.row,10).setValue(hash);
    loRegSheet_().getRange(r.row,2,1,2).setValues([[name,'instrument']]);
    if(r.status==='disabled')loRegSheet_().getRange(r.row,6).setValue('pending');
   }
@@ -352,7 +372,7 @@ function loRegStatus_(id,token){
  return {sucesso:true,registro:loRegPublic_(record),admin:loAdminSessionValid_(id,token)};
 }
 function loRegUpdateIdentity_(b){
- const id=loRegId_(b.deviceId),r=loRegFind_(id);
+ const id=loRegId_(b.deviceId),r=loRegDeviceAssert_(id,b.deviceSecret);
  if(!r||r.status==='disabled')throw Error('Cadastro não disponível para edição.');
  const nome=String(b.nome||'').trim().replace(/\s+/g,' ').slice(0,70);
  if(nome.length<2)throw Error('Informe um nome com pelo menos dois caracteres.');
@@ -414,11 +434,15 @@ function loRegUnlock_(b){
  if(!expected||expected.length<12)throw Error('Senha de liberação não configurada.');
  if(String(b.senha||'')!==expected)throw Error('Senha incorreta.');
  const r=loRegFind_(b.deviceId);if(!r)throw Error('Registre o celular primeiro.');
- if(r.status!=='pending')throw Error('A senha só libera o cadastro inicial; mudanças de perfil exigem aprovação do administrador.');
+ const hash=loRegDeviceHash_(b.deviceSecret);
+ if(r.chaveHash&&r.chaveHash!==hash)throw Error('Este cadastro pertence a outro aparelho.');
+ if(!r.chaveHash)loRegSheet_().getRange(r.row,10).setValue(hash);
+ if(r.status==='active')return {sucesso:true,registro:loRegPublic_(loRegFind_(r.id))};
+ if(r.status!=='pending')throw Error('Cadastro desativado: peça autorização ao administrador.');
  return loRegApprove_(r.id,r.solicitado);
 }
-function loRegRequire_(id,permission){
- const r=loRegFind_(id);
+function loRegRequire_(id,permission,secret){
+ const r=loRegDeviceAssert_(id,secret);
  if(!r||r.status!=='active'||!loRegPerms_(r).includes(permission))throw Error('Aparelho sem permissão para esta ação.');
  return r;
 }
@@ -722,7 +746,7 @@ function doPost(e) {
     const perm=act==='salvar'?'buildList':act==='editar'||act==='excluir_culto'?'editHistory':
       ['criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica'].includes(act)?'editCatalog':
       ['encerrar_culto','cancelar_culto'].includes(act)?'closeService':'afterWord';
-    const owner=loRegRequire_(body.deviceId,perm);
+    const owner=loRegRequire_(body.deviceId,perm,body.deviceSecret);
     if(act==='salvar'&&body.culto)body.culto.montadoPor=owner.nome;
     return loJson(['salvar','editar'].includes(act)?loPerform(act,body.culto):['adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto'].includes(act)?loAfterWord(body):act==='cancelar_culto'?loCancelarCulto(body):act==='excluir_culto'?loExcluirCulto(body):loCatalogWrite(body));
   } catch(err) { return loJson({sucesso:false,erro:String(err.message||err)}); }
