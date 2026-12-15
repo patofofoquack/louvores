@@ -347,7 +347,7 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 <label class="formlabel" for="myAreaProfile">Perfil desejado</label><select id="myAreaProfile" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select>
 <p class="hint" id="myAreaPermissionsNote">Alterar o perfil não concede novas permissões automaticamente.</p>
 <button id="myAreaSave" class="primary full" type="button">Salvar alterações</button><p class="status" id="myAreaStatus" role="status"></p><section id="registrationBox" class="registration-box hidden" aria-live="polite"><strong id="registrationTitle">Aguarde autorização</strong><p id="registrationDescription">Enquanto isso, você pode consultar o catálogo e o histórico.</p><details id="loRegistrationSecret"><summary>Tenho a senha da igreja</summary><div id="registrationUnlock"><input id="registrationPassword" type="password" autocomplete="off" placeholder="Senha de liberação"><button id="registrationUnlockButton" type="button" class="outline">Liberar com senha</button></div><p id="registrationMessage" class="registration-message"></p></details></section>
-<section id="loFakeRegistrationBox" class="registration-box hidden" aria-live="polite"><strong>Cadastro fictício aguardando liberação</strong><p id="loFakeRegistrationDescription"></p><details><summary style="cursor:pointer;color:#315b93;font-weight:650">Tenho a senha da igreja (simulação)</summary><p>Este teste não verifica a senha verdadeira nem altera o Google.</p><button type="button" id="loFakePasswordApprove" class="outline full">Simular senha correta</button></details></section><div id="loAdminNoticeSettings" class="lo-admin-notice-settings hidden"><strong>🔔 Avisos de novos cadastros</strong><p id="loAdminPendingSummary">Nenhuma solicitação aguardando aprovação.</p><button id="loAdminGoPending" type="button" class="outline full">Ver solicitações</button><button id="loAdminEnableNotices" type="button" class="outline full">Ativar notificações neste celular</button><p id="loAdminNoticesStatus" class="hint" role="status"></p></div>
+<section id="loFakeRegistrationBox" class="registration-box hidden" aria-live="polite"><strong>Cadastro fictício aguardando liberação</strong><p id="loFakeRegistrationDescription"></p><details><summary style="cursor:pointer;color:#315b93;font-weight:650">Tenho a senha da igreja (simulação)</summary><p>Este teste não verifica a senha verdadeira nem altera o Google.</p><button type="button" id="loFakePasswordApprove" class="outline full">Simular senha correta</button></details></section><div id="loAdminNoticeSettings" class="lo-admin-notice-settings"><strong>🔔 Avisos de novos cadastros</strong><p id="loAdminPendingSummary">Nenhuma solicitação aguardando aprovação.</p><button id="loAdminGoPending" type="button" class="outline full">Ver solicitações</button><button id="loAdminEnableNotices" type="button" class="outline full">Ativar notificações neste celular</button><p id="loAdminNoticesStatus" class="hint" role="status"></p></div>
 <details class="lo-device-section"><summary>Identificação deste aparelho</summary><p>Para autorizar este celular como administrador real, copie o ID e configure <code>LOUVORES_ADMIN_DEVICE_ID</code> nas propriedades do Apps Script Live.</p>
 <div class="lo-device-field"><input id="loMyDeviceId" class="simpleinput" type="text" readonly aria-label="Identificador deste aparelho"><button type="button" id="loCopyDeviceId" class="outline">Copiar ID</button></div><small id="loDeviceIdFeedback" role="status"></small></details></div>
 <div id="realAdminArea" class="hidden"><details id="realAdminPanel" class="admin-fold"><summary>⚙ Administração <span class="admin-fold-subtitle">Perfis e permissões individuais</span></summary><div class="admin-fold-body"><section class="lo-admin-section"><h3>Permissões por perfil</h3><p class="lo-admin-desc">Padrões compartilhados entre aparelhos. As permissões personalizadas de uma pessoa permanecem independentes.</p><div class="lo-role-picker" aria-label="Escolher perfil para visualizar">
@@ -1485,7 +1485,9 @@ function loMarkAdminPendingRead(){
  loUpdateAdminPendingUI();
 }
 // Avisos de sistema ficam ativos automaticamente se a permissão já foi concedida pelo navegador.
-function loAdminNoticesEnabled(){return 'Notification' in window&&Notification.permission==='granted'}
+function loAdminNoticesEnabled(){
+ try{return 'Notification' in window&&Notification.permission==='granted'&&localStorage.getItem(LO_ADMIN_NOTICES_PREF)!=='0'}catch{return 'Notification' in window&&Notification.permission==='granted'}
+}
 function loUpdateAdminPendingUI(){
  const count=labAdminSimulated()?loFakePendingIds().length:loIsAdmin&&!isSimulating()?loAdminPendingIds.length:0,unread=loAdminHasUnread(),badge=$('loAdminPendingBadge');
  // Azul é exclusivo de solicitações não lidas. Verde é estético, ao lado do status Online.
@@ -1494,7 +1496,7 @@ function loUpdateAdminPendingUI(){
  badge.title=unread?'Há novas solicitações para analisar':'';
  $('loPeopleUnreadDot').classList.toggle('hidden',!unread);
  $('myAreaOpen').setAttribute('aria-label',unread?'Minha área: novas solicitações aguardando leitura':'Abrir Minha área');
- $('loAdminNoticeSettings').classList.add('hidden');
+ $('loAdminNoticeSettings').classList.toggle('hidden',!loIsAdmin||isSimulating());
  $('loAdminPendingSummary').textContent=count?count+' solicitação(ões) aguardando aprovação.':'Nenhuma solicitação aguardando aprovação.';
  const supported='Notification' in window&&window.isSecureContext&&!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),enabled=loAdminNoticesEnabled();
  $('loAdminEnableNotices').textContent=enabled?'Desativar avisos deste celular':'Ativar notificações neste celular';
@@ -1525,7 +1527,7 @@ function loSystemAdminNotice(records){
  }catch(e){console.warn('Notificação indisponível:',e)}
 }
 function loProcessAdminPending(records){
- const pending=loPendingRecords(records),current=pending.map(r=>r.id+'|'+r.status+'|'+r.solicitado);
+ const pending=loPendingRecords(records),current=pending.map(r=>r.id+'|'+r.status+'|'+r.solicitado+'|'+(r.atualizadoEm||r.criadoEm||''));
  loAdminPendingIds=current;
  // A leitura só é confirmada quando o usuário realmente abre Permissões pessoais.
  if(loAreaIsOpen()&&loCurrentAreaTab==='people')loMarkAdminPendingRead();
@@ -1614,7 +1616,7 @@ async function loSyncRegistration(create=false){
  try{
   let response=await apiGet('registro',{deviceId:loDeviceId});
   if(!response.sucesso)throw Error(response.erro||'Consulta do registro indisponível.');
-  if(create&&(!response.registro||(response.registro.status==='pending'&&(response.registro.nome!==userName||loLegacyEligible)))){
+  if(create&&(!response.registro||(response.registro.status==='pending'&&(response.registro.nome!==userName||loLegacyEligible))||(loLegacyEligible&&response.registro.deviceBound===false))){
    // Permite concluir a primeira fase até para cadastros já pendentes.
    // O servidor decide se o cadastro inicial ainda está aberto.
    await loRegistrationPost({
