@@ -1,0 +1,54 @@
+# Louvores — roteiro de finalização antes da main
+
+Atualizado em 14/12/2026. Ambiente de trabalho: **branch testing**, Apps Script **Testing**, planilha **Testing**. Nunca copiar o Code-TESTING-COMPLETO.gs diretamente para o projeto Live: o próprio código contém proteções e identificadores exclusivos do Testing.
+
+## Estado desta rodada
+
+- [x] Cabeçalho apresenta perfil autorizado, não solicitado; solicitação mantém o perfil anterior.
+- [x] Montagem avança sempre para o espaço inferior.
+- [x] Histórico compacto e nome de quem montou, quando presente.
+- [x] Removida a entrada **automática** no administrador fictício.
+- [x] Prévia fictícia de autor não aparece mais na interface (código de teste ainda retido).
+- [x] Novo login administrativo com senha configurada **fora do código** no Apps Script Testing.
+- [x] Sessão administrativa de até 6 horas; um ID de dispositivo não basta para ações administrativas.
+- [x] Uma identidade administrativa pode vincular até **dois aparelhos**; o painel a apresenta uma única vez.
+- [x] Desativado o bypass por `migracaoLegada` informado pelo navegador, que permitia elevar permissões.
+- [x] Checagem de sintaxe JavaScript e teste isolado do fluxo administrativo (senha errada, 1º/2º/3º aparelho, sessão e listagem).
+- [ ] Instalar/implantar o backend atualizado no Apps Script Testing, configurar propriedades e testar pelo navegador.
+- [ ] Validar a comunicação real entre dois aparelhos e planilha Testing.
+- [ ] Reforçar a autenticação das operações **não administrativas**: o identificador do aparelho circula na URL da API e não deve ser tratado como credencial suficiente de escrita.
+- [ ] Criar versão final sem módulos e exemplos de laboratório (em vez de apenas ocultar componentes).
+- [ ] Revisar catálogo unificado e registros excluídos/2018/2027.
+- [ ] Validar resolução de conflitos e versões de edição em dois aparelhos.
+- [ ] Executar `preverLimpezaAnualTesting()`, inspecionar candidatos e especiais protegidos; instalar gatilho somente após conferir backup.
+- [ ] Testar modo offline, fila, retorno online, tentativa duplicada e permissões.
+- [ ] Validar notificações em dispositivos reais (não assumir push com app fechado).
+- [ ] Revisar separação completa Testing/Live, fazer backup e abrir PR para main somente após aceitação.
+
+## Preparação manual do administrador no Apps Script Testing
+
+1. Abrir o projeto **Apps Script Testing**, sem alterar o projeto Live.
+2. Substituir o código Testing pelo arquivo atualizado `testing/Code-TESTING-COMPLETO.gs` da branch `testing`. Salvar.
+3. Em **Configurações do projeto > Propriedades do script**, definir:
+   - `LOUV_TESTING_ADMIN_SECRET`: senha administrativa **nova, exclusiva e com pelo menos 20 caracteres**. Não escrever a senha em chat, GitHub ou na página HTML.
+   - `LOUV_TESTING_ADMIN_NAME`: nome que deve aparecer tanto no celular quanto no computador (mesmo nome/conta).
+   - `LOUVORES_PIN`: senha da igreja para liberar o cadastro inicial, com pelo menos 12 caracteres (não é a senha do administrador).
+   - `LOUV_TESTING_ADMIN_DEVICES_V1`: deixar ausente ou `[]` antes do primeiro vínculo; contém os IDs dos dois aparelhos autorizados. Não usar para testar dispositivos extras sem primeiro revogar uma autorização.
+4. Executar `verificarTesting()` para confirmar isolamento e autorizar escopos. Atualizar a implantação Web App do **Testing** para nova versão.
+5. Acessar o Testing no celular e selecionar **Já sou o administrador**, informar a senha administrativa. Repetir no computador com a **mesma senha**. Confirmar que ambos mostram o mesmo nome e administração. As sessões expiram após 6 horas e requerem nova entrada.
+6. Fazer login com senha errada e em um terceiro navegador: o acesso deve ser recusado.
+7. Para revogar um aparelho, remover seu ID da propriedade `LOUV_TESTING_ADMIN_DEVICES_V1`; isso invalida as sessões dele no servidor. **Não compartilhar a propriedade nem tokens**.
+
+## Critérios de aprovação antes da main
+
+1. Cadastro novo aparece Membro enquanto pendente, mesmo solicitando Instrumentista.
+2. Perfil Instrumentista -> pedido Obreiro mantém Instrumentista até aprovação, inclusive após recarregar.
+3. Usuário não autorizado não consegue usar endpoints administrativos manipulando ID ou URL.
+4. Duas sessões administrativas funcionam independentemente e sem criar duas identidades na tela.
+5. Uma atualização de culto não sobrescreve versões divergentes e operações duplicadas são idempotentes.
+6. Correções do catálogo não alteram fotografias de repertórios antigos.
+7. Limpeza anual preserva especiais e mantém backup verificável.
+8. Sem acesso Testing acidental à planilha Live; sem ferramentas fictícias na entrega final.
+9. O aplicativo nunca anuncia confirmação de gravação sem consultar o estado confirmado do servidor.
+
+**Gate:** Não mesclar na main enquanto qualquer item crítico permanecer sem validação.
