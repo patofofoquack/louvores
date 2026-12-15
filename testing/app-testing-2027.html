@@ -234,12 +234,19 @@ html:not(.app-ready) .app{visibility:hidden}
 .lo-admin-notice-settings strong{font-size:12px;color:#294d73}
 .lo-admin-notice-settings p{font-size:11px;line-height:1.5;color:#70869d}
 .lo-admin-notice-settings button{margin:7px 0;font-size:12px}
+
+/* Visual final: bancada e controles de simulação invisíveis, sem afetar o ambiente Testing. */
+#testingRoleLab,#labPeopleDock,#loMobileAdminBanner,#loMobileAdminStartWrap,
+#loFakeRegistrationBox,#loAdminNoticesTest,#testVibration,#vibrationTestStatus,
+.lo-mobile-add-person,.edition-testing{display:none!important}
+/* Remover o recuo da bancada desktop e centralizar o aplicativo como no celular. */
+@media(min-width:1100px){.app{width:auto;max-width:510px;margin-left:auto;margin-right:auto}}
 </style>
 </head><body><main class="app">
 <header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="lo-profile-identity" id="connectivity" aria-live="polite"><span class="lo-profile-person"><span id="loConnectivityDot" class="lo-presence-dot hidden" aria-hidden="true"></span><strong id="loProfileName" class="lo-profile-name"></strong></span><span id="loConnectivityText" class="lo-profile-role">Conectando...</span></span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área">♙<span id="loAdminPendingBadge" class="lo-presence-dot hidden" aria-hidden="true"></span></button></div></header>
 <nav class="nav hidden" id="mainNav"><button data-page="projection">Lista</button><button data-page="editor">Montar</button><button data-page="history">Histórico</button><button data-page="manage">Louvores</button></nav>
 <div id="editionGlobal" class="edition-global hidden"><div class="edition-bar" aria-label="Seleção da edição da coletânea">
-  <div class="edition-heading"><span class="edition-label">Edição da coletânea</span><span class="edition-testing" title="Ambiente de testes separado do aplicativo oficial">TESTING</span></div>
+  <div class="edition-heading"><span class="edition-label">Edição da coletânea</span></div>
   <div class="edition-switch" role="group" aria-label="Escolher edição da coletânea">
     <button type="button" id="edicao2018" aria-pressed="false">2018</button>
     <button type="button" id="edicao2027" aria-pressed="true">2027</button>
