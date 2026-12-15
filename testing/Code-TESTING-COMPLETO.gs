@@ -141,6 +141,7 @@ function doGet(e) {
   try {
     loTestingGuard_();
     if (p.action === 'registro') return loJson(loRegStatus_(p.deviceId),p.callback);
+    if (p.action === 'padroes_perfis') return loJson(loRegDefaultsPublic_(),p.callback);
     if (p.action === 'nome_disponivel') return loJson(loRegNameAvailable_(p.nome,p.deviceId),p.callback);
     if (p.action === 'admin_device_list') return loJson(loRegAdminDeviceList_(p.deviceId),p.callback);
     if (p.action === 'registros_admin') return loJson(loRegAdminList_(p.token),p.callback);
@@ -172,9 +173,50 @@ const LO_REG_ROLES={
  member:['viewHistory','viewCatalog']
 };
 const LO_REG_PERMS=LO_REG_ROLES.instrument;
+// Padrões dos quatro perfis centralizados no Apps Script Testing.
+const LO_ROLE_DEFAULTS_PROP='LOUV_TESTING_ROLE_DEFAULTS_V1';
+function loRegDefaults_(){
+ let stored={};try{stored=JSON.parse(PropertiesService.getScriptProperties().getProperty(LO_ROLE_DEFAULTS_PROP)||'{}')}catch{}
+ const out={};for(const role in LO_REG_ROLES){
+  out[role]=Array.isArray(stored[role])?LO_REG_PERMS.filter(p=>stored[role].includes(p)):LO_REG_ROLES[role].slice();
+ }return out;
+}
+function loRegDefaultsPublic_(){return {sucesso:true,padroes:loRegDefaults_()};}
+function loRegUpdateDefaults_(b){
+ loRegAssertAdmin_(b.actorId);
+ const next=b.padroes,old=loRegDefaults_();
+ if(!next||typeof next!=='object'||Array.isArray(next))throw Error('Padrões inválidos.');
+ for(const role of Object.keys(LO_REG_ROLES)){
+  if(!Array.isArray(next[role])||next[role].some(k=>!LO_REG_PERMS.includes(k)))throw Error('Permissões inválidas para '+role);
+  old[role]=LO_REG_PERMS.filter(p=>next[role].includes(p));
+ }
+ PropertiesService.getScriptProperties().setProperty(LO_ROLE_DEFAULTS_PROP,JSON.stringify(old));
+ return loRegDefaultsPublic_();
+}
+function loRegExceptions_(r){
+ if(!r)return {};
+ if(r.excecoes!==''){
+  let obj={};try{obj=JSON.parse(r.excecoes)}catch{}
+  const clean={};for(const k of LO_REG_PERMS)if(typeof obj?.[k]==='boolean')clean[k]=obj[k];
+  return clean;
+ }
+ // Migração legada: diferenças do perfil antigo são preservadas como exceções.
+ let before=[];try{before=JSON.parse(r.permissoes)}catch{}
+ if(!Array.isArray(before))before=[];
+ const old=new Set(before),baseline=new Set(LO_REG_ROLES[r.perfil]||LO_REG_ROLES.member),custom={};
+ for(const k of LO_REG_PERMS)if(old.has(k)!==baseline.has(k))custom[k]=old.has(k);
+ return custom;
+}
+function loRegEffective_(role,exceptions){
+ const selected=new Set(loRegDefaults_()[role]||loRegDefaults_().member);
+ for(const k of LO_REG_PERMS)if(typeof exceptions?.[k]==='boolean')exceptions[k]?selected.add(k):selected.delete(k);
+ return LO_REG_PERMS.filter(k=>selected.has(k));
+}
+
 function loRegSheet_(){
  const ss=loSpreadsheet_();let sh=ss.getSheetByName('Registros');
- if(!sh){sh=ss.insertSheet('Registros');sh.getRange(1,1,1,8).setValues([['id','nome','perfil_solicitado','perfil_liberado','permissoes','status','criado_em','atualizado_em']]);sh.setFrozenRows(1)}
+ if(!sh){sh=ss.insertSheet('Registros');sh.getRange(1,1,1,9).setValues([['id','nome','perfil_solicitado','perfil_liberado','permissoes','status','criado_em','atualizado_em','permissoes_excecoes']]);sh.setFrozenRows(1)}
+ loEnsureColumns(sh,['id','nome','perfil_solicitado','perfil_liberado','permissoes','status','criado_em','atualizado_em','permissoes_excecoes']);
  return sh;
 }
 function loRegId_(id){id=String(id||'');if(!/^dev_[a-zA-Z0-9_-]{18,90}$/.test(id))throw Error('ID do celular inválido.');return id}
@@ -182,16 +224,15 @@ function loRegRole_(role){if(!LO_REG_ROLES[role])throw Error('Perfil inválido.'
 function loRegAll_(){
  return loRegSheet_().getDataRange().getValues().slice(1).map((r,i)=>({
   row:i+2,id:String(r[0]||''),nome:String(r[1]||''),solicitado:String(r[2]||'member'),
-  perfil:String(r[3]||'member'),permissoes:String(r[4]||'[]'),status:String(r[5]||'pending')
+  perfil:String(r[3]||'member'),permissoes:String(r[4]||'[]'),status:String(r[5]||'pending'),excecoes:String(r[8]||'')
  })).filter(x=>x.id);
 }
 function loRegFind_(id){return loRegAll_().find(r=>r.id===loRegId_(id))}
 function loRegPerms_(r){
- if(!r||r.status!=='active')return LO_REG_ROLES.member.slice();
- let arr;try{arr=JSON.parse(r.permissoes)}catch{arr=[]}
- return Array.isArray(arr)?[...new Set(arr.filter(x=>LO_REG_PERMS.includes(x)))]:[];
+ if(!r||r.status!=='active')return loRegDefaults_().member.slice();
+ return loRegEffective_(r.perfil,loRegExceptions_(r));
 }
-function loRegPublic_(r){return r?{id:r.id,nome:r.nome,solicitado:r.solicitado,perfil:r.status==='active'?r.perfil:'member',status:r.status,autorizado:r.status==='active',permissoes:loRegPerms_(r)}:null}
+function loRegPublic_(r){return r?{id:r.id,nome:r.nome,solicitado:r.solicitado,perfil:r.status==='active'?r.perfil:'member',status:r.status,autorizado:r.status==='active',permissoes:loRegPerms_(r),personalizadas:Object.keys(loRegExceptions_(r))}:null}
 /** Mesma identidade nominal independentemente de caixa, acentos e espaços. */
 function loRegNameKey_(value){
  return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toLowerCase();
@@ -252,13 +293,19 @@ function loRegUpdateIdentity_(b){
  loRegSheet_().getRange(r.row,8).setValue(new Date());
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
 }
-function loRegApprove_(id,role,perms){
+function loRegApprove_(id,role,perms,personalizadas){
  const r=loRegFind_(id);if(!r)throw Error('Registro não encontrado.');
  role=loRegRole_(role);
  if(r.status==='disabled')throw Error('Registro desativado.');
- const values=perms===undefined?LO_REG_ROLES[role]:perms;
+ const base=loRegDefaults_()[role];
+ const values=perms===undefined?base:perms;
  if(!Array.isArray(values)||values.some(p=>!LO_REG_PERMS.includes(p)))throw Error('Permissões inválidas.');
- loRegSheet_().getRange(r.row,4,1,3).setValues([[role,JSON.stringify([...new Set(values)]),'active']]);
+ if(personalizadas!==undefined&&(!Array.isArray(personalizadas)||personalizadas.some(p=>!LO_REG_PERMS.includes(p))))throw Error('Personalizações inválidas.');
+ const selected=new Set(values),keys=personalizadas===undefined?LO_REG_PERMS.filter(p=>selected.has(p)!==base.includes(p)):personalizadas;
+ const custom={};for(const p of keys)custom[p]=selected.has(p);
+ const effective=loRegEffective_(role,custom);
+ loRegSheet_().getRange(r.row,4,1,3).setValues([[role,JSON.stringify(effective),'active']]);
+ loRegSheet_().getRange(r.row,9).setValue(JSON.stringify(custom));
  loRegSheet_().getRange(r.row,8).setValue(new Date());
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
 }
@@ -283,7 +330,7 @@ function loRegAdminDeviceUpdate_(b){
  loRegAssertAdmin_(b.actorId);
  const r=loRegFind_(b.targetId);if(!r)throw Error('Pessoa não cadastrada.');
  // Só o administrador concede um perfil. O pedido vem da Minha área.
- return loRegApprove_(r.id,b.perfil||r.solicitado,b.permissoes);
+ return loRegApprove_(r.id,b.perfil||r.solicitado,b.permissoes,b.personalizadas);
 }
 function loRegAdminDeviceDisable_(b){
  loRegAssertAdmin_(b.actorId);
@@ -303,7 +350,7 @@ function loRegAdminDeviceTransfer_(b){
  if(source.id===loRegId_(b.actorId)||target.id===loRegId_(b.actorId))throw Error('Transfira a administração manualmente pelo código.');
  if(target.status==='disabled')throw Error('O destino está desativado.');
  loRegAssertNameFree_(source.nome,[source.id,target.id]);
- const result=loRegApprove_(target.id,source.perfil,loRegPerms_(source));
+ const result=loRegApprove_(target.id,source.perfil,loRegPerms_(source),Object.keys(loRegExceptions_(source)));
  loRegSheet_().getRange(target.row,2).setValue(source.nome);
  loRegSheet_().getRange(target.row,3).setValue(source.perfil);
  loRegSheet_().getRange(source.row,6).setValue('disabled');
@@ -366,10 +413,9 @@ function loValidate(c) {
 function loRows(id,musicas) { return musicas.map((m,i)=>[id,i+1,m.catalogoId,m.numero,m.nome,m.personalizado,m.tom,!!m.aposPalavra,m.operacaoId||'']); }
 function loPerform(op,c,pin) {
   const songs=loValidate(c), a=loCultosSheet(), b=loSongsSheet();
-  // Salvar cultos futuros exige PIN sempre, independentemente do navegador.
+  // Nenhuma senha de edição: autorização vem das permissões do aparelho.
   const hoje=Utilities.formatDate(new Date(),LO_TZ,'yyyy-MM-dd');
-  // Cultos de hoje são livres; passado e futuro exigem autorização.
-  // O telefone pode relembrar a senha, mas a verificação sempre ocorre no servidor.
+  // Acesso a datas passadas ou futuras é regido pelas permissões do aparelho.
   // Permissão do aparelho conferida no doPost, inclusive para datas antigas/futuras.
   const cultos=a.getDataRange().getValues();
   const index=cultos.findIndex((r,i)=>i>0&&String(r[0])===c.id);
@@ -596,11 +642,12 @@ function doPost(e) {
     loTestingGuard_();
     const body=JSON.parse((e && e.parameter && e.parameter.payload) || (e && e.postData && e.postData.contents) || '{}');
     const act=String(body.action||'');
-    const actions=['registrar','atualizar_identidade','admin_device_approve','admin_device_disable','admin_device_transfer','liberar_senha','admin_session','admin_approve','admin_disable','admin_transfer','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
+    const actions=['registrar','atualizar_identidade','admin_device_defaults','admin_device_approve','admin_device_disable','admin_device_transfer','liberar_senha','admin_session','admin_approve','admin_disable','admin_transfer','salvar','editar','criar_musica','criar_override','ocultar_base','editar_musica','excluir_musica','adicionar_pos_palavra','desfazer_pos_palavra','trocar_pos_palavra','excluir_pos_palavra','encerrar_culto','cancelar_culto','excluir_culto'];
     if(!actions.includes(act))throw Error('Ação desconhecida.');
     lock=LockService.getScriptLock();lock.waitLock(20000);
     if(act==='registrar')return loJson(loRegRegister_(body));
     if(act==='atualizar_identidade')return loJson(loRegUpdateIdentity_(body));
+    if(act==='admin_device_defaults')return loJson(loRegUpdateDefaults_(body));
     if(act==='admin_device_approve')return loJson(loRegAdminDeviceUpdate_(body));
     if(act==='admin_device_disable')return loJson(loRegAdminDeviceDisable_(body));
     if(act==='admin_device_transfer')return loJson(loRegAdminDeviceTransfer_(body));
