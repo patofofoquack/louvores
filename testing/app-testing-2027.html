@@ -237,7 +237,7 @@ html:not(.app-ready) .app{visibility:hidden}
 
 /* Visual final: bancada e controles de simulação invisíveis, sem afetar o ambiente Testing. */
 #testingRoleLab,#labPeopleDock,#loMobileAdminBanner,#loMobileAdminStartWrap,
-#loFakeRegistrationBox,#loAdminNoticesTest,#testVibration,#vibrationTestStatus,
+#loFakeRegistrationBox,.lo-device-section,#testVibration,#vibrationTestStatus,
 .lo-mobile-add-person,.edition-testing{display:none!important}
 /* Remover o recuo da bancada desktop e centralizar o aplicativo como no celular. */
 @media(min-width:1100px){.app{width:auto;max-width:510px;margin-left:auto;margin-right:auto}}
@@ -878,7 +878,7 @@ function loLoadCustomPresets(){try{const x=JSON.parse(localStorage.getItem(LO_PR
 async function loFetchRolePresets(){
  if(!navigator.onLine||isSimulating())return;
  const x=await apiGet('padroes_perfis');
- if(!x?.sucesso||!x.padroes)throw Error('Atualize o Apps Script Testing para administrar os padrões globais.');
+ if(!x?.sucesso||!x.padroes)throw Error('Os padrões globais estão indisponíveis. Verifique a conexão.');
  for(const [role]of LO_UI_ROLES)if(Array.isArray(x.padroes[role]))loCustomPresets[role]=LAB_PERMISSION_KEYS.filter(k=>x.padroes[role].includes(k));
  loRemotePresetsReady=true;loRenderMatrix();
 }
@@ -948,7 +948,7 @@ async function loSaveDefaults(){
     if(response?.sucesso&&LO_UI_ROLES.every(([r])=>JSON.stringify(response.padroes[r])===JSON.stringify(loPreset(r)))){confirmed=true;break;}
    }
    if(!confirmed)throw Error('Alterações enviadas. A confirmação no servidor ainda está pendente.');
-   $(msg).textContent='Padrões salvos para todos os aparelhos do Testing.';
+   $(msg).textContent='Padrões salvos para todos os aparelhos.';
    await loRenderAdminRequests();
   }else{
    localStorage.setItem(LO_PRESETS_STORAGE,JSON.stringify(loCustomPresets));
@@ -1043,7 +1043,7 @@ function loCreatePerson(person,sim){
     await loRegistrationPost({action:'admin_device_approve',actorId:loDeviceId,targetId:person.id,perfil:nextRole,permissoes:nextPerms,personalizadas:[...customized]});
     let ok=false;
     for(let i=0;i<6;i++){await new Promise(done=>setTimeout(done,650*(i+1)));const result=await apiGet('admin_device_list',{deviceId:loDeviceId});const rec=result?.registros?.find(x=>x.id===person.id);if(rec?.status==='active'&&rec.perfil===nextRole&&rec.permissoes?.length===nextPerms.length&&nextPerms.every(k=>rec.permissoes.includes(k))&&rec.personalizadas?.length===customized.size&&[...customized].every(k=>rec.personalizadas.includes(k))){loAdminRecords=result.registros;ok=true;break}}
-    msg.textContent=ok?'Alteração confirmada no servidor Testing.':'Enviado, sem confirmação ainda. Atualize os cadastros antes de repetir.';
+    msg.textContent=ok?'Alteração confirmada.':'Enviado, sem confirmação ainda. Atualize os cadastros antes de repetir.';
    }
   }catch(e){msg.textContent=e.message||'Falha ao salvar.'}finally{save.disabled=false}
  };content.append(save,msg);
