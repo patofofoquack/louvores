@@ -124,6 +124,10 @@ html:not(.app-ready) .app{visibility:hidden}
 .lo-person-save{margin-top:12px;font-size:12px}
 .lo-person-feedback{font-size:11px;color:#348565;min-height:18px;margin:7px 0 0}
 @media(max-width:390px){.lo-person-role{flex-wrap:wrap}.lo-person-role select{max-width:100%}}
+.lo-transfer-actions{border-top:1px solid #e6ebf2;margin-top:13px;padding-top:10px}
+.lo-transfer-actions summary{color:#315b93;font-size:11px;cursor:pointer;padding:5px 0}
+.lo-transfer-actions .simpleinput{font-size:12px;margin:8px 0}
+.lo-transfer-actions button{font-size:11px}
 </style>
 </head><body><main class="app">
 <header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="muted" id="connectivity" aria-live="polite">Conectando...</span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área">♙</button></div></header>
@@ -667,7 +671,22 @@ function loCreatePerson(person,sim){
  };content.append(save,msg);
  if(!sim&&person.id!==loDeviceId){
   const disable=document.createElement('button');disable.type='button';disable.className='outline full';disable.style.marginTop='8px';disable.textContent='Desativar cadastro';disable.disabled=person.status==='disabled';
-  disable.onclick=async()=>{if(!confirm('Desativar o cadastro de '+person.nome+'?'))return;await loRegistrationPost({action:'admin_device_disable',actorId:loDeviceId,targetId:person.id});msg.textContent='Solicitação enviada. Atualize os cadastros para confirmar.'};content.append(disable);
+  disable.onclick=async()=>{if(!confirm('Desativar o cadastro de '+person.nome+'?'))return;try{await loRegistrationPost({action:'admin_device_disable',actorId:loDeviceId,targetId:person.id});msg.textContent='Solicitação enviada. Atualize os cadastros para confirmar.'}catch(e){msg.textContent=e.message||'Falha na solicitação.'}};content.append(disable);
+  if(person.status==='active'){
+   const targets=loAdminRecords.filter(x=>x.status==='pending'&&x.id!==person.id);
+   if(targets.length){
+    const transfer=document.createElement('details');transfer.className='lo-transfer-actions';
+    const heading=document.createElement('summary');heading.textContent='Transferir para outro aparelho';transfer.append(heading);
+    const target=document.createElement('select');target.className='simpleinput';const prompt=document.createElement('option');prompt.value='';prompt.textContent='Selecione o aparelho';target.append(prompt);
+    for(const x of targets){const opt=document.createElement('option');opt.value=x.id;opt.textContent=x.nome;target.append(opt)}
+    const button=document.createElement('button');button.type='button';button.className='outline full';button.textContent='Transferir e desativar o anterior';
+    button.onclick=async()=>{if(!target.value)return;if(!confirm('Transferir o acesso de '+person.nome+' para o aparelho escolhido?'))return;
+     button.disabled=true;msg.textContent='Transferindo...';
+     try{await loRegistrationPost({action:'admin_device_transfer',actorId:loDeviceId,sourceId:person.id,targetId:target.value});msg.textContent='Transferência enviada. Atualize os cadastros para confirmar.'}catch(e){msg.textContent=e.message||'Falha na transferência.'}finally{button.disabled=false}
+    };
+    transfer.append(target,button);content.append(transfer);
+   }
+  }
  }
  card.append(content);return card;
 }
