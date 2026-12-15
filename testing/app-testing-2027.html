@@ -452,9 +452,14 @@ function loRefreshHeaderRole(){
  if(!label||!dot||!nameEl)return;
  const sim=typeof isSimulating==='function'&&isSimulating();
  const person=sim&&typeof labActiveUser==='function'?labActiveUser():null;
- const role=sim?(person?.approvedRole||userProfile):userProfile;
+ const approved=loRegistration?.status==='active';
+ const role=sim?(person?.approvedRole||userProfile):(approved?loRegistration.perfil:loRegistration?'member':userProfile);
  const roles={instrument:'Instrumentista',projection:'Projeção',worker:'Obreiro',member:'Membro'};
- const profile=sim&&person?.id==='fake-admin'?'Administrador':roles[role]||'';
+ const pending= !sim&&!!loRegistration&&loRegistration.status==='pending';
+ const restricted= !sim&&approved&&Array.isArray(loRegistration.permissoes)&&
+   loRegistration.permissoes.length<(loPreset(loRegistration.perfil)||[]).length;
+ const profile=sim&&person?.id==='fake-admin'?'Administrador':
+   (roles[role]||'')+(pending?' · aguardando liberação':restricted?' · acesso personalizado':'');
  const name=(sim?(person?.name||userName||storedName()):(loRegistration?.nome||storedName()||userName||'')).trim();
  const connected=navigator.onLine;
  nameEl.textContent=name||'';
@@ -505,7 +510,9 @@ function loApplyRegistration(reg){
  const changed=!prev||prev.status!==reg?.status||prev.perfil!==reg?.perfil||prev.nome!==reg?.nome||
   JSON.stringify(prev.permissoes||[])!==JSON.stringify(reg?.permissoes||[]);
  loRegistration=reg;
+ // O perfil mostrado e a navegação refletem a autorização real, não o último preset de teste.
  if(reg?.status==='active'&&['instrument','projection','worker','member'].includes(reg.perfil))userProfile=reg.perfil;
+ else if(reg&&reg.status!=='active')userProfile='member';
  loRemotePerms=new Set(reg?.status==='active'&&Array.isArray(reg.permissoes)?reg.permissoes:LAB_PRESETS.member);
  try{localStorage.setItem(LO_REG_CACHE_KEY,JSON.stringify({id:loDeviceId,registro:reg}))}catch{}
  loRenderRegistration();
@@ -2814,7 +2821,9 @@ $('historySongBack').onclick=closeHistorySong;$('historySongEdit').onclick=()=>{
 loDeviceId=loGetDeviceId();
 try{const cached=JSON.parse(localStorage.getItem(LO_REG_CACHE_KEY)||'null');if(cached?.id===loDeviceId&&cached.registro){loRegistration=cached.registro;loRemotePerms=new Set(cached.registro.status==='active'?cached.registro.permissoes:LAB_PRESETS.member)}}catch{}
 const savedProfile=storedProfile();userName=storedName();
-if(savedProfile&&userName){startProfile(savedProfile);loSyncRegistration(true).catch(console.warn)}else showProfileChoice();
+const effectiveStartProfile=loRegistration?.status==='active'?loRegistration.perfil:
+ loRegistration?'member':savedProfile;
+if(effectiveStartProfile&&userName){startProfile(effectiveStartProfile);loSyncRegistration(true).catch(console.warn)}else showProfileChoice();
 renderSlots();renderPreview();updateCount();refreshPending();loadCatalog();
 if(navigator.onLine&&!isReadOnlyProfile())syncPending().catch(console.warn);window.addEventListener('online',()=>{loSyncRegistration(true).catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn)});document.addEventListener('visibilitychange',()=>{loUpdateAdminPendingUI();if(!document.hidden){loSyncRegistration(false).catch(console.warn);if(loIsAdmin)loCheckAdminPending().catch(console.warn);if(!isReadOnlyProfile())syncPending().catch(console.warn);if(state.page==='projection')refreshProjection().catch(console.warn)}});
 // Durante o culto: atualizações rápidas. Antes do primeiro repertório do dia:
