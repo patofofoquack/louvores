@@ -1,5 +1,8 @@
 # Lista de Louvores — bancada Testing
 
+> **Retomada adicional — Revisor de Letras (15/12/2026):** o trabalho de revisão CC–150, catálogo de comandos, capitalização contextual de nomes divinos e proteção de confirmações está consolidado em [REVISOR-LETRAS-2027.md](REVISOR-LETRAS-2027.md). O Revisor vive no **Drive** (HTML e JSON específicos), não no `main/index.html`. Comandos novos devem ser incorporados ao menu de inserção e ao editor ✎, preferindo padrões parametrizáveis (`Coro (Nx)`). Ainda pendem BIS/H/M/T, confirmação visual da interface, sincronização após modificações externas e a leva 151–225. Esta nota não afirma nova implantação Apps Script.
+
+
 ## Retomada — fechamento da publicação Live (15/12/2026)
 
 **Passagem de bastão, sem executar nova implantação nesta atualização documental.** O aplicativo passou da fase de promoção: o PR #1 foi mesclado em `main` e o responsável informou ter publicado o backend Live. Em seguida a Sofia D. Mobile fez ajustes de interface na `main`; último frontend verificado nesta rodada: `bda55bd`. O GitHub confirma os commits, mas não confirma qual versão do Apps Script está atualmente implantada.
