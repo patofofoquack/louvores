@@ -44,6 +44,9 @@
 
 - **UX de avisos/confirmações (15/12/2026):** o responsável rejeita caixas nativas do navegador (`alert`, `confirm`, `prompt`); usar **diálogos internos do Revisor**, consistentes com a interface, para erros de entrada, confirmação de exclusão/movimentação, importação de JSON e comandos livres. No HTML oficial do Drive foi introduzido `revisorDialog` com `uiNotice`, `uiConfirm` e `uiPrompt`, preservando cancelar, teclado, foco e confirmação explícita. Sintaxe JS validada e gravação conferida; interação visual no navegador ainda deve ser testada.
 
+
+- **Confirmações proporcionais ao risco (15/12/2026):** não pedir confirmação para ações simples e reversíveis, como adicionar/remover marcador ou `Final:` e mover o início do Final; executar imediatamente e manter a letra cantada. Reservar diálogos de confirmação para operações com impacto significativo, especialmente apagar todas as revisões, substituição/importação massiva ou perda irreversível de dados. Preferir feedback discreto dentro da interface, sem janelas interrompendo o fluxo.
+
 ## Segurança operacional e verificação
 
 1. Fazer backup **do HTML e/ou do JSON que será alterado**, antes da escrita.
