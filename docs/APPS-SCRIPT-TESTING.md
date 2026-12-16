@@ -1,5 +1,8 @@
 # Apps Script: Stable e Testing sem risco para a igreja
 
+> **Segurança da migração Testing — revisão de 15/12/2026:** o teste antigo exigia uma lista de IDs confiáveis que já não existia no backend; não bastava apagá-lo para obter CI verde. A bancada `testing/Code-TESTING-COMPLETO.gs` agora **não aceita o booleano `migracaoLegada` enviado pelo navegador como autorização**. A autoaprovação de cadastro pré-existente em Testing exige um registro anterior ao `LOUV_TESTING_LEGACY_MIGRATION_CUTOFF` e uma janela `LOUV_TESTING_LEGACY_MIGRATION_UNTIL` ativa. Cadastros novos ficam pendentes. O papel aprovado vem do registro anterior no servidor, e não do perfil solicitado durante a migração. Isso é proteção exclusiva da bancada e **não altera** a decisão sobre perfis legados do Live nem prova que o backend Live implantado contenha essas mesmas proteções. Se houver aparelhos antigos com perfil salvo **somente** no navegador, o fluxo Testing agora requer aprovação/senha, evitando autoelevação com uma flag manipulável. Não copiar esse backend para Live sem alinhamento e testes reais.
+
+
 > **Nota de continuidade — Revisor de Letras (15/12/2026):** consulte [REVISOR-LETRAS-2027.md](REVISOR-LETRAS-2027.md) para os IDs canônicos HTML/JSON, a separação entre revisão de letras e marcações musicais, as regras de nomes divinos e o procedimento de backup/validação. **Editar o JSON do Revisor não exige modificar o `Code.gs` Live**; é preciso, porém, conferir se a aplicação publicada relê o JSON e não restaura dados antigos do armazenamento local. Não confundir atualização no Drive com atualização da implantação. Esta nota é somente documental.
 
 
