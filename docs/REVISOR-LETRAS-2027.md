@@ -32,6 +32,7 @@
 - **Generalizar números e ordinais**, por exemplo `Coro (Nx)`, `Repetir a Nª estrofe Nx`, em vez de criar menus duplicados `2x`, `3x`, `4x` e assim por diante.
 - Ao encontrar **comando novo**, registrar grafia fiel à fonte, semântica e categoria; incorporá-lo ao catálogo compartilhado (inserção + lápis). Não assumir que uma forma escrita diferente equivale a outra sem verificar.
 - BIS isolados, `(bis)`, `(bis no final)`, Nx no verso e indicadores `(H)/(M)/(T)` ou `[H]/[M]/[T]` são marcações relacionadas às linhas. Separar do texto cantado, preservando localização e referência para conferência posterior.
+- **Final único por louvor:** só um início de seção `Final:`. Ao inserir, selecionar o **primeiro verso cantado** do Final; daí até o último verso todo o trecho mantém a indentação lateral, mesmo atravessando linhas em branco. Se já houver Final, oferecer movê-lo (não duplicar); o lápis e o × continuam disponíveis, sem apagar palavras cantadas.
 - **`Final:` é comando; o que vem depois é letra cantada**. Exemplo: `Final: Senhor, (5x)` = rótulo `Final:`, palavra `Senhor,` e marcador separado `(5x)`. Manter `Final:` próximo à primeira palavra (um espaço), com versos seguintes alinhados ao começo da letra.
 
 ### 3. Interface e controle de revisão
