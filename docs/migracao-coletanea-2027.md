@@ -1,5 +1,8 @@
 ## Atualização — contracapa incluída no Revisor (15/12/2026)
 
+> **Continuidade da revisão das letras — 15/12/2026:** após a inclusão da contracapa CC (733 registros), foram trabalhadas as faixas CC–075 e 076–150 no **Revisor do Drive**. A estrutura deve ser conferida com o OCR já armazenado no HTML; as palavras cantadas, com o PPTX oficial. As revisões confirmadas podem receber correções expressamente solicitadas sem perder a confirmação. Os títulos divinos seguem capitalização contextual (`Deus`, `Senhor`, `Jesus`, `Cristo`, `Rei`, `Filho`, `Espírito Santo` etc.; `deuses` minúsculo). BIS/H/M/T e extensão de Nx continuam revisão musical separada. Ver [checklist operacional e catálogo de comandos](REVISOR-LETRAS-2027.md). Nenhum deploy do app está implícito nesta atualização documental.
+
+
 O Revisor de Letras passou a incluir **AQUILO QUE FUI NÃO SOU MAIS** como registro especial **CC** (contracapa), além dos 732 hinos numerados: agora são **733 registros da Coletânea 2027**. A transcrição foi feita diretamente do PowerPoint oficial, não do OCR do PDF.
 
 Sequência aplicada conforme a projeção: **estrofe 1 → coro → estrofe 2 → estrofe 3**. Os coros repetidos nos slides posteriores foram ignorados. A apresentação usa o código interno 00; a interface do Revisor exibe CC e o coloca antes do nº 001. O tom não foi preenchido a partir do PDF, pois esta inclusão foi baseada no texto do PPTX.
