@@ -1,5 +1,8 @@
 # Apps Script: Stable e Testing sem risco para a igreja
 
+> **Nota de continuidade — Revisor de Letras (15/12/2026):** consulte [REVISOR-LETRAS-2027.md](REVISOR-LETRAS-2027.md) para os IDs canônicos HTML/JSON, a separação entre revisão de letras e marcações musicais, as regras de nomes divinos e o procedimento de backup/validação. **Editar o JSON do Revisor não exige modificar o `Code.gs` Live**; é preciso, porém, conferir se a aplicação publicada relê o JSON e não restaura dados antigos do armazenamento local. Não confundir atualização no Drive com atualização da implantação. Esta nota é somente documental.
+
+
 ## 15/12/2026 — estado pós-publicação, migração de perfis e pendências reais
 
 **Esta seção é o estado atual; as seções de 13–14/12 abaixo são histórico de preparação.** A publicação do frontend Live na `main` foi executada após o responsável relatar que havia publicado o backend. A versão efetivamente servida pelo Apps Script Live não foi verificada por conector.
