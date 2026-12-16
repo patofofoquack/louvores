@@ -22,7 +22,8 @@
 
 ### 1. Letras e estrutura
 - Conferir estrofes, ordem, pontuação, versos ausentes, duplicações, títulos e separação entre estrofes.
-- Comparar **estrutura com OCR do HTML** e **palavras com PPTX oficial**. Não reconstruir lacunas incertas por adivinhação.
+- Usar o **OCR do HTML como fonte de estrutura** (estrofes, sequência, separação e quantidade/localização das ocorrências de `Coro`) e o **PPTX oficial como fonte das palavras da letra**. Não reconstruir lacunas incertas por adivinhação.
+- **Não copiar a estrutura de slides do PPTX para a letra corrida:** o PowerPoint é uma apresentação e pode repetir o mesmo coro em vários slides por necessidade de projeção. Essas repetições visuais não significam novos coros na estrutura do hino. Registrar o coro conforme a ocorrência indicada pelo OCR; só representar repetição quando a estrutura do OCR indicar. O texto das palavras continua sendo conferido no PPTX.
 - Conservar edições manuais e confirmações; corrigir confirmações quando o responsável pedir.
 - **Capitalização religiosa contextual**: `Deus`, `Senhor`, `Jesus`, `Cristo` e títulos usados para Deus/Jesus como `Salvador`, `Redentor`, `Cordeiro`, `Pai`, `Filho`, `Rei`, `Criador`, `Mestre`, `Consolador`, `Altíssimo`, `Onipotente`, `Emanuel`, `Espírito Santo`. Não alterar usos comuns de `rei`, `filho`, `espírito`, etc.; `deuses` permanece minúsculo. Avaliar sentido da frase; o PPTX não decide as maiúsculas.
 - **Limite de escopo das correções:** quando o responsável pedir uma correção pontual, alterar somente os hinos/trecho já alcançados na leva em andamento. Não fazer varredura global nem corrigir antecipadamente hinos de levas futuras. Se a mesma regra ou problema for percebido adiante (por exemplo, capitalização da primeira palavra após `Final:`), registrar como item de checklist e verificar quando cada hino entrar na etapa correspondente. Itens fora do intervalo atual ficam anotados como pendência, sem edição antecipada. Em 15/12, o trabalho documentado chegou a 150; portanto, achados em 381, 388 e 661 devem aguardar a respectiva leva.
@@ -60,6 +61,7 @@
 
 ## Pendências a preservar
 
+- Reauditar, **somente no intervalo já trabalhado (CC–150)**, se algum coro foi duplicado por ter sido copiado de slides repetidos do PPTX; corrigir apenas os casos confirmados pelo OCR. Não antecipar essa auditoria para hinos das próximas levas.
 - Conferência humana do alcance dos BIS, Nx e divisão de vozes; ambiguidades dos hinos 128 e 141 sinalizadas na revisão anterior.
 - Confirmar no navegador publicado o catálogo de comandos (inclusive `Coro (Nx)`, `Coro (bis no final)`) e o alinhamento do texto após `Final:`.
 - Confirmar comportamento de cache/sincronização quando atualização externa do JSON modifica letra já confirmada.
