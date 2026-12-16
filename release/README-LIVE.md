@@ -1,5 +1,8 @@
 # Louvores — pacote de promoção para Live (15/12/2026)
 
+> **Separação de escopo — 15/12/2026:** o Revisor de Letras 2027 usa HTML e JSON próprios no Google Drive e possui checklist em [docs/REVISOR-LETRAS-2027.md](../docs/REVISOR-LETRAS-2027.md). Alterar o JSON de revisões (inclusive letras confirmadas, quando autorizado) não autoriza atualizar este backend Live, a planilha de cultos ou a branch `main`. Conferir o arquivo efetivamente servido e a sincronização antes de anunciar atualização visível ao usuário. Esta nota documental não altera o estado de implantação relatado abaixo.
+
+
 ## Nota de situação — 15/12/2026, após publicação e ajustes
 
 **O status “não implantado” do início deste arquivo é histórico da preparação**, não se aplica ao frontend atual. O PR #1 foi mesclado na `main` (`a4d8813`) e vários ajustes posteriores de interface também foram publicados no GitHub. O responsável informou ter publicado o backend Live original dessa rodada; **a atualização posterior do backend de migração automática ainda não foi confirmada como implantada**.
