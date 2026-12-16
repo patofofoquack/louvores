@@ -38,7 +38,7 @@ test('simuladores ainda estão isolados e proibidos de escrita',()=>{
  assert.match(html,/function preventSimWrite\(\)/);
 });
 test('perfis antigos migram automaticamente e novos cadastros ficam pendentes',()=>{
- assert.match(backend,/const legacyCandidate=b\.migracaoLegada===true/);
+ assert.match(backend,/\blegacyCandidate=b\.migracaoLegada===true\b/);
  assert.match(backend,/if\(legacyCandidate\)return loRegApprove_\(id,role\)/);
  assert.match(backend,/loRegSheet_\(\)\.appendRow\(\[id,nome,role,'member',[^\n]*'pending'/);
  assert.doesNotMatch(backend,/LOUV_LIVE_LEGACY_DEVICE_IDS_V1/);
