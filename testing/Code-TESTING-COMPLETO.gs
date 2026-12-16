@@ -333,13 +333,13 @@ function loRegRegister_(b){
  if(nome.length<2)throw Error('Informe seu nome.');
  const old=loRegFind_(id);
  if(!old||old.status==='pending')loRegAssertNameFree_(nome,[id]);
- // Migração temporária: o frontend congela a elegibilidade antes de criar
- // qualquer cadastro novo. O servidor controla a data de encerramento.
+ // Migração Testing: somente cadastro já existente ANTES do corte no servidor.
+ // Sinal local do navegador não é prova de perfil legado e não autoriza acesso.
  const props=PropertiesService.getScriptProperties();
  const until=props.getProperty('LOUV_TESTING_LEGACY_MIGRATION_UNTIL')||'';
  const untilMs=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(until)?Date.parse(until):NaN;
  const legacyWindow=Number.isFinite(untilMs)&&Date.now()<untilMs;
- const legacyCandidate=b.migracaoLegada===true||loRegLegacyRecord_(old);
+ const legacyCandidate=loRegLegacyRecord_(old);
  if(old){
   // Registros antigos sem credencial podem ser vinculados uma única vez,
   // somente quando o próprio navegador já foi identificado como legado.
@@ -353,14 +353,14 @@ function loRegRegister_(b){
   if(old.status==='pending'){
    loRegSheet_().getRange(old.row,2,1,2).setValues([[nome,role]]);
    loRegSheet_().getRange(old.row,8).setValue(new Date());
-   if(legacyCandidate&&legacyWindow)return loRegApprove_(id,role);
+   if(legacyCandidate&&legacyWindow)return loRegApprove_(id,loRegRole_(old.solicitado));
    // Um registro pendente existente também gera uma nova solicitação/aviso.
    loRegNotifyAdmin_('novo',nome,role);
   }
   return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
  }
  loRegSheet_().appendRow([id,nome,role,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date(),'',hash]);
- if(legacyCandidate&&legacyWindow)return loRegApprove_(id,role);
+ // Cadastro novo nunca é aprovado com sinal enviado pelo cliente.
  loRegNotifyAdmin_('novo',nome,role);
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
 }
