@@ -275,12 +275,13 @@ html:not(.app-ready) .app{visibility:hidden}
 .lo-song-recent-btn:active{background:#eef4fb}
 .lo-song-recent-btn small{color:#74869a;font-size:11px;margin-left:6px}
 /* Confirmação inline na mesma altura do botão (substitui confirm() do Chrome) */
-.lo-inline-confirm{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;border-radius:10px;border:1px solid #eccaca;background:#fff6f6;color:#7f2f2f;padding:0 5px 0 12px;font-size:13px;font-weight:700;vertical-align:middle;min-height:44px;animation:lo-confirm-in .14s ease-out}
+.lo-inline-confirm{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;border-radius:10px;border:1px solid #eccaca;background:#fff6f6;color:#7f2f2f;padding:4px 5px 4px 12px;font-size:13px;font-weight:700;vertical-align:middle;min-height:44px;overflow:hidden;animation:lo-confirm-in .14s ease-out}
 .lo-inline-confirm.is-full{display:flex;width:100%}
 .lo-inline-confirm.is-calm{border-color:#d4e0ee;background:#f4f8fd;color:#2c4d73}
 .lo-inline-confirm-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lo-inline-confirm-btns{display:flex;align-items:center;gap:8px;flex:0 0 auto;height:100%}
-.lo-inline-confirm-btns button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:calc(100% - 6px);min-height:36px;border-radius:8px;border:1px solid transparent;font-size:16px;font-weight:800;line-height:1;padding:0 10px;cursor:pointer;touch-action:manipulation}
+.lo-inline-confirm-btns{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.lo-inline-confirm-btns button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:36px;border-radius:8px;border:1px solid transparent;font-size:16px;font-weight:800;line-height:1;padding:0 10px;cursor:pointer;touch-action:manipulation}
+#historyShareStatus,#projectionShareStatus,#sharestatus{margin-top:10px;line-height:1.45}
 .lo-inline-confirm-yes{background:#c93d3d;color:#fff}
 .lo-inline-confirm.is-calm .lo-inline-confirm-yes{background:#2a65a8;color:#fff}
 .lo-inline-confirm-no{background:#fff;color:#526477;border-color:#d8e1eb}
@@ -2213,18 +2214,24 @@ async function cancelService(){
 async function endService(){
  if(isSimulating()){
   if(!labMockList||labMockList.encerrado||!hasPerm('closeService'))return;
-  labMockList.encerrado=true;afterWordExpanded=false;afterWordEditingId=null;afterWordOptimistic=null;
-  $('labMockStatus').textContent='✓ Culto fictício encerrado. Nenhuma gravação no Google.';
-  renderProjection();return;
+  loConfirmInline($('endService'),'Encerrar culto?',()=>{
+   labMockList.encerrado=true;afterWordExpanded=false;afterWordEditingId=null;afterWordOptimistic=null;
+   $('labMockStatus').textContent='✓ Culto fictício encerrado. Nenhuma gravação no Google.';
+   renderProjection();
+  },true);
+  return;
  }
  const rec=projectionToday();if(!rec||rec.encerrado||afterWordBusy)return;
- afterWordBusy=true;refreshAfterWordActions();
- try{
-  await postAfterWord({action:'encerrar_culto',cultoId:rec.id,versao:rec.versao},r=>r.encerrado===true);
-  afterWordExpanded=false;setLastAfterWord(null);
-  $('projectionNotice').classList.add('hidden');clearTimeout(projectionNoticeTimer);
- }catch(e){alert(e.message)}
- finally{afterWordBusy=false;renderProjection()}
+ loConfirmInline($('endService'),'Encerrar culto?',async()=>{
+  if(afterWordBusy)return;
+  afterWordBusy=true;refreshAfterWordActions();
+  try{
+   await postAfterWord({action:'encerrar_culto',cultoId:rec.id,versao:rec.versao},r=>r.encerrado===true);
+   afterWordExpanded=false;setLastAfterWord(null);
+   $('projectionNotice').classList.add('hidden');clearTimeout(projectionNoticeTimer);
+  }catch(e){alert(e.message)}
+  finally{afterWordBusy=false;renderProjection()}
+ },true);
 }
 function projectionSignature(record){
  if(!record)return '';
