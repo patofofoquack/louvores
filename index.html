@@ -246,6 +246,43 @@ html:not(.app-ready) .app{visibility:hidden}
 #historylist .historyitem{padding:7px 0}
 #historylist .history-open{padding:5px 0}
 #historylist .history-open strong{margin-bottom:3px}
+/* Registro do louvor enriquecido */
+.lo-song-card-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.lo-song-num-badge{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:4px 8px;border-radius:9px;background:#eaf2ff;color:#1e4d8c;font-size:13px;font-weight:800;letter-spacing:.02em;border:1px solid #cde0fa}
+.lo-song-num-badge.is-excluded{background:#fff0f0;color:#a63030;border-color:#f2cccc}
+.lo-song-title-wrap{min-width:0;flex:1}
+.lo-song-title-wrap strong{display:block;font-size:15px;line-height:1.3;color:#1f3247}
+.lo-song-alt{display:block;font-size:11px;color:#6c7e93;margin-top:2px}
+.lo-song-editions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;background:#f5f8fc;border:1px solid #e1e8f0;margin-bottom:10px;font-size:12px;color:#38506b}
+.lo-song-editions.has-change{background:#fff8eb;border-color:#f0d8a8;color:#6e4b11}
+.lo-ed-pill{display:inline-flex;align-items:center;gap:4px;font-weight:650}
+.lo-ed-pill b{font-weight:800}
+.lo-ed-arrow{opacity:.65;font-weight:700}
+.lo-ed-tag{margin-left:auto;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:2px 6px;border-radius:999px;background:#ffe7b5;color:#734c09}
+.lo-ed-tag.is-new{background:#dff5e6;color:#1d6b38}
+.lo-ed-tag.is-removed{background:#fde0e0;color:#9b2828}
+.lo-song-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.lo-song-stat{padding:8px 10px;border-radius:10px;background:#f8fafc;border:1px solid #e6edf5}
+.lo-song-stat small{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#74869a;margin-bottom:2px}
+.lo-song-stat span{display:block;font-size:13px;font-weight:700;color:#22384f}
+.lo-song-stat em{display:block;font-style:normal;font-size:10px;color:#74869a;margin-top:1px}
+.lo-song-recent{border-top:1px solid #e8eef4;padding-top:9px;margin-top:4px}
+.lo-song-recent-title{font-size:11px;font-weight:700;color:#5a7086;margin-bottom:6px;text-transform:uppercase;letter-spacing:.03em}
+.lo-song-recent-list{display:flex;flex-direction:column;gap:5px}
+.lo-song-recent-btn{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:left;padding:7px 10px;border-radius:9px;border:1px solid #e2e8f0;background:#fff;color:#29415a;font-size:12px;cursor:pointer}
+.lo-song-recent-btn:active{background:#eef4fb}
+.lo-song-recent-btn small{color:#74869a;font-size:11px;margin-left:6px}
+/* Confirmação inline na mesma altura do botão (substitui confirm() do Chrome) */
+.lo-inline-confirm{display:inline-flex;align-items:center;justify-content:space-between;gap:10px;box-sizing:border-box;border-radius:10px;border:1px solid #eccaca;background:#fff6f6;color:#7f2f2f;padding:0 5px 0 12px;font-size:13px;font-weight:700;vertical-align:middle;min-height:44px;animation:lo-confirm-in .14s ease-out}
+.lo-inline-confirm.is-full{display:flex;width:100%}
+.lo-inline-confirm.is-calm{border-color:#d4e0ee;background:#f4f8fd;color:#2c4d73}
+.lo-inline-confirm-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lo-inline-confirm-btns{display:flex;align-items:center;gap:8px;flex:0 0 auto;height:100%}
+.lo-inline-confirm-btns button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:calc(100% - 6px);min-height:36px;border-radius:8px;border:1px solid transparent;font-size:16px;font-weight:800;line-height:1;padding:0 10px;cursor:pointer;touch-action:manipulation}
+.lo-inline-confirm-yes{background:#c93d3d;color:#fff}
+.lo-inline-confirm.is-calm .lo-inline-confirm-yes{background:#2a65a8;color:#fff}
+.lo-inline-confirm-no{background:#fff;color:#526477;border-color:#d8e1eb}
+@keyframes lo-confirm-in{from{opacity:.5;transform:scale(.98)}to{opacity:1;transform:scale(1)}}
 /* Remover o recuo da bancada desktop e centralizar o aplicativo como no celular. */
 @media(min-width:1100px){.app{width:auto;max-width:510px;margin-left:auto;margin-right:auto}}
 @media(min-width:1100px){html{scrollbar-gutter:stable}}
@@ -322,14 +359,20 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 .cancel-service-zone .cancel-service{display:inline-block;min-width:0;margin:0;padding:8px 12px;border:0;background:transparent;color:#987079;text-decoration:underline;text-underline-offset:3px;font-size:11px;font-weight:500}
 .cancel-service-zone .cancel-service:hover,.cancel-service-zone .cancel-service:focus-visible{color:#a33f3f;background:#fff4f4;outline-offset:2px}
 .end-service{margin-top:24px;margin-bottom:8px}
-.pvitem{grid-template-columns:86px minmax(0,1fr) auto;gap:11px;align-items:center}
+.pvitem{grid-template-columns:72px minmax(0,1fr) auto;gap:10px;align-items:center}
 .pvitem .pvtext{min-width:0}
-.pvitem .pv-alternative{font-size:11px;font-weight:500;color:#78879a;line-height:1.35;margin-top:3px;overflow-wrap:anywhere}
-.pvitem .pv-tone{font-size:11px;color:#8694a5;min-width:47px;text-align:right;white-space:nowrap;align-self:center;margin-left:3px}
+.pvitem .pv-alternative{font-size:11px;font-weight:500;color:#78879a;line-height:1.3;margin-top:2px;overflow-wrap:anywhere}
+.pvitem .pv-side{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;min-width:0}
+.pvitem .pv-tone{font-size:11px;color:#7d8d9e;text-align:right;white-space:nowrap;line-height:1.2}
+.pvitem .after-song-controls{display:flex;align-items:center;justify-content:flex-end;gap:2px;margin:0}
+.pvitem .after-song-icon{border:0;background:transparent;color:#61738e;font-size:15px;min-width:28px;min-height:28px;padding:3px;line-height:1;border-radius:7px}
+.pvitem .after-song-icon:active{background:#e9f0f8}
+.pvitem .after-song-delete{color:#ad6363}
 .pvitem .pvnum{min-width:0;overflow-wrap:anywhere}
+.after-word-highlight:has(.after-song-controls){grid-template-columns:72px minmax(0,1fr) auto;gap:10px}
 #exitToast{position:fixed;bottom:max(44px,env(safe-area-inset-bottom,0px) + 20px);left:50%;transform:translateX(-50%);z-index:5000;border-radius:22px;background:#303840;color:white;padding:11px 18px;font-size:13px;white-space:nowrap;box-shadow:0 4px 19px #0004;pointer-events:none;max-width:calc(100vw - 25px);text-align:center}
 #exitToast[hidden]{display:none}
-@media(max-width:380px){.pvitem{grid-template-columns:70px minmax(0,1fr) auto;gap:9px}.pvitem .pv-tone{font-size:10px;min-width:40px}.pvname{font-size:13px}}
+@media(max-width:380px){.pvitem,.after-word-highlight:has(.after-song-controls){grid-template-columns:62px minmax(0,1fr) auto;gap:8px}.pvitem .pv-tone{font-size:10px}.pvname{font-size:13px}}
 </style>
 </head><body><main class="app">
 <header class="top"><h1>♫ Louvores</h1><div class="area-top"><span class="lo-profile-identity" id="connectivity" aria-live="polite"><span class="lo-profile-person"><span id="loConnectivityDot" class="lo-presence-dot hidden" aria-hidden="true"></span><strong id="loProfileName" class="lo-profile-name"></strong></span><span id="loConnectivityText" class="lo-profile-role">Conectando...</span></span><button id="myAreaOpen" class="area-trigger hidden" type="button" title="Minha área" aria-label="Abrir Minha área"><svg class="lo-user-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1.5a7 7 0 0 1 14 0V20"/></svg><span id="loAdminPendingBadge" class="lo-presence-dot hidden" aria-hidden="true"></span></button></div></header>
@@ -337,8 +380,8 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 <div id="editionGlobal" class="edition-global hidden"><div class="edition-bar" aria-label="Seleção da edição da coletânea">
   <div class="edition-heading"><span class="edition-label">Edição da coletânea</span></div>
   <div class="edition-switch" role="group" aria-label="Escolher edição da coletânea">
-    <button type="button" id="edicao2018" aria-pressed="false">2018</button>
-    <button type="button" id="edicao2027" aria-pressed="true">2027</button>
+    <button type="button" id="edicao2018" aria-pressed="true">2018</button>
+    <button type="button" id="edicao2027" aria-pressed="false">2027</button>
   </div>
  </div></div>
 <section id="myArea" class="card hidden" aria-labelledby="myAreaHeading">
@@ -350,7 +393,7 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 </nav>
 <div id="loMobileAdminBanner" class="lo-mobile-admin-banner hidden"><span>🧪 Administrador fictício · Sem acesso ao servidor</span><button type="button" id="loMobileAdminExit">Sair da simulação</button></div>
 <section id="loAdminLoginArea" class="registration-box" style="margin:6px 0 17px">
-<strong>Administração — entrar</strong><p class="hint">Use a senha administrativa configurada no Apps Script Live. A mesma conta pode ser autorizada no celular e computador.</p>
+<strong>Administração — entrar</strong>
 <input type="password" id="loAdminPasswordArea" autocomplete="off" placeholder="Senha administrativa">
 <button type="button" class="outline full" id="loAdminLoginButtonArea">Entrar como administrador</button><p class="registration-message" id="loAdminLoginStatusArea" role="status"></p>
 </section><div id="loAccountTab"><div id="loMobileAdminStartWrap" class="lo-mobile-admin-box hidden">
@@ -358,16 +401,16 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 <p>Abra as abas administrativas com contas fictícias, sem conceder acesso real nem alterar o Google.</p>
 <button type="button" id="loMobileAdminStart" class="outline full">Simular administrador</button></div><label class="formlabel" for="myAreaName">Seu nome</label><input id="myAreaName" class="simpleinput" maxlength="70" autocomplete="name" placeholder="Seu nome">
 <label class="formlabel" for="myAreaProfile">Perfil desejado</label><select id="myAreaProfile" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select>
-<p class="hint" id="myAreaPermissionsNote">Alterar o perfil não concede novas permissões automaticamente.</p>
+<p class="hint hidden" id="myAreaPermissionsNote"></p>
 <button id="myAreaSave" class="primary full" type="button">Salvar alterações</button><p class="status" id="myAreaStatus" role="status"></p><section id="registrationBox" class="registration-box hidden" aria-live="polite"><strong id="registrationTitle">Aguarde autorização</strong><p id="registrationDescription">Enquanto isso, você pode consultar o catálogo e o histórico.</p><details id="loRegistrationSecret"><summary>Tenho a senha da igreja</summary><div id="registrationUnlock"><input id="registrationPassword" type="password" autocomplete="off" placeholder="Senha de liberação"><button id="registrationUnlockButton" type="button" class="outline">Liberar com senha</button></div><p id="registrationMessage" class="registration-message"></p></details></section>
 <section id="loFakeRegistrationBox" class="registration-box hidden" aria-live="polite"><strong>Cadastro fictício aguardando liberação</strong><p id="loFakeRegistrationDescription"></p><details><summary style="cursor:pointer;color:#315b93;font-weight:650">Tenho a senha da igreja (simulação)</summary><p>Este teste não verifica a senha verdadeira nem altera o Google.</p><button type="button" id="loFakePasswordApprove" class="outline full">Simular senha correta</button></details></section><div id="loAdminNoticeSettings" class="lo-admin-notice-settings"><strong>🔔 Avisos de novos cadastros</strong><p id="loAdminPendingSummary">Nenhuma solicitação aguardando aprovação.</p><button id="loAdminGoPending" type="button" class="outline full">Ver solicitações</button><button id="loAdminEnableNotices" type="button" class="outline full">Ativar notificações neste celular</button><p id="loAdminNoticesStatus" class="hint" role="status"></p></div>
 <details class="lo-device-section"><summary>Identificação deste aparelho</summary><p>Para autorizar este celular como administrador real, copie o ID e configure <code>LOUVORES_ADMIN_DEVICE_ID</code> nas propriedades do Apps Script Live.</p>
 <div class="lo-device-field"><input id="loMyDeviceId" class="simpleinput" type="text" readonly aria-label="Identificador deste aparelho"><button type="button" id="loCopyDeviceId" class="outline">Copiar ID</button></div><small id="loDeviceIdFeedback" role="status"></small></details></div>
-<div id="realAdminArea" class="hidden"><details id="realAdminPanel" class="admin-fold"><summary>⚙ Administração <span class="admin-fold-subtitle">Perfis e permissões individuais</span></summary><div class="admin-fold-body"><section class="lo-admin-section"><h3>Permissões por perfil</h3><p class="lo-admin-desc">Padrões compartilhados entre aparelhos. As permissões personalizadas de uma pessoa permanecem independentes.</p><div class="lo-role-picker" aria-label="Escolher perfil para visualizar">
+<div id="realAdminArea" class="hidden"><details id="realAdminPanel" class="admin-fold"><summary>⚙ Administração <span class="admin-fold-subtitle">Perfis e permissões individuais</span></summary><div class="admin-fold-body"><section class="lo-admin-section"><h3>Permissões por perfil</h3><div class="lo-role-picker" aria-label="Escolher perfil para visualizar">
 <button id="realPrevRole" type="button" aria-label="Perfil anterior">‹</button>
 <div class="lo-role-current" aria-live="polite"><small>Perfil selecionado</small><strong id="realRoleName">Instrumentista</strong><span id="realRoleIndex">1 de 4</span></div>
 <button id="realNextRole" type="button" aria-label="Próximo perfil">›</button>
-</div><div id="realMatrix" class="lo-matrix-scroll"></div><div class="lo-action-row"><button type="button" id="realSaveDefaults" class="primary">Guardar padrões</button><button type="button" id="realResetDefaults" class="outline">Restaurar padrão</button></div><p id="realDefaultStatus" class="lo-admin-status" role="status"></p></section><section class="lo-admin-section"><h3>Permissões pessoais</h3><p class="lo-admin-desc">Abra o cartão de cada pessoa para ajustar individualmente as permissões com interruptores.</p><div class="lo-admin-toolbar"><span id="realCount"></span><div><button type="button" class="outline" id="realExpandAll">Abrir todas</button><button type="button" class="outline" id="realCollapseAll">Fechar todas</button></div></div><div class="lo-persons" id="realPersons"></div></section><button class="outline full" id="realAdminRefresh" type="button">↻ Atualizar cadastros</button><div id="realAdminRequests" class="hidden"></div>
+</div><div id="realMatrix" class="lo-matrix-scroll"></div><div class="lo-action-row"><button type="button" id="realSaveDefaults" class="primary">Guardar padrões</button><button type="button" id="realResetDefaults" class="outline">Restaurar padrão</button></div><p id="realDefaultStatus" class="lo-admin-status" role="status"></p></section><section class="lo-admin-section"><h3>Permissões pessoais</h3><div class="lo-admin-toolbar"><span id="realCount"></span><div><button type="button" class="outline" id="realExpandAll">Abrir todas</button><button type="button" class="outline" id="realCollapseAll">Fechar todas</button></div></div><div class="lo-persons" id="realPersons"></div></section><button class="outline full" id="realAdminRefresh" type="button">↻ Atualizar cadastros</button><div id="realAdminRequests" class="hidden"></div>
 <div id="realAdminEditor" class="hidden" style="border-top:1px solid #e8edf3;margin-top:12px;padding-top:12px">
 <div class="sectiontitle" id="realAdminEditorTitle">Editar permissões</div>
 <label class="formlabel" for="realAdminRole">Perfil autorizado</label>
@@ -384,7 +427,7 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 <button id="fakePrevRole" type="button" aria-label="Perfil anterior">‹</button>
 <div class="lo-role-current" aria-live="polite"><small>Perfil selecionado</small><strong id="fakeRoleName">Instrumentista</strong><span id="fakeRoleIndex">1 de 4</span></div>
 <button id="fakeNextRole" type="button" aria-label="Próximo perfil">›</button>
-</div><div id="fakeMatrix" class="lo-matrix-scroll"></div><div class="lo-action-row"><button type="button" id="fakeSaveDefaults" class="primary">Guardar padrões</button><button type="button" id="fakeResetDefaults" class="outline">Restaurar padrão</button></div><p id="fakeDefaultStatus" class="lo-admin-status" role="status"></p></section><section class="lo-admin-section"><h3>Permissões pessoais</h3><p class="lo-admin-desc">Abra o cartão de cada pessoa para ajustar individualmente as permissões com interruptores.</p><div class="lo-admin-toolbar"><span id="fakeCount"></span><div><button type="button" class="outline" id="fakeExpandAll">Abrir todas</button><button type="button" class="outline" id="fakeCollapseAll">Fechar todas</button></div></div><div class="lo-persons" id="fakePersons"></div><div class="lo-mobile-add-person"><button type="button" id="loMobileAddPerson" class="outline full">＋ Adicionar pessoa fictícia</button><p id="loMobileAddStatus" class="lo-admin-status" role="status"></p></div></section><div id="labAdminRequests" class="hidden"></div><div id="labAdminEditor" class="hidden"><div class="sectiontitle" id="labAdminEditorTitle">Permissões fictícias</div><label class="formlabel" for="labAdminRole">Perfil autorizado</label><select id="labAdminRole" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select><div id="labAdminPermissions" class="admin-perms"></div><button id="labAdminSave" class="primary full" type="button">Salvar permissões fictícias</button><button id="labAdminCancel" class="outline full" type="button" style="margin-top:8px">Fechar edição</button><p id="labAdminEditStatus" class="status" role="status"></p></div></div></details></div>
+</div><div id="fakeMatrix" class="lo-matrix-scroll"></div><div class="lo-action-row"><button type="button" id="fakeSaveDefaults" class="primary">Guardar padrões</button><button type="button" id="fakeResetDefaults" class="outline">Restaurar padrão</button></div><p id="fakeDefaultStatus" class="lo-admin-status" role="status"></p></section><section class="lo-admin-section"><h3>Permissões pessoais</h3><div class="lo-admin-toolbar"><span id="fakeCount"></span><div><button type="button" class="outline" id="fakeExpandAll">Abrir todas</button><button type="button" class="outline" id="fakeCollapseAll">Fechar todas</button></div></div><div class="lo-persons" id="fakePersons"></div><div class="lo-mobile-add-person"><button type="button" id="loMobileAddPerson" class="outline full">＋ Adicionar pessoa fictícia</button><p id="loMobileAddStatus" class="lo-admin-status" role="status"></p></div></section><div id="labAdminRequests" class="hidden"></div><div id="labAdminEditor" class="hidden"><div class="sectiontitle" id="labAdminEditorTitle">Permissões fictícias</div><label class="formlabel" for="labAdminRole">Perfil autorizado</label><select id="labAdminRole" class="simpleinput"><option value="instrument">Instrumentista</option><option value="projection">Projeção</option><option value="worker">Obreiro</option><option value="member">Membro</option></select><div id="labAdminPermissions" class="admin-perms"></div><button id="labAdminSave" class="primary full" type="button">Salvar permissões fictícias</button><button id="labAdminCancel" class="outline full" type="button" style="margin-top:8px">Fechar edição</button><p id="labAdminEditStatus" class="status" role="status"></p></div></div></details></div>
 </section>
 <section id="profileChoice" class="card hidden"><div class="profile-options"><label for="profileName" class="profile-name-label">Seu nome</label><input class="profile-name-field" id="profileName" type="text" autocomplete="name" maxlength="70" placeholder="Como você deseja aparecer nas listas" aria-describedby="profileNameError"><div id="profileNameError" class="profile-name-error" role="status" aria-live="polite"></div><p class="profile-identity-note">Preencha seu nome e escolha um perfil. Nada será cadastrado até você confirmar.</p>
 <details id="loAdminLoginInitial" style="padding:10px;border:1px solid #dce6ef;border-radius:10px;margin:7px 0">
@@ -419,7 +462,6 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 </section>
 <section id="editor" class="hidden">
 <div id="editingnotice" class="card hidden" role="status" style="border:1px solid #e5b568;background:#fff7e8"><div class="row"><strong id="editinglabel">Editando culto anterior</strong><button type="button" id="especial" class="special-star" aria-label="Marcar como culto especial" aria-pressed="false" title="Culto especial">☆</button></div>
-<p class="hint" style="margin:6px 0 10px">As alterações neste modo modificam um registro do histórico. Para montar um novo culto, saia da edição.</p>
 <div id="specialName" class="hidden"><label class="formlabel" for="specialTitle">Nome do culto especial (opcional)</label><input id="specialTitle" class="simpleinput" maxlength="120" placeholder="Ex.: Natal 2026"></div>
 <button type="button" id="newRepertoire" class="outline full">Sair da edição e montar novo</button></div>
 <div class="card"><div class="sectiontitle">Escolher louvor <span id="slotlabel" class="muted"></span></div>
@@ -428,10 +470,10 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 <div class="catalog-meta-row"><div id="resultcount" class="resultcount" aria-live="polite">Calculando resultados...</div></div><div id="catalogstatus" class="hidden" aria-hidden="true"></div></div>
 <div class="card"><div class="row" style="margin-bottom:9px"><div class="sectiontitle" style="margin:0">Repertório</div><div class="date-choices"><span id="sundayOption" class="hidden"><label class="ebd-small" title="Escola Bíblica Dominical"><input type="checkbox" id="ebd"> EBD</label></span><span class="date-wrap"><span id="montarDateLabel" class="date-visible" aria-hidden="true"></span><span class="date-calendar" aria-hidden="true">▦</span><input id="date" class="date" type="date" lang="pt-BR" aria-label="Selecionar data do culto"></span></div></div>
 
-<div id="slots"></div><p class="hint">Toque em um espaço para escrever o número e o nome diretamente, ou escolha uma música no catálogo acima. Louvores digitados não entram no histórico de última execução.</p><div class="draft-buttons"><button id="remove" class="outline full">Remover selecionado</button><button id="clearDraft" class="outline full" type="button">Limpar montagem</button></div></div>
+<div id="slots"></div><div class="draft-buttons"><button id="remove" class="outline full">Remover selecionado</button><button id="clearDraft" class="outline full" type="button">Limpar montagem</button></div></div>
 <div class="actions"><p id="offlinenote" class="hint hidden" style="text-align:center;margin:0 0 3px">Modo offline — o culto ficará guardado no celular até sincronizar.</p><button id="save" class="primary full">Salvar e compartilhar</button><button id="pendingSync" type="button" class="outline full hidden" style="font-size:12px;margin-top:7px" aria-live="polite"></button><div class="status" id="status"></div></div>
 </section>
-<section id="previewpage" class="hidden"><div id="previewCard" class="preview"></div><div class="actions" style="margin-top:12px"><button id="share" class="primary full">Compartilhar imagem</button><button id="editFromPreview" class="outline full hidden">Editar repertório</button><button id="back" class="outline full">Voltar à montagem</button></div><p class="hint">Use o compartilhamento disponível neste aparelho.</p><div class="status" id="sharestatus"></div></section>
+<section id="previewpage" class="hidden"><div id="previewCard" class="preview"></div><div class="actions" style="margin-top:12px"><button id="share" class="primary full">Compartilhar imagem</button><button id="editFromPreview" class="outline full hidden">Editar repertório</button><button id="back" class="outline full">Voltar à montagem</button></div><div class="status" id="sharestatus"></div></section>
 <section id="history" class="hidden">
 <div id="historyBrowse">
 <section class="card" id="historyAuthorTest" aria-label="Prévia do nome no histórico">
@@ -443,7 +485,7 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
  <p class="status" id="historyTestStatus" role="status"></p>
 </section>
 <div class="card"><div class="sectiontitle">Pesquisar no histórico</div><input class="simpleinput" id="historySearch" placeholder="Dia, data, louvor ou nome especial..." aria-label="Pesquisar no histórico"><div class="filter" id="periodFilters" style="margin-top:9px"><button data-period="all" class="on">Todos</button><button data-period="30">30 dias</button><button data-period="90">3 meses</button><button data-period="365">1 ano</button></div><div id="historyCount" class="hint"></div><div id="songOccurrences" class="hidden"></div></div>
-<div class="card"><div class="sectiontitle">Histórico compartilhado</div><div id="historylist"></div></div><div class="hint"><span id="historynote">Histórico sincronizado quando houver internet.</span></div>
+<div class="card"><div class="sectiontitle">Histórico compartilhado</div><div id="historylist"></div></div><div class="hint"><span id="historynote"></span></div>
 </div>
 <div id="historyDetail" class="hidden">
 <div id="historyDetailCard" class="preview"></div>
@@ -458,7 +500,7 @@ body:not(.lo-admin-entry-revealed) #loAdminLoginArea{display:none!important}
 </div>
 </section>
 <section id="manage" class="hidden">
-<div class="card"><div class="row"><div class="sectiontitle" id="manageHeading">Gerenciar louvores</div><button id="forgetPin" type="button" class="outline" style="font-size:10px;padding:6px">Esquecer senha</button></div><p class="hint">Adicione músicas ou corrija nome, número, categoria e tom do catálogo. As mudanças ficam na planilha e não alteram cultos antigos.</p><div class="filter" id="manageCategoryFilters" style="margin-top:11px">
+<div class="card"><div class="row"><div class="sectiontitle" id="manageHeading">Gerenciar louvores</div><button id="forgetPin" type="button" class="outline" style="font-size:10px;padding:6px">Esquecer senha</button></div><div class="filter" id="manageCategoryFilters" style="margin-top:11px">
 <button type="button" class="on" data-manage-cat="Todos">Todos</button>
 <button type="button" data-manage-cat="Coletânea">Coletânea</button>
 <button type="button" data-manage-cat="Avulsos">Avulsos</button>
@@ -954,11 +996,7 @@ function loFillMyArea(){
  $('loMyDeviceId').value=loDeviceId||'';
  loRenderRegistration();
  loUpdateAdminPendingUI();
- const requested=loRegistration?.solicitado,active=loRegistration?.perfil;
- const roles={instrument:'Instrumentista',projection:'Projeção',worker:'Obreiro',member:'Membro'};
- $('myAreaPermissionsNote').textContent=loRegistration?.status==='active'&&requested!==active
-  ?'Perfil autorizado: '+(roles[active]||'Membro')+'. Perfil solicitado: '+(roles[requested]||'Membro')+'. As permissões anteriores continuam valendo.'
-  :'Alterar o perfil não concede novas permissões automaticamente. As permissões atuais ficam preservadas.';
+ $('myAreaPermissionsNote').textContent='';
 }
 let loAreaReturnPage=null,loDeferredProfileRefresh=false;
 function loAreaIsOpen(){return !$('myArea').classList.contains('hidden')}
@@ -1022,23 +1060,18 @@ async function loSaveMyArea(){
  if(!loRegistration){$('myAreaStatus').textContent='O cadastro ainda não foi confirmado. Tente novamente.';return;}
  const btn=$('myAreaSave');btn.disabled=true;$('myAreaStatus').textContent='Salvando...';
  try{
-  await loConfirmNameFree(nome,loDeviceId);
   await loRegistrationPost({action:'atualizar_identidade',deviceId:loDeviceId,nome,perfil});
   let checked=false;
   for(let i=0;i<6;i++){
    await new Promise(resolve=>setTimeout(resolve,550*(i+1)));
    const response=await apiGet('registro',{deviceId:loDeviceId});
-   // Nome confirmado não depende da aprovação do perfil solicitado.
    if(response?.registro?.nome===nome){
     try{localStorage.setItem(PROFILE_NAME_KEY,nome)}catch{}
     userName=nome;loApplyRegistration(response.registro);
-    const roleSaved=response.registro.solicitado===perfil;
-    const rolePending=roleSaved&&response.registro.perfil!==perfil;
-    $('myAreaStatus').textContent=!roleSaved
-     ?'Nome salvo. A solicitação de perfil ainda não foi confirmada; confira novamente.'
-     :rolePending
-       ?'Nome atualizado! Aguarde autorização.'
-       :'Nome e dados atualizados.';
+    const roleSaved=response.registro.perfil===perfil;
+    $('myAreaStatus').textContent=roleSaved
+     ?'Nome e perfil atualizados.'
+     :'Nome salvo. Atualize para confirmar o perfil.';
     checked=true;break;
    }
   }
@@ -1116,34 +1149,75 @@ async function loAdminSave(){
  catch(err){$('realAdminEditStatus').textContent=err.message||'Não foi possível salvar.'}
  finally{btn.disabled=false}
 }
+function loConfirmInline(btn,label,onYes,calm=false){
+ if(!btn||btn.dataset.loConfirmOpen==='1')return;
+ const prev=btn.parentNode;if(!prev)return;
+ const h=Math.max(44,Math.round(btn.getBoundingClientRect().height||44));
+ const cs=getComputedStyle(btn);
+ const bar=document.createElement('span');
+ bar.className='lo-inline-confirm'+(btn.classList.contains('full')?' is-full':'')+(calm?' is-calm':'');
+ bar.style.height=h+'px';
+ bar.style.marginTop=cs.marginTop;bar.style.marginBottom=cs.marginBottom;
+ bar.setAttribute('role','group');bar.setAttribute('aria-label',label);
+ const text=document.createElement('span');text.className='lo-inline-confirm-label';text.textContent=label;
+ const btns=document.createElement('span');btns.className='lo-inline-confirm-btns';
+ const yes=document.createElement('button');yes.type='button';yes.className='lo-inline-confirm-yes';yes.textContent='✓';yes.setAttribute('aria-label','Confirmar: '+label);
+ const no=document.createElement('button');no.type='button';no.className='lo-inline-confirm-no';no.textContent='✕';no.setAttribute('aria-label','Cancelar');
+ btns.append(yes,no);bar.append(text,btns);
+ let closed=false;
+ const close=()=>{
+  if(closed)return;closed=true;
+  document.removeEventListener('pointerdown',outside,true);
+  document.removeEventListener('keydown',onKey,true);
+  bar.remove();btn.style.display='';delete btn.dataset.loConfirmOpen;
+ };
+ const outside=e=>{if(!bar.contains(e.target))close();};
+ const onKey=e=>{if(e.key==='Escape'){e.stopPropagation();close();}};
+ yes.onclick=e=>{e.stopPropagation();close();onYes();};
+ no.onclick=e=>{e.stopPropagation();close();};
+ btn.dataset.loConfirmOpen='1';
+ btn.style.display='none';
+ prev.insertBefore(bar,btn);
+ setTimeout(()=>{
+  if(closed)return;
+  document.addEventListener('pointerdown',outside,true);
+  document.addEventListener('keydown',onKey,true);
+ },0);
+}
 async function loAdminDisable(){
  const r=loAdminRecord();if(!r||r.id===loDeviceId||!loIsAdmin||isSimulating())return;
- if(!confirm('Desativar o cadastro de '+r.nome+'?'))return;
- const btn=$('realAdminDisable');btn.disabled=true;
- try{await loAdminSendAndConfirm('admin_device_disable',{targetId:r.id},
-  arr=>arr.some(x=>x.id===r.id&&x.status==='disabled'));}
- catch(err){$('realAdminEditStatus').textContent=err.message||'Não foi possível desativar.'}
- finally{btn.disabled=false}
+ const btn=$('realAdminDisable');
+ loConfirmInline(btn,'Desativar perfil?',async()=>{
+  btn.disabled=true;
+  try{await loAdminSendAndConfirm('admin_device_disable',{targetId:r.id},
+   arr=>arr.some(x=>x.id===r.id&&x.status==='disabled'));}
+  catch(err){$('realAdminEditStatus').textContent=err.message||'Não foi possível desativar.'}
+  finally{btn.disabled=false}
+ });
 }
 async function loAdminDelete(){
  const r=loAdminRecord();if(!r||!loIsAdmin||isSimulating()||r.id===loDeviceId)return;
- if(!confirm('Excluir DEFINITIVAMENTE o cadastro de '+r.nome+'? Essa ação não pode ser desfeita.'))return;
- const button=$('realAdminDelete');button.disabled=true;
- try{
-  await loAdminSendAndConfirm('admin_device_delete',{targetId:r.id},arr=>!arr.some(x=>x.id===r.id));
-  loAdminSelectedId=null;$('realAdminEditor').classList.add('hidden');
- }catch(err){$('realAdminEditStatus').textContent=err.message||'Não foi possível excluir.'}
- finally{button.disabled=false}
+ const button=$('realAdminDelete');
+ loConfirmInline(button,'Excluir perfil?',async()=>{
+  button.disabled=true;
+  try{
+   await loAdminSendAndConfirm('admin_device_delete',{targetId:r.id},arr=>!arr.some(x=>x.id===r.id));
+   loAdminSelectedId=null;$('realAdminEditor').classList.add('hidden');
+  }catch(err){$('realAdminEditStatus').textContent=err.message||'Não foi possível excluir.'}
+  finally{button.disabled=false}
+ });
 }
 async function loAdminTransfer(){
  const r=loAdminRecord(),targetId=$('realAdminTransfer').value;
  if(!r||!targetId||!loIsAdmin||isSimulating())return;
- if(!confirm('Transferir o acesso de '+r.nome+' para o aparelho selecionado e desativar o antigo?'))return;
- const btn=$('realAdminTransferButton');btn.disabled=true;
- try{await loAdminSendAndConfirm('admin_device_transfer',{sourceId:r.id,targetId},
-  arr=>arr.some(x=>x.id===r.id&&x.status==='disabled')&&arr.some(x=>x.id===targetId&&x.status==='active'&&x.perfil===r.perfil));}
- catch(err){$('realAdminEditStatus').textContent=err.message||'Não foi possível transferir.'}
- finally{btn.disabled=false}
+ const btn=$('realAdminTransferButton');
+ loConfirmInline(btn,'Transferir acesso?',async()=>{
+  btn.disabled=true;
+  try{await loAdminSendAndConfirm('admin_device_transfer',{sourceId:r.id,targetId},
+   arr=>arr.some(x=>x.id===r.id&&x.status==='disabled')&&arr.some(x=>x.id===targetId&&x.status==='active'&&x.perfil===r.perfil));}
+  catch(err){$('realAdminEditStatus').textContent=err.message||'Não foi possível transferir.'}
+  finally{btn.disabled=false}
+ },true);
 }
 async function loRenderAdminRequests(){
  if(!loIsAdmin||isSimulating()||!navigator.onLine)return;
@@ -1433,16 +1507,15 @@ function loCreatePerson(person,sim){
  };content.append(save,msg);
  if(!sim&&person.id!==loDeviceId){
   const disable=document.createElement('button');disable.type='button';disable.className='outline full';disable.style.marginTop='8px';disable.textContent='Desativar cadastro';disable.disabled=person.status==='disabled';
-  disable.onclick=async()=>{if(!confirm('Desativar o cadastro de '+person.nome+'?'))return;try{await loRegistrationPost({action:'admin_device_disable',actorId:loDeviceId,targetId:person.id});msg.textContent='Solicitação enviada. Atualize os cadastros para confirmar.'}catch(e){msg.textContent=e.message||'Falha na solicitação.'}};content.append(disable);
+  disable.onclick=()=>loConfirmInline(disable,'Desativar perfil?',async()=>{try{await loRegistrationPost({action:'admin_device_disable',actorId:loDeviceId,targetId:person.id});msg.textContent='Solicitação enviada. Atualize os cadastros para confirmar.'}catch(e){msg.textContent=e.message||'Falha na solicitação.'}});content.append(disable);
    const del=document.createElement('button');del.type='button';del.className='outline full';del.style.cssText='margin-top:8px;color:#a33f3f;border-color:#e8baba';del.textContent='Excluir cadastro definitivamente';
-   del.onclick=async()=>{
-    if(!confirm('Excluir DEFINITIVAMENTE o cadastro de '+person.nome+'? Essa ação não pode ser desfeita.'))return;
+   del.onclick=()=>loConfirmInline(del,'Excluir perfil?',async()=>{
     del.disabled=true;msg.textContent='Excluindo cadastro...';
     try{
      await loAdminSendAndConfirm('admin_device_delete',{targetId:person.id},arr=>!arr.some(x=>x.id===person.id));
      await loRenderAdminRequests();
     }catch(e){msg.textContent=e.message||'Não foi possível excluir.';del.disabled=false}
-   };
+   });
    content.append(del);
   if(person.status==='active'){
    const targets=loAdminRecords.filter(x=>x.status==='pending'&&x.id!==person.id);
@@ -1452,10 +1525,10 @@ function loCreatePerson(person,sim){
     const target=document.createElement('select');target.className='simpleinput';const prompt=document.createElement('option');prompt.value='';prompt.textContent='Selecione o aparelho';target.append(prompt);
     for(const x of targets){const opt=document.createElement('option');opt.value=x.id;opt.textContent=x.nome;target.append(opt)}
     const button=document.createElement('button');button.type='button';button.className='outline full';button.textContent='Transferir e desativar o anterior';
-    button.onclick=async()=>{if(!target.value)return;if(!confirm('Transferir o acesso de '+person.nome+' para o aparelho escolhido?'))return;
+    button.onclick=()=>{if(!target.value)return;loConfirmInline(button,'Transferir acesso?',async()=>{
      button.disabled=true;msg.textContent='Transferindo...';
      try{await loRegistrationPost({action:'admin_device_transfer',actorId:loDeviceId,sourceId:person.id,targetId:target.value});msg.textContent='Transferência enviada. Atualize os cadastros para confirmar.'}catch(e){msg.textContent=e.message||'Falha na transferência.'}finally{button.disabled=false}
-    };
+    },true);};
     transfer.append(target,button);content.append(transfer);
    }
   }
@@ -1761,15 +1834,12 @@ async function loConfirmInitialProfile(){
  }
  const role=loPendingInitialRole,button=$('profileConfirm');
  if(loFakeNameExists(name)){$('profileNameError').textContent='Já existe uma pessoa de teste com esse nome.';$('profileName').focus();return;}
- button.disabled=true;$('profileNameError').textContent='Conferindo disponibilidade...';
- try{await loConfirmNameFree(name,loDeviceId)}catch(e){$('profileNameError').textContent=e.message||'Não foi possível conferir o nome.';$('profileName').focus();button.disabled=false;return;}
  $('profileNameError').textContent='';
  userName=name;
  try{localStorage.setItem(PROFILE_NAME_KEY,name)}catch{}
  // O cadastro principal aparece no painel como opção de retorno, sem cópia fictícia.
  labRenderUsers();
  if(role==='projection'||role==='worker')askNotificationOnFirstListOpen();
- // O perfil pedido não é uma autorização. Acesso inicial: Membro.
  startProfile(role);
  loSyncRegistration(true).catch(console.warn);
  button.disabled=false;
@@ -1843,7 +1913,7 @@ function labEditUser(id){
 }
 function labDeleteUser(id){
  if(id==='fake-admin')return;
- const u=labUsers.find(x=>x.id===id);if(!u||!confirm('Excluir o perfil fictício '+u.name+'?'))return;
+ const u=labUsers.find(x=>x.id===id);if(!u)return;
  labUsers=labUsers.filter(x=>x.id!==id);labPersistUsers();
  if(labSelectedUserId===id){labSelectedUserId=null;labEditingUserId=null;labFormMode=null;$('labUserForm').classList.add('hidden');$('labUserHint').textContent='Perfil fictício excluído. Escolha outro ou use os presets.';}
  labRenderUsers();loUpdateAdminPendingUI();
@@ -2105,9 +2175,10 @@ async function cancelService(){
  if(preventSimWrite())return;
  const rec=projectionToday();
  if(!rec||afterWordBusy||!canInstrument()||!navigator.onLine)return;
- if(!confirm('Cancelar este culto? O repertório e todos os louvores adicionados serão EXCLUÍDOS do Histórico. Esta ação não pode ser desfeita.'))return;
- afterWordBusy=true;refreshAfterWordActions();
- try{
+ loConfirmInline($('cancelService'),'Cancelar culto?',async()=>{
+  if(afterWordBusy||!navigator.onLine)return;
+  afterWordBusy=true;refreshAfterWordActions();
+  try{
   const body={action:'cancelar_culto',cultoId:rec.id,versao:rec.versao};
   const payload=new URLSearchParams({payload:JSON.stringify({...body,deviceId:loDeviceId,deviceSecret:loDeviceSecret})});
   try{await fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:payload})}
@@ -2131,6 +2202,7 @@ async function cancelService(){
   $('projectionNotice').classList.add('hidden');clearTimeout(projectionNoticeTimer);
  }catch(e){alert(e.message)}
  finally{afterWordBusy=false;renderProjection()}
+ });
 }
 async function endService(){
  if(isSimulating()){
@@ -2201,7 +2273,7 @@ function showProfileChoice(){
 function activateProfile(p){
  if(!['instrument','projection','worker','member'].includes(p))return;
  if(!isSimulating())userName=storedName();
- if(!localStorage.getItem('louvores_live_edicao_v1')){loEdition=p==='instrument'?'2018':'2027';if(!isSimulating())localStorage.setItem('louvores_live_edicao_v1',loEdition);loEditionRender();}
+ if(!localStorage.getItem('louvores_live_edicao_v1')){loEdition='2018';if(!isSimulating())localStorage.setItem('louvores_live_edicao_v1',loEdition);loEditionRender();}
  if(!isSimulating())try{localStorage.setItem(PROFILE_KEY,p)}catch{}
  userProfile=p;loRefreshHeaderRole();labRenderUsers();document.querySelector('.app').classList.remove('choosing-profile');
  $('manage').classList.toggle('member-readonly',isReadOnlyProfile());
@@ -2362,7 +2434,7 @@ async function syncPending(){
 }
 
 try{localStorage.removeItem('repertorio_demo_v4')}catch{}
-const state={slots:[null,null,null],active:0,date:localISO(new Date()),ebd:false,especial:false,titulo:'',cat:'Todos',search:'',history:[],editing:null,editingVersion:null,latest:null,temporary:null,historySelection:null,page:'editor',pending:null,saving:false,historyReady:false,period:'all'};
+const state={slots:[null,null,null,null,null],active:0,date:localISO(new Date()),ebd:false,especial:false,titulo:'',cat:'Todos',search:'',history:[],editing:null,editingVersion:null,latest:null,temporary:null,historySelection:null,page:'editor',pending:null,saving:false,historyReady:false,period:'all'};
 function localISO(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
 function fromISO(s){return new Date(s+'T12:00:00')}
 function day(s){return new Intl.DateTimeFormat('pt-BR',{weekday:'long'}).format(fromISO(s))}
@@ -2388,7 +2460,7 @@ function restoreDraft(){
 function resetDraft(recover=false){
  const restoreEdition=loEditingPreviousEdition;
  loEditingPreviousEdition=null;
- state.slots=[null,null,null];state.active=0;state.date=localISO(new Date());state.ebd=false;state.especial=false;state.titulo='';
+ state.slots=[null,null,null,null,null];state.active=0;state.date=localISO(new Date());state.ebd=false;state.especial=false;state.titulo='';
  state.editing=null;state.editingVersion=null;state.pending=null;state.temporary=null;
  state.search='';$('search').value='';$('date').value=state.date;
  if(recover){if(!restoreDraft())persist();}else{try{localStorage.removeItem(DRAFT_KEY)}catch{}}
@@ -2417,7 +2489,15 @@ function refreshEditMode(){
  renderServiceOptions();
 }
 
-function ensureBlank(){if(!state.slots.some(x=>x===null))state.slots.push(null)}
+function ensureBlank(){
+ if(!Array.isArray(state.slots))state.slots=[];
+ let trailing=0;
+ for(let i=state.slots.length-1;i>=0;i--){
+  if(state.slots[i]===null)trailing++;
+  else break;
+ }
+ while(trailing<2&&state.slots.length<80){state.slots.push(null);trailing++;}
+}
 function validSlot(key){const m=byKey(key);return !!(m&&m.name)}
 function nextEmptyAfter(i){
  // Ao escolher um louvor, avançar sempre para baixo: nunca retornar a uma lacuna anterior.
@@ -2988,16 +3068,22 @@ const divider=document.createElement('div');divider.className='pvline';root.appe
  }
  const txt=document.createElement('div');txt.className='pvtext';const name=document.createElement('div');name.className='pvname';const shown=songDisplay(m);name.textContent=shown.name;txt.append(name);
  if(shown.alternative){const alt=document.createElement('div');alt.className='pv-alternative';alt.textContent=shown.alternative;txt.append(alt)}
- if(shown.tom){const tone=document.createElement('div');tone.className='pv-tone';tone.textContent='Tom: '+shown.tom;r.append(num,txt,tone)}else r.append(num,txt);
  if(root.id==='historyDetailCard'){
   const song=document.createElement('button');song.type='button';song.className='history-song-open';song.setAttribute('aria-label','Consultar registro de '+shown.name);
   song.append(...Array.from(txt.childNodes));song.onclick=()=>openHistorySong(key);txt.append(song);
  }
- if(root.id==='projectionCard'&&canInstrument()&&!rec.encerrado&&key&&typeof key==='object'&&key.aposPalavra&&key.operacaoId){
-  const actions=document.createElement('div');actions.className='after-song-controls';
-  const edit=document.createElement('button');edit.type='button';edit.className='after-song-icon';edit.title='Trocar louvor';edit.setAttribute('aria-label','Trocar '+shown.name);edit.textContent='✎';edit.disabled=afterWordBusy||!navigator.onLine;edit.onclick=()=>editAfterWord(key.operacaoId);
-  const del=document.createElement('button');del.type='button';del.className='after-song-icon after-song-delete';del.title='Excluir louvor';del.setAttribute('aria-label','Excluir '+shown.name);del.textContent='🗑';del.disabled=afterWordBusy||!navigator.onLine;del.onclick=()=>deleteAfterWord(key.operacaoId);
-  actions.append(edit,del);r.append(actions);
+ r.append(num,txt);
+ const showActions=root.id==='projectionCard'&&canInstrument()&&!rec.encerrado&&key&&typeof key==='object'&&key.aposPalavra&&key.operacaoId;
+ if(shown.tom||showActions){
+  const side=document.createElement('div');side.className='pv-side';
+  if(shown.tom){const tone=document.createElement('div');tone.className='pv-tone';tone.textContent='Tom: '+shown.tom;side.append(tone);}
+  if(showActions){
+   const actions=document.createElement('div');actions.className='after-song-controls';
+   const edit=document.createElement('button');edit.type='button';edit.className='after-song-icon';edit.title='Trocar louvor';edit.setAttribute('aria-label','Trocar '+shown.name);edit.textContent='✎';edit.disabled=afterWordBusy||!navigator.onLine;edit.onclick=()=>editAfterWord(key.operacaoId);
+   const del=document.createElement('button');del.type='button';del.className='after-song-icon after-song-delete';del.title='Excluir louvor';del.setAttribute('aria-label','Excluir '+shown.name);del.textContent='🗑';del.disabled=afterWordBusy||!navigator.onLine;del.onclick=()=>deleteAfterWord(key.operacaoId);
+   actions.append(edit,del);side.append(actions);
+  }
+  r.append(side);
  }
  root.append(r)});
  const author=String(rec.montadoPor||rec.criadoPorNome||'').trim();
@@ -3027,7 +3113,7 @@ function renderProjection(){
   const done=!!latest&&(latest.encerrado||cultoExpired(latest));
   const title=document.createElement('div');title.className='empty-state-icon';title.textContent=done?'✓':'♫';
   const heading=document.createElement('strong');heading.textContent=done?'Culto encerrado':'Aguardando repertório';
-  const detail=document.createElement('p');detail.textContent=done?(isSimulating()?'Simulação encerrada. Nada foi salvo no Histórico.':'O repertório deste culto continua disponível no Histórico.'):'Nenhuma lista disponível para hoje. Quando um repertório for salvo, ele aparecerá aqui.';
+  const detail=document.createElement('p');detail.textContent=done?(isSimulating()?'Simulação encerrada.':'Disponível no Histórico.'):'Nenhuma lista disponível para hoje.';
   stateBox.replaceChildren(title,heading,detail);
   if(isSimulating()&&done){
    const restart=document.createElement('button');restart.type='button';restart.className='outline full';restart.style.marginTop='15px';restart.textContent='↻ Simular novo dia';
@@ -3061,7 +3147,7 @@ async function refreshProjection(){
 /* Edição é preferência visual individual; IDs nunca mudam. */
 const LO_CATALOG_2027_URL='./catalogo-unificado-2027.json';
 const LO_CATALOG_CIA_URL='https://raw.githubusercontent.com/patofofoquack/louvores/main/catalogo.json';
-let loUnified=[],loCIA=[],loIds=new Set(),loLegacyCache=new Map(),loCatalogById=new Map(),loEdition=localStorage.getItem('louvores_live_edicao_v1')==='2018'?'2018':'2027';
+let loUnified=[],loCIA=[],loIds=new Set(),loLegacyCache=new Map(),loCatalogById=new Map(),loEdition=localStorage.getItem('louvores_live_edicao_v1')==='2027'?'2027':'2018';
 function loCatalogOrder(a,b){
  const cats={'Coletânea':0,'Avulsos':1,'Excluídos':2,'CIA':3};
  const ca=cats[a.cat]??4,cb=cats[b.cat]??4;
@@ -3199,16 +3285,107 @@ function findCatalogSong(key){
  const matches=catalog.filter(song=>matchSong({catalogoId:key.catalogoId||'',numero:key.id,nome:key.name,personalizado:false},song));
  return matches.length===1?matches[0]:null;
 }
+function loDaysAgoLabel(isoDate){
+ if(!isoDate)return '';
+ const today=new Date(localISO(new Date())+'T12:00:00Z');
+ const d=new Date(isoDate+'T12:00:00Z');
+ const diff=Math.round((today-d)/86400000);
+ if(!Number.isFinite(diff)||diff<0)return 'em breve';
+ if(diff===0)return 'hoje';
+ if(diff===1)return 'ontem';
+ if(diff<30)return 'há '+diff+' dias';
+ const months=Math.round(diff/30);
+ return months===1?'há ~1 mês':'há ~'+months+' meses';
+}
 function songFacts(root,m,key){
  root.replaceChildren();
  const shown=key?byKey(key):songDisplay(m);
- const heading=document.createElement('strong');heading.textContent=(m?.cat==='Excluídos'?'EXCLUÍDO':shown.id)+' — '+shown.name;root.append(heading);
- const info=document.createElement('p');info.className='hint';info.textContent=(m?'Categoria: '+m.cat+' · ':'')+'Tom: '+(shown.tom||'Não informado');root.append(info);
+ const excluded=m?.cat==='Excluídos';
+ const head=document.createElement('div');head.className='lo-song-card-head';
+ const badge=document.createElement('span');badge.className='lo-song-num-badge'+(excluded?' is-excluded':'');
+ badge.textContent=excluded?(m.legacyNumber?'ant. '+m.legacyNumber:'EXCL'):(shown.id||'AVULSO');
+ const titleWrap=document.createElement('div');titleWrap.className='lo-song-title-wrap';
+ const heading=document.createElement('strong');heading.textContent=shown.name||'';titleWrap.append(heading);
+ if(m?.alternative){const alt=document.createElement('span');alt.className='lo-song-alt';alt.textContent='Também: '+m.alternative;titleWrap.append(alt);}
+ head.append(badge,titleWrap);root.append(head);
+
+ const unified=m?(loUnified.find(r=>r.id===m.key)||null):null;
+ const e18=m?.original2018||unified?.edicao2018||null;
+ const e27=m?.original2027||unified?.edicao2027||null;
+ if(e18||e27){
+  const n18=String(e18?.numero||'').trim();
+  const n27=String(e27?.numero||'').trim();
+  const c27=String(e27?.categoria||'').trim();
+  const isNew=!!e27&&!n18&&!String(e18?.nome||'').trim();
+  const isRemoved=c27==='Excluídos';
+  const changed=!isNew&&!isRemoved&&n18&&n27&&n18!==n27;
+  const bar=document.createElement('div');
+  bar.className='lo-song-editions'+((changed||isNew||isRemoved)?' has-change':'');
+  if(isNew){
+   const pill=document.createElement('span');pill.className='lo-ed-pill';
+   pill.append(document.createTextNode('2027: '));
+   const b=document.createElement('b');b.textContent=n27||c27||'AVULSO';pill.append(b);
+   const tag=document.createElement('span');tag.className='lo-ed-tag is-new';tag.textContent='Novo em 2027';
+   bar.append(pill,tag);
+  }else if(isRemoved){
+   const p1=document.createElement('span');p1.className='lo-ed-pill';
+   p1.append(document.createTextNode('2018: '));
+   const b1=document.createElement('b');b1.textContent=n18||'—';p1.append(b1);
+   const arr=document.createElement('span');arr.className='lo-ed-arrow';arr.textContent='→';
+   const p2=document.createElement('span');p2.className='lo-ed-pill';p2.textContent='2027: Excluído';
+   const tag=document.createElement('span');tag.className='lo-ed-tag is-removed';tag.textContent='Saiu';
+   bar.append(p1,arr,p2,tag);
+  }else if(n18||n27){
+   const p1=document.createElement('span');p1.className='lo-ed-pill';
+   p1.append(document.createTextNode('2018: '));
+   const b1=document.createElement('b');b1.textContent=n18||'—';p1.append(b1);
+   const arr=document.createElement('span');arr.className='lo-ed-arrow';arr.textContent='→';
+   const p2=document.createElement('span');p2.className='lo-ed-pill';
+   p2.append(document.createTextNode('2027: '));
+   const b2=document.createElement('b');b2.textContent=n27||'—';p2.append(b2);
+   bar.append(p1,arr,p2);
+   if(changed){const tag=document.createElement('span');tag.className='lo-ed-tag';tag.textContent='Mudou nº';bar.append(tag);}
+  }
+  if(bar.childNodes.length)root.append(bar);
+ }
+
+ const grid=document.createElement('div');grid.className='lo-song-grid';
+ const mkStat=(label,value,sub)=>{
+  const box=document.createElement('div');box.className='lo-song-stat';
+  const sm=document.createElement('small');sm.textContent=label;
+  const sp=document.createElement('span');sp.textContent=value;
+  box.append(sm,sp);
+  if(sub){const em=document.createElement('em');em.textContent=sub;box.append(em);}
+  return box;
+ };
+ grid.append(mkStat('Tom',shown.tom||'Não informado'));
+ grid.append(mkStat('Categoria',m?m.cat:'Sem vínculo'));
+
  if(m){
-  const matches=state.history.filter(rec=>rec.musicas.some(x=>matchSong(x,m)));
-  const last=matches.map(rec=>rec.data).sort().at(-1);
-  const stats=document.createElement('p');stats.className='hint';stats.textContent='Última vez cantado: '+(last?fmt(last):'Sem registro no histórico')+' · '+matches.length+' culto(s) registrado(s)';root.append(stats);
+  const matches=state.history.filter(rec=>rec.musicas.some(x=>matchSong(x,m))).sort((a,b)=>b.data.localeCompare(a.data));
+  const last=matches[0]?.data||'';
+  grid.append(mkStat('Vezes cantado',matches.length?matches.length+' culto'+(matches.length===1?'':'s'):'Nenhuma vez'));
+  grid.append(mkStat('Última vez',last?fmt(last):'Sem registro',last?loDaysAgoLabel(last):''));
+  root.append(grid);
+  if(matches.length){
+   const recent=document.createElement('div');recent.className='lo-song-recent';
+   const title=document.createElement('div');title.className='lo-song-recent-title';title.textContent='Últimos cultos';
+   const list=document.createElement('div');list.className='lo-song-recent-list';
+   for(const rec of matches.slice(0,5)){
+    const btn=document.createElement('button');btn.type='button';btn.className='lo-song-recent-btn';
+    const left=document.createElement('span');
+    const dt=document.createElement('strong');dt.textContent=fmt(rec.data);left.append(dt);
+    const meta=rec.ebd?'EBD':rec.especial?(rec.titulo||'Culto especial'):'Culto';
+    const sm=document.createElement('small');sm.textContent=meta;left.append(sm);
+    const go=document.createElement('span');go.textContent='›';go.style.color='#7b90a6';
+    btn.append(left,go);
+    btn.onclick=()=>{closeManageSong();closeHistorySong();page('history');openHistoryRecord(rec);};
+    list.append(btn);
+   }
+   recent.append(title,list);root.append(recent);
+  }
  }else{
+  root.append(grid);
   const note=document.createElement('p');note.className='hint';note.textContent='Não foi encontrado um cadastro único correspondente no catálogo atual.';root.append(note);
  }
 }
@@ -3287,9 +3464,10 @@ async function deleteHistoryRecord(){
  if(preventSimWrite())return;
  if(!hasPerm('editHistory'))return;
  const rec=state.historySelection;if(!rec||!navigator.onLine)return;
- if(!confirm('Excluir permanentemente o culto de '+fmt(rec.data)+(rec.ebd?' (EBD)':'')+'? Essa operação não pode ser desfeita.'))return;
- const button=$('historyDelete');button.disabled=true;$('historyShareStatus').textContent='Excluindo e conferindo o Histórico...';
- try{
+ const button=$('historyDelete');
+ loConfirmInline(button,'Excluir culto?',async()=>{
+  button.disabled=true;$('historyShareStatus').textContent='Excluindo e conferindo o Histórico...';
+  try{
   const payload={action:'excluir_culto',deviceId:loDeviceId,cultoId:rec.id,versao:rec.versao};
   await fetch(API_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({payload:JSON.stringify({...payload,deviceId:loDeviceId,deviceSecret:loDeviceSecret})})});
   let confirmed=false;
@@ -3309,6 +3487,7 @@ async function deleteHistoryRecord(){
   $('historynote').textContent='Culto excluído do histórico.';
  }catch(err){$('historyShareStatus').textContent=err.message||'Falha ao excluir o culto.';}
  finally{button.disabled=!navigator.onLine;}
+ });
 }
 function editHistoryRecord(rec){
  if(!hasPerm('editHistory'))return;
@@ -3383,14 +3562,16 @@ async function saveSong(){
 }
 async function deleteSong(){
  if(isReadOnlyProfile())return;
- if(!manageOpened||!confirm('Excluir este louvor do catálogo? Cultos antigos serão preservados.'))return;
- $('songDelete').disabled=true;
- try{
-  const base=baseCatalog.find(x=>x.key===manageOpened.key);
-  const m={id:manageEditing?.id||'',ref:manageEditing?.ref||(base?loOverrideRef(base):''),cat:manageOpened.cat,numero:manageOpened.id,nome:manageOpened.name,tom:manageOpened.tom||'',versao:manageEditing?.versao||0};
-  await catalogWrite(manageEditing?'excluir_musica':'ocultar_base',m);
-  hideSongForm();
- }catch(e){$('manageStatus').textContent=e.message}finally{$('songDelete').disabled=false}
+ if(!manageOpened)return;
+ loConfirmInline($('songDelete'),'Excluir louvor?',async()=>{
+  $('songDelete').disabled=true;
+  try{
+   const base=baseCatalog.find(x=>x.key===manageOpened.key);
+   const m={id:manageEditing?.id||'',ref:manageEditing?.ref||(base?loOverrideRef(base):''),cat:manageOpened.cat,numero:manageOpened.id,nome:manageOpened.name,tom:manageOpened.tom||'',versao:manageEditing?.versao||0};
+   await catalogWrite(manageEditing?'excluir_musica':'ocultar_base',m);
+   hideSongForm();
+  }catch(e){$('manageStatus').textContent=e.message}finally{$('songDelete').disabled=false}
+ });
 }
 
 function historicSearchData(rec){
@@ -3431,7 +3612,8 @@ function renderHistory(){
  const today=fromISO(localISO(new Date()));
  const cutoff=new Date(today);if(state.period!=='all')cutoff.setDate(cutoff.getDate()-Number(state.period));
  const filtered=[...(loHistoryAuthorExample?[loHistoryAuthorExample]:[]),...state.history].filter(r=>(state.period==='all'||fromISO(r.data)>=cutoff)&&(!query||historicSearchData(r).includes(query))).sort((a,b)=>b.data.localeCompare(a.data)||(Number(a.ebd)-Number(b.ebd))||(Date.parse(b.criadoEm||b.criado_em||b.createdAt||b.created_at||0)-Date.parse(a.criadoEm||a.criado_em||a.createdAt||a.created_at||0)));
- $('historyCount').textContent=`${filtered.length} de ${state.history.length} culto(s) reais${loHistoryAuthorExample?' + 1 exemplo local':''}`; 
+ const isFiltered=!!query||state.period!=='all';
+ $('historyCount').textContent=(isFiltered?`${filtered.length} de ${state.history.length}`:String(state.history.length))+` culto${state.history.length===1?'':'s'}`+(loHistoryAuthorExample?' + 1 exemplo local':'');
  const matches=[];
  if(query){for(const rec of filtered){for(const m of rec.musicas){if(norm(m.nome+' '+m.numero).includes(query))matches.push({rec,m});}}}
  const occ=$('songOccurrences');occ.replaceChildren();occ.classList.toggle('hidden',!matches.length);
@@ -3618,7 +3800,7 @@ document.querySelectorAll('#manageCategoryFilters button').forEach(button=>butto
  document.querySelectorAll('#manageCategoryFilters button').forEach(x=>x.classList.toggle('on',x===button));
  renderManage();
 });$('onlyNoTone').onclick=()=>{manageOnlyNoTone=!manageOnlyNoTone;$('onlyNoTone').setAttribute('aria-pressed',String(manageOnlyNoTone));renderManage()};$('newSong').onclick=()=>openSongForm(null);
-$('songSave').onclick=saveSong;$('songDelete').onclick=deleteSong;$('songCancel').onclick=hideSongForm;$('remove').onclick=()=>{state.slots[state.active]=null;persist();renderSlots()};$('clearDraft').onclick=()=>{if(!confirm('Limpar todas as músicas desta montagem? O histórico não será alterado.'))return;resetDraft(false);page('editor')};$('search').oninput=e=>{state.search=e.target.value;resultsShown=80;renderResults(true)};$('search').onfocus=()=>renderResults(true);$('search').onkeydown=e=>{if(e.key==='Escape')renderResults(false);if(e.key==='Enter'&&filtered().length){e.preventDefault();$('results').querySelector('.result')?.click()}};document.addEventListener('click',e=>{if(!e.target.closest('.searchwrap'))renderResults(false)});document.querySelectorAll('#filters button').forEach(b=>b.onclick=()=>{state.cat=b.dataset.cat;resultsShown=80;document.querySelectorAll('#filters button').forEach(x=>x.classList.toggle('on',x===b));renderResults(false)});document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>loGoToTab(b.dataset.page));$('newRepertoire').onclick=()=>{resetDraft(true);page('editor')};$('save').onclick=save;$('pendingSync').onclick=async()=>{
+$('songSave').onclick=saveSong;$('songDelete').onclick=deleteSong;$('songCancel').onclick=hideSongForm;$('remove').onclick=()=>{state.slots[state.active]=null;persist();renderSlots()};$('clearDraft').onclick=()=>loConfirmInline($('clearDraft'),'Limpar lista?',()=>{resetDraft(false);page('editor')});$('search').oninput=e=>{state.search=e.target.value;resultsShown=80;renderResults(true)};$('search').onfocus=()=>renderResults(true);$('search').onkeydown=e=>{if(e.key==='Escape')renderResults(false);if(e.key==='Enter'&&filtered().length){e.preventDefault();$('results').querySelector('.result')?.click()}};document.addEventListener('click',e=>{if(!e.target.closest('.searchwrap'))renderResults(false)});document.querySelectorAll('#filters button').forEach(b=>b.onclick=()=>{state.cat=b.dataset.cat;resultsShown=80;document.querySelectorAll('#filters button').forEach(x=>x.classList.toggle('on',x===b));renderResults(false)});document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>loGoToTab(b.dataset.page));$('newRepertoire').onclick=()=>{resetDraft(true);page('editor')};$('save').onclick=save;$('pendingSync').onclick=async()=>{
  if(loRestoreRejectedDraft())return;
  if(!navigator.onLine){alert('O culto está guardado neste aparelho até voltar a internet.');return}
  try{

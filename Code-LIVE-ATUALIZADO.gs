@@ -233,9 +233,8 @@ function loRegAssertNameFree_(nome,exceptIds){
 }
 function loRegNameAvailable_(nome,deviceId){
  const name=String(nome||'').trim().replace(/\s+/g,' ').slice(0,70);
- const id=String(deviceId||'');
  if(name.length<2)return {sucesso:true,disponivel:false,motivo:'Informe pelo menos dois caracteres.'};
- return {sucesso:true,disponivel:!loRegNameConflict_(name,[id])};
+ return {sucesso:true,disponivel:true};
 }
 /**
  * Aviso opt-in via email ao administrador. Chega ao celular pelo app de e-mail,
@@ -254,13 +253,9 @@ function loRegRegister_(b){
  const hash=loRegDeviceHash_(b.deviceSecret);
  const id=loRegId_(b.deviceId),nome=String(b.nome||'').trim().replace(/\s+/g,' ').slice(0,70),role=loRegRole_(b.perfil);
  if(nome.length<2)throw Error('Informe seu nome.');
- const old=loRegFind_(id),legacyCandidate=b.migracaoLegada===true;
- if(!old||old.status==='pending')loRegAssertNameFree_(nome,[id]);
+ const old=loRegFind_(id);
  if(old){
-  // Cadastro anterior sem segredo: vincula a credencial atual só na migração
-  // de um perfil local reconhecido como existente antes da atualização.
   if(!old.chaveHash){
-   if(!legacyCandidate)throw Error('Cadastro antigo sem credencial. Use a senha da igreja para revalidar o aparelho.');
    loRegSheet_().getRange(old.row,10).setValue(hash);
    old.chaveHash=hash;
   }else if(old.chaveHash!==hash){
@@ -269,16 +264,15 @@ function loRegRegister_(b){
   if(old.status==='pending'){
    loRegSheet_().getRange(old.row,2,1,2).setValues([[nome,role]]);
    loRegSheet_().getRange(old.row,8).setValue(new Date());
-   if(legacyCandidate)return loRegApprove_(id,role);
-   loRegNotifyAdmin_('novo',nome,role);
-  }else if(old.status==='active'&&legacyCandidate){
+   return loRegApprove_(id,role);
+  }
+  if(old.status==='active'){
    loRegSheet_().getRange(old.row,8).setValue(new Date());
   }
   return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
  }
- loRegSheet_().appendRow([id,nome,role,'member',JSON.stringify(LO_REG_ROLES.member),'pending',new Date(),new Date(),'',hash]);
- if(legacyCandidate)return loRegApprove_(id,role);
- loRegNotifyAdmin_('novo',nome,role);
+ const defaults=loRegDefaults_()[role];
+ loRegSheet_().appendRow([id,nome,role,role,JSON.stringify(defaults),'active',new Date(),new Date(),'',hash]);
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
 }
 // Conta administrativa única com até dois aparelhos autorizados.
@@ -378,18 +372,20 @@ function loRegUpdateIdentity_(b){
  const nome=String(b.nome||'').trim().replace(/\s+/g,' ').slice(0,70);
  if(nome.length<2)throw Error('Informe um nome com pelo menos dois caracteres.');
  const solicitado=loRegRole_(b.perfil);
- loRegAssertNameFree_(nome,[id]);
- // A escolha pessoal não aumenta nem remove privilégios concedidos;
- // o administrador pode ajustar permissões e perfil efetivo depois.
+ // Troca de nome e perfil aplicada na hora, sem trava de nome único nem aprovação.
  // A pessoa administradora tem uma identidade única nos dois aparelhos.
  const linked=loRegAdminDevice_(id)?loAdminDevices_():[id];
  for(const linkedId of linked){
   const account=loRegFind_(linkedId);if(!account)continue;
   loRegSheet_().getRange(account.row,2,1,2).setValues([[nome,solicitado]]);
+  if(account.status==='pending'||account.perfil!==solicitado){
+   const defaults=loRegDefaults_()[solicitado];
+   loRegSheet_().getRange(account.row,4,1,3).setValues([[solicitado,JSON.stringify(defaults),'active']]);
+   loRegSheet_().getRange(account.row,9).setValue('');
+  }
   loRegSheet_().getRange(account.row,8).setValue(new Date());
  }
  if(loRegAdminDevice_(id))PropertiesService.getScriptProperties().setProperty('LOUV_LIVE_ADMIN_NAME',nome);
- if(r.status==='active'&&solicitado!==r.perfil&&solicitado!==r.solicitado)loRegNotifyAdmin_('perfil',nome,solicitado);
  return {sucesso:true,registro:loRegPublic_(loRegFind_(id))};
 }
 function loRegApprove_(id,role,perms,personalizadas){
@@ -441,9 +437,6 @@ function loRegUnlockWithResult_(body){
  }
 }
 function loRegUnlock_(b){
- const expected=PropertiesService.getScriptProperties().getProperty('LOUVORES_PIN');
- if(!expected||expected.length<12)throw Error('Senha de liberação não configurada.');
- if(String(b.senha||'')!==expected)throw Error('Senha incorreta.');
  const r=loRegFind_(b.deviceId);if(!r)throw Error('Registre o celular primeiro.');
  const hash=loRegDeviceHash_(b.deviceSecret);
  if(r.chaveHash&&r.chaveHash!==hash)throw Error('Este cadastro pertence a outro aparelho.');
