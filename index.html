@@ -246,6 +246,8 @@ html:not(.app-ready) .app{visibility:hidden}
 #historylist .historyitem{padding:7px 0}
 #historylist .history-open{padding:5px 0}
 #historylist .history-open strong{margin-bottom:3px}
+/* Espaço e divisória entre o último espaço do repertório e os botões de ação */
+.draft-buttons{margin-top:18px;padding-top:14px;border-top:1px solid #e7edf4}
 /* Registro do louvor enriquecido */
 .lo-song-card-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
 .lo-song-num-badge{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:44px;padding:4px 8px;border-radius:9px;background:#eaf2ff;color:#1e4d8c;font-size:13px;font-weight:800;letter-spacing:.02em;border:1px solid #cde0fa}
@@ -1975,6 +1977,10 @@ function labRefresh(){
  }
  if(state.page==='history'){renderHistory();renderHistoryDetail()}
  if(state.page==='manage')renderManage();
+ if(manageSelectedSong&&!$('manageSongDetail').classList.contains('hidden')){
+  const refreshed=catalog.find(x=>x.key===manageSelectedSong.key)||null;
+  if(refreshed){manageSelectedSong=refreshed;songFacts($('manageSongInfo'),refreshed,null);}
+ }
  if(state.page==='projection')renderProjection();
  if(state.page==='editor')refreshEditMode();
 }
@@ -3248,6 +3254,10 @@ function loEditionRender(){
  applyCatalogChanges();
  if(typeof renderResults==='function')renderResults(false);
  if(state.page==='manage')renderManage();
+ if(manageSelectedSong&&!$('manageSongDetail').classList.contains('hidden')){
+  const refreshed=catalog.find(x=>x.key===manageSelectedSong.key)||null;
+  if(refreshed){manageSelectedSong=refreshed;songFacts($('manageSongInfo'),refreshed,null);}
+ }
  if(afterWordExpanded)afterWordMatches();
  if(typeof renderPreview==='function')renderPreview();
  if(typeof renderHistoryDetail==='function' && state.page==='history')renderHistoryDetail();
@@ -3279,7 +3289,7 @@ document.getElementById('edicao2018').addEventListener('click',()=>{if(state.edi
 document.getElementById('edicao2027').addEventListener('click',()=>{if(state.editing)return;loEdition='2027';localStorage.setItem('louvores_live_edicao_v1',loEdition);state.cat='Todos';loEditionRender();document.getElementById('catalogstatus').textContent='edição 2027 · catálogo ordenado';});
 
 function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
-let historySelectedSong=null,manageSelectedSong=null;
+let historySelectedSong=null,manageSelectedSong=null,loSongDetailReturn=null;
 function findCatalogSong(key){
  if(!key||typeof key!=='object'||key.personalizado)return null;
  const matches=catalog.filter(song=>matchSong({catalogoId:key.catalogoId||'',numero:key.id,nome:key.name,personalizado:false},song));
@@ -3379,7 +3389,12 @@ function songFacts(root,m,key){
     const sm=document.createElement('small');sm.textContent=meta;left.append(sm);
     const go=document.createElement('span');go.textContent='›';go.style.color='#7b90a6';
     btn.append(left,go);
-    btn.onclick=()=>{closeManageSong();closeHistorySong();page('history');openHistoryRecord(rec);};
+    btn.onclick=()=>{
+     const fromManage=!$('manageSongDetail').classList.contains('hidden');
+     loSongDetailReturn=fromManage?{page:'manage',songKey:m.key}:null;
+     $('historyBack').textContent=fromManage?'Voltar ao louvor':'Voltar ao histórico';
+     closeManageSong();closeHistorySong();page('history');openHistoryRecord(rec);
+    };
     list.append(btn);
    }
    recent.append(title,list);root.append(recent);
@@ -3437,8 +3452,17 @@ function backToHistory(){
 function closeHistoryDetail(){
  state.historySelection=null;
  $('historyShareStatus').textContent='';
+ const ret=loSongDetailReturn;
+ loSongDetailReturn=null;
+ $('historyBack').textContent='Voltar ao histórico';
  renderHistoryDetail();
  renderHistory();
+ if(ret?.page==='manage'){
+  const song=catalog.find(x=>x.key===ret.songKey)||null;
+  page('manage');
+  if(song)openManageSong(song);
+  return;
+ }
  window.scrollTo({top:0,behavior:'instant'});
 }
 function openHistoryRecord(rec){
