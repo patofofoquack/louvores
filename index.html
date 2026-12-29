@@ -3177,7 +3177,9 @@ function loAsSong(r){
  const name=view.nome||other.nome||'';
  const cat=only2027?'Avulsos':excluded?'Excluídos':(p.categoria||view.categoria||other.categoria);
  const id=only2027?'AVULSO':excluded?'EXCLUÍDO':(view.numero|| (cat==='Coletânea'?'CC':'AVULSO'));
- return {key:r.id,id,name,cat,tom:view.tom||'',alternative:view.tituloAlternativo||view.nomeAlternativo||view.tituloSecundario||view.nomeSecundario||'',exclusive2027:only2027,legacyNumber:excluded?old.numero:'',original2018:old,original2027:updated};
+ const titleTone=String(view.nome||'').match(/\s*\(\s*([A-G](?:#|b)?(?:m|maj7|m7|7|sus2|sus4|add9)?(?:\/[A-G](?:#|b)?)?)\s*\)\s*$/i);
+ const tom=view.tom||(titleTone?titleTone[1]:'')||other.tom||'';
+ return {key:r.id,id,name,cat,tom,alternative:view.tituloAlternativo||view.nomeAlternativo||view.tituloSecundario||view.nomeSecundario||'',exclusive2027:only2027,legacyNumber:excluded?old.numero:'',original2018:old,original2027:updated};
 }
 function loEdition2018Missing(r){return !String(r?.edicao2018?.nome||'').trim()&&!String(r?.edicao2018?.numero||'').trim();}
 function loOnly2027HistoryMatch(m,r){
